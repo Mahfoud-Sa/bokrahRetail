@@ -1,6 +1,6 @@
-﻿import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/data/services/categories_service.dart';
+import 'package:flutter/material.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/data/services/categories_service.dart';
 
 /// A quick modal dialog to create a new category in the tree hierarchy and return the created entity.
 class QuickAddCategoryDialog extends StatefulWidget {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 
 /// Returns the brand color associated with a given [ItemUsageStatus].
 Color getItemStatusColor(ItemUsageStatus status) {

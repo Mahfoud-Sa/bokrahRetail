@@ -1,7 +1,7 @@
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/companies/domain/usecases/company_usecases.dart';
-import 'package:bokrah_retail/app/features/companies/presentation/bloc/companies_state.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/usecases/company_usecases.dart';
+import 'package:bokrah_retailer/app/features/companies/presentation/bloc/companies_state.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CompaniesCubit extends Cubit<CompaniesState> {

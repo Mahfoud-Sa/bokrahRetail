@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
 
 class CompanyModel extends CompanyEntity {
   CompanyModel({

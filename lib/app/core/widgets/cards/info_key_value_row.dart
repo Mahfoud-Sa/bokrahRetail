@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
 
 /// Reusable icon + key + value info row used inside section cards and details dialogs.
 class InfoKeyValueRow extends StatelessWidget {

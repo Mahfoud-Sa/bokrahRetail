@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
 
 /// A reusable bottom sheet modal for managing item units and conversion factors.
 class ItemUnitsSheet extends StatefulWidget {

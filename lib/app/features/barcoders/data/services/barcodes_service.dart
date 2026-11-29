@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/sync_outbox_recorder.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class BarcodesService {

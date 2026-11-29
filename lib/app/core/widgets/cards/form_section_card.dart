@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
 
 /// A reusable card container for grouping form fields into clear semantic sections.
 class FormSectionCard extends StatelessWidget {

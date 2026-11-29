@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
 
 /// Displays a single measurement unit with its conversion factor and actions.
 class UnitCard extends StatelessWidget {

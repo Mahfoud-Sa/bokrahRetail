@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/items/data/models/item_model.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/items/data/models/item_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

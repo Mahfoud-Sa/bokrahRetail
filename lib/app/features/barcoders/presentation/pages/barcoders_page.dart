@@ -1,10 +1,10 @@
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
-import 'package:bokrah_retail/app/features/barcoders/presentation/bloc/barcodes_cubit.dart';
-import 'package:bokrah_retail/app/features/barcoders/presentation/bloc/barcodes_state.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/presentation/bloc/barcodes_cubit.dart';
+import 'package:bokrah_retailer/app/features/barcoders/presentation/bloc/barcodes_state.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/companies/domain/repositories/companies_repository.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/repositories/companies_repository.dart';
 
 class GetAllCompaniesUseCase {
   final CompaniesRepository repository;

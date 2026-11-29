@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/features/items/presentation/pages/items_page.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/pages/items_page.dart';
 
 void main() {
   late ItemsService itemsService;

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/features/units/data/datasources/unit_local_datasource.dart';
-import 'package:bokrah_retail/app/features/units/data/repositories/unit_repository_impl.dart';
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
-import 'package:bokrah_retail/app/features/units/domain/usecases/unit_usecases.dart';
+import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/units/data/repositories/unit_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
 
 void main() {
   group('Units Data & Domain', () {

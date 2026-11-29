@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/sync/presentation/cubits/sync_state.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:flutter/material.dart';
 
 /// Compact, testable status pill displaying the current store sync state.

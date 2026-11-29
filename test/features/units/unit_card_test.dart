@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:bokrah_retail/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
-import 'package:bokrah_retail/app/features/units/presentation/widgets/unit_card.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/presentation/widgets/unit_card.dart';
 
 void main() {
   testWidgets('UnitCard renders unit details and invokes edit/delete callbacks', (

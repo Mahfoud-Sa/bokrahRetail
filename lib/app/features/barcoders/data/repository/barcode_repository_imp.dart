@@ -1,6 +1,6 @@
-import 'package:bokrah_retail/app/features/barcoders/data/services/barcodes_service.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/repository/barcode_repository.dart';
+import 'package:bokrah_retailer/app/features/barcoders/data/services/barcodes_service.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/repository/barcode_repository.dart';
 
 class BarcodeRepositoryImpl implements BarcodeRepository {
   final BarcodesService _service;

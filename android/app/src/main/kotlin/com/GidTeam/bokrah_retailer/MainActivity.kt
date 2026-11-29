@@ -1,4 +1,4 @@
-package com.example.bokrah
+package com.GidTeam.bokrah_retailer
 
 import io.flutter.embedding.android.FlutterActivity
 

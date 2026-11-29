@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/core/widgets/cards/item_financial_overview.dart';
-import 'package:bokrah_retail/app/core/widgets/views/item_gallery_viewer.dart';
-import 'package:bokrah_retail/app/core/widgets/badges/item_status_badge.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/core/widgets/cards/item_financial_overview.dart';
+import 'package:bokrah_retailer/app/core/widgets/views/item_gallery_viewer.dart';
+import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
 
 /// The core content view of an item's details.
 /// Can be embedded inside a Modal BottomSheet ([ItemDetailsSheet]) or a full Page ([ItemDetailsPage]).

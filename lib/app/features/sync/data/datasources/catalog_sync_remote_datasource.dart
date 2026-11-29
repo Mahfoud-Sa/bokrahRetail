@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:bokrah_retail/app/core/network/authenticated_http_client.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/core/network/authenticated_http_client.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Server snapshot returned by a pull synchronization call.

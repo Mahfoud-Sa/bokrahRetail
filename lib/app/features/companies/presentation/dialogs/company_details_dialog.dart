@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 
 class CompanyDetailsDialog extends StatelessWidget {
   final CompanyEntity company;

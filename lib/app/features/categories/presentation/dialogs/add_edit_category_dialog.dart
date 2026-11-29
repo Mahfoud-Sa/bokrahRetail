@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/auth/app_access_guard.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_cubit.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_cubit.dart';
 
 class AddEditCategoryDialog extends StatefulWidget {
   final CategoriesCubit cubit;

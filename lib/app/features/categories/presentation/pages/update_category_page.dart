@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/auth/app_access_guard.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_cubit.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_state.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_cubit.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_state.dart';
 
 class UpdateCategoryPage extends StatefulWidget {
   final CategoryEntity category;

@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/features/settings/data/datasources/settings_local_datasource.dart';
-import 'package:bokrah_retail/app/features/settings/presentation/cubits/settings_state.dart';
+import 'package:bokrah_retailer/app/features/settings/data/datasources/settings_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

@@ -1,4 +1,4 @@
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
 
 abstract class CompaniesRepository {
   Future<List<CompanyEntity>> getAllCompanies();

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_cubit.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_state.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/widgets/category_tree_node.dart';
-import 'package:bokrah_retail/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_cubit.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_state.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/widgets/category_tree_node.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// The central Index page for Categories Management.
 ///

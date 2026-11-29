@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_conflict.dart';
-import 'package:bokrah_retail/app/features/sync/domain/repositories/sync_repository.dart';
-import 'package:bokrah_retail/app/features/sync/presentation/cubits/sync_state.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_conflict.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/repositories/sync_repository.dart';
+import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Coordinates offline-first store synchronization, background retry timer,

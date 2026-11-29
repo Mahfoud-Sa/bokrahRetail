@@ -1,8 +1,8 @@
-import 'package:bokrah_retail/app/features/auth/data/datasources/auth_token_storage.dart';
-import 'package:bokrah_retail/app/features/store/data/services/store_service.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
-import 'package:bokrah_retail/app/features/sync/domain/repositories/sync_repository.dart';
-import 'package:bokrah_retail/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/features/auth/data/datasources/auth_token_storage.dart';
+import 'package:bokrah_retailer/app/features/store/data/services/store_service.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/repositories/sync_repository.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// Records local catalog mutations into the active Store's outbox.
 ///

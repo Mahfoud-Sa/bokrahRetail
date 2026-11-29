@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 
 /// A full-page screen displaying an item's comprehensive specifications and details.
 class ItemDetailsPage extends StatelessWidget {

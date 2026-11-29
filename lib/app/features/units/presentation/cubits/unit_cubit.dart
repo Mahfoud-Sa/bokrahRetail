@@ -1,6 +1,6 @@
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
-import 'package:bokrah_retail/app/features/units/domain/usecases/unit_usecases.dart';
-import 'package:bokrah_retail/app/features/units/presentation/cubits/unit_state.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
+import 'package:bokrah_retailer/app/features/units/presentation/cubits/unit_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class UnitCubit extends Cubit<UnitState> {

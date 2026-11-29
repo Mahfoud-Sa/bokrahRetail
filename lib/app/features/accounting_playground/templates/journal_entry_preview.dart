@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:bokrah_design_system/bokrah_design_system.dart';
-import 'package:bokrah_retail/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import '../components.dart';
 import '../models.dart';
 import '../mock_data.dart';

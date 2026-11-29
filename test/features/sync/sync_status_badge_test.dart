@@ -1,7 +1,7 @@
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_conflict.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
-import 'package:bokrah_retail/app/features/sync/presentation/cubits/sync_state.dart';
-import 'package:bokrah_retail/app/features/sync/presentation/widgets/sync_status_badge.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_conflict.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
+import 'package:bokrah_retailer/app/features/sync/presentation/widgets/sync_status_badge.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

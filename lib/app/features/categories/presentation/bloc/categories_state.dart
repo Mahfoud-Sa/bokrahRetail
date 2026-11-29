@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 
 enum CategoriesStatus { initial, loading, loaded, error }
 

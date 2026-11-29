@@ -1,5 +1,5 @@
-// import 'package:bokrah_retail/app/core/services/app_database_service.dart';
-// import 'package:bokrah_retail/app/initialzation_dependencies.dart';
+// import 'package:bokrah_retailer/app/core/services/app_database_service.dart';
+// import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 // import 'package:flutter/material.dart';
 
 // class InvoicesPage extends StatefulWidget {

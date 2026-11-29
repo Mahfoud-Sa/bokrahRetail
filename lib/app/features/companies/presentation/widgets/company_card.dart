@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/companies/presentation/widgets/company_logo_image.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/presentation/widgets/company_logo_image.dart';
 
 /// Callbacks for actions performed on a [CompanyCard].
 class CompanyCardActions {

@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/companies/data/datasources/companies_local_datasource.dart';
-import 'package:bokrah_retail/app/features/companies/data/models/company_model.dart';
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/companies/domain/repositories/companies_repository.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/sync_outbox_recorder.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/companies/data/datasources/companies_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/companies/data/models/company_model.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/repositories/companies_repository.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 
 class CompaniesRepositoryImpl implements CompaniesRepository {
   final CompaniesLocalDataSource _localDataSource;

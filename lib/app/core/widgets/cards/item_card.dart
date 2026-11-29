@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/core/widgets/badges/item_status_badge.dart';
-import 'package:bokrah_retail/app/core/widgets/views/item_image_view.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
+import 'package:bokrah_retailer/app/core/widgets/views/item_image_view.dart';
 
 /// A reusable card component representing an inventory item.
 /// Can be used across items page, barcode linking, invoice creation, stock transfers, etc.

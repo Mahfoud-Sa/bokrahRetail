@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:bokrah_retail/app/core/network/authenticated_http_client.dart';
-import 'package:bokrah_retail/app/features/sync/data/datasources/catalog_sync_remote_datasource.dart';
-import 'package:bokrah_retail/app/features/sync/data/datasources/sync_outbox_local_datasource.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/catalog_local_cache_store.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_conflict.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_summary.dart';
-import 'package:bokrah_retail/app/features/sync/domain/repositories/sync_repository.dart';
+import 'package:bokrah_retailer/app/core/network/authenticated_http_client.dart';
+import 'package:bokrah_retailer/app/features/sync/data/datasources/catalog_sync_remote_datasource.dart';
+import 'package:bokrah_retailer/app/features/sync/data/datasources/sync_outbox_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/catalog_local_cache_store.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_conflict.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_summary.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/repositories/sync_repository.dart';
 
 /// Offline-first synchronization engine implementing outbox push, dependency
 /// ID remapping, exponential backoff retries, conflict detection/resolution,

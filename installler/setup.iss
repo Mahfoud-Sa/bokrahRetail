@@ -8,7 +8,7 @@
 #define MyAppPublisher "Bokrah Retail"
 #define MyAppURL "https://bokrah.sa"
 #ifndef MyAppExeName
-  #define MyAppExeName "bokrah.exe"
+  #define MyAppExeName "bokrah_retailer.exe"
 #endif
 #ifndef BuildDir
   #define BuildDir "..\build\windows\x64\runner\Release"

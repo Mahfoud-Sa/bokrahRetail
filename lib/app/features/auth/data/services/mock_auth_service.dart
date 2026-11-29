@@ -12,11 +12,11 @@
 
 import 'dart:async';
 import 'dart:math';
-import 'package:bokrah_retail/app/initialzation_dependencies.dart';
-import 'package:bokrah_retail/app/features/users/data/entities/user_entity.dart';
-import 'package:bokrah_retail/app/features/users/data/services/users_service.dart';
-import 'package:bokrah_retail/app/features/users/presentation/cubits/session_cubit.dart';
-import 'package:bokrah_retail/app/features/store/data/services/store_service.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/features/users/data/entities/user_entity.dart';
+import 'package:bokrah_retailer/app/features/users/data/services/users_service.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
+import 'package:bokrah_retailer/app/features/store/data/services/store_service.dart';
 import '../datasources/auth_token_storage.dart';
 import '../models/auth_dto.dart';
 import '../models/auth_session_model.dart';

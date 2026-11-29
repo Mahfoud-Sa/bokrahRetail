@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/widgets/views/item_image_view.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/widgets/views/item_image_view.dart';
 
 /// A reusable gallery viewer that displays an item's main image and sub-images horizontally.
 class ItemGalleryViewer extends StatelessWidget {

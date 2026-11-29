@@ -1,4 +1,4 @@
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 
 abstract class ItemsRepository {
   Future<List<ItemEntity>> getAllItems();

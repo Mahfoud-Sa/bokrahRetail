@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:bokrah_retail/app/features/users/data/entities/user_entity.dart';
+import 'package:bokrah_retailer/app/features/users/data/entities/user_entity.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Local persistence service for application users and operators.

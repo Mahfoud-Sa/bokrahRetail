@@ -6,8 +6,8 @@ import '../../data/models/otp_response_model.dart';
 import '../../data/services/auth_service.dart';
 import '../../data/services/mock_auth_service.dart';
 import 'auth_state.dart';
-import 'package:bokrah_retail/app/initialzation_dependencies.dart';
-import 'package:bokrah_retail/app/features/store/presentation/cubits/store_cubit.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthService _authService;

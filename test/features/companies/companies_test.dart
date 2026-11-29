@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/companies/data/models/company_model.dart';
-import 'package:bokrah_retail/app/features/companies/data/datasources/companies_local_datasource.dart';
-import 'package:bokrah_retail/app/features/companies/data/repositories/companies_repository_impl.dart';
-import 'package:bokrah_retail/app/features/companies/data/services/companies_service.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/data/models/company_model.dart';
+import 'package:bokrah_retailer/app/features/companies/data/datasources/companies_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/companies/data/repositories/companies_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/companies/data/services/companies_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,6 +1,6 @@
-﻿import 'package:bokrah_retail/app/features/departments/data/repositories/departments_repository_impl.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
-import 'package:bokrah_retail/app/features/departments/domain/repositories/departments_repository.dart';
+import 'package:bokrah_retailer/app/features/departments/data/repositories/departments_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/repositories/departments_repository.dart';
 
 class DepartmentsService {
   final DepartmentsRepository _repository;

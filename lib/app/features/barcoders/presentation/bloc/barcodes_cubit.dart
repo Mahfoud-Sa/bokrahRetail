@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/barcoders/data/repository/barcode_repository_imp.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/repository/barcode_repository.dart';
-import 'package:bokrah_retail/app/features/barcoders/presentation/bloc/barcodes_state.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/data/repository/barcode_repository_imp.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/repository/barcode_repository.dart';
+import 'package:bokrah_retailer/app/features/barcoders/presentation/bloc/barcodes_state.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class BarcodesCubit extends Cubit<BarcodesState> {

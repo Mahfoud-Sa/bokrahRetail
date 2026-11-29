@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/features/barcoders/data/services/barcodes_service.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
-import 'package:bokrah_retail/app/features/items/data/datasources/items_local_datasource.dart';
-import 'package:bokrah_retail/app/features/items/data/models/item_model.dart';
-import 'package:bokrah_retail/app/features/items/data/repositories/items_repository_impl.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/data/services/barcodes_service.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/items/data/datasources/items_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/items/data/models/item_model.dart';
+import 'package:bokrah_retailer/app/features/items/data/repositories/items_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

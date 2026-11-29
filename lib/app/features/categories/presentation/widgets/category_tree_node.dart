@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_cubit.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/dialogs/delete_category_dialog.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_cubit.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/dialogs/delete_category_dialog.dart';
 
 class CategoryTreeNode extends StatelessWidget {
   final CategoryEntity category;

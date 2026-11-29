@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
 
 /// A reusable widget to display and manage a list of item barcodes with camera scanner integration.
 class ItemBarcodesSection extends StatelessWidget {

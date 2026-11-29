@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
 import '../../domain/entities/app_release.dart';
 
 /// A card widget representing an available release with its notes and action buttons.

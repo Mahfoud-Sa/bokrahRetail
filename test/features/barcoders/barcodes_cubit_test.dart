@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/barcoders/data/repository/barcode_repository_imp.dart';
-import 'package:bokrah_retail/app/features/barcoders/data/services/barcodes_service.dart';
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
-import 'package:bokrah_retail/app/features/barcoders/presentation/bloc/barcodes_cubit.dart';
-import 'package:bokrah_retail/app/features/barcoders/presentation/bloc/barcodes_state.dart';
-import 'package:bokrah_retail/app/features/barcoders/presentation/pages/barcoders_page.dart';
+import 'package:bokrah_retailer/app/features/barcoders/data/repository/barcode_repository_imp.dart';
+import 'package:bokrah_retailer/app/features/barcoders/data/services/barcodes_service.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/presentation/bloc/barcodes_cubit.dart';
+import 'package:bokrah_retailer/app/features/barcoders/presentation/bloc/barcodes_state.dart';
+import 'package:bokrah_retailer/app/features/barcoders/presentation/pages/barcoders_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

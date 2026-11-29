@@ -1,5 +1,5 @@
-﻿import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/domain/repositories/categories_repository.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/repositories/categories_repository.dart';
 
 class GetAllCategoriesUseCase {
   final CategoriesRepository repository;

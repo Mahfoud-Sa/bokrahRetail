@@ -1,8 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/companies/presentation/widgets/company_logo_image.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/companies/presentation/widgets/company_logo_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 

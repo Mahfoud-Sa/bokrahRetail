@@ -1,4 +1,4 @@
-import 'package:bokrah_retail/app/config/theme.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:flutter/material.dart';
 
 /// Builds a standardized [InputDecoration] for item and form inputs.

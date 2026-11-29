@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/core/widgets/views/item_details_content.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/core/widgets/views/item_details_content.dart';
 
 /// A reusable bottom sheet modal for inspecting complete item details.
 class ItemDetailsSheet extends StatelessWidget {

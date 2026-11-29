@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/core/database/app_database.dart';
-import 'package:bokrah_retail/app/core/network/authenticated_http_client.dart';
+import 'package:bokrah_retailer/app/core/database/app_database.dart';
+import 'package:bokrah_retailer/app/core/network/authenticated_http_client.dart';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,4 +1,4 @@
-import 'package:bokrah_retail/app/features/barcoders/domain/entities/barcode_entity.dart';
+import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
 
 abstract class BarcodeRepository {
   Future<List<BarcodeEntity>> getAllBarcodes();

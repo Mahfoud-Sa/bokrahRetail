@@ -1,7 +1,7 @@
-import 'package:bokrah_retail/app/features/barcoders/data/services/barcodes_service.dart';
-import 'package:bokrah_retail/app/features/items/data/repositories/items_repository_impl.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/repositories/items_repository.dart';
+import 'package:bokrah_retailer/app/features/barcoders/data/services/barcodes_service.dart';
+import 'package:bokrah_retailer/app/features/items/data/repositories/items_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/repositories/items_repository.dart';
 
 class ItemsService {
   final ItemsRepository _repository;

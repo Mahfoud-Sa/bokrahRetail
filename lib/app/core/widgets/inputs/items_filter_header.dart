@@ -1,9 +1,9 @@
-﻿import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/core/widgets/badges/item_status_badge.dart';
+import 'package:flutter/material.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
 
 /// A reusable header component containing a search input, department filter,
 /// hierarchical category tree filter, and item usage status chips.

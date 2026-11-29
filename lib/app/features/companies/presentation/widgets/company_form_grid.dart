@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 
 /// Responsive 2-column grid layout for form section cards on desktop,
 /// collapsing into a single column on narrow viewports.

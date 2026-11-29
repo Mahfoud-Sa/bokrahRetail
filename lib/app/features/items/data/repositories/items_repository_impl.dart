@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/items/data/datasources/items_local_datasource.dart';
-import 'package:bokrah_retail/app/features/items/data/models/item_model.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/repositories/items_repository.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/sync_outbox_recorder.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/items/data/datasources/items_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/items/data/models/item_model.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/repositories/items_repository.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 
 class ItemsRepositoryImpl implements ItemsRepository {
   final ItemsLocalDataSource localDataSource;

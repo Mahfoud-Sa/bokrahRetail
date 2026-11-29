@@ -1,6 +1,6 @@
-import 'package:bokrah_retail/app/features/categories/data/repositories/categories_repository_impl.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/domain/repositories/categories_repository.dart';
+import 'package:bokrah_retailer/app/features/categories/data/repositories/categories_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/repositories/categories_repository.dart';
 
 class CategoriesService {
   final CategoriesRepository _repository;

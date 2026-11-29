@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/sync/data/services/sync_outbox_recorder.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
-import 'package:bokrah_retail/app/features/units/data/datasources/unit_local_datasource.dart';
-import 'package:bokrah_retail/app/features/units/data/models/unit_model.dart';
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
-import 'package:bokrah_retail/app/features/units/domain/repositories/unit_repository.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/units/data/models/unit_model.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
 
 class UnitRepositoryImpl implements UnitRepository {
   final UnitLocalDataSource localDataSource;

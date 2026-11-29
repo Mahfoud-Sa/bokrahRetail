@@ -1,4 +1,4 @@
-﻿import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
 
 class DepartmentModel extends DepartmentEntity {
   DepartmentModel({

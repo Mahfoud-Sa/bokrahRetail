@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:bokrah_retail/app/core/database/app_database.dart';
-import 'package:bokrah_retail/app/features/companies/data/datasources/companies_local_datasource.dart';
-import 'package:bokrah_retail/app/features/companies/data/models/company_model.dart';
+import 'package:bokrah_retailer/app/core/database/app_database.dart';
+import 'package:bokrah_retailer/app/features/companies/data/datasources/companies_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/companies/data/models/company_model.dart';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

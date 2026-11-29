@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/categories/data/datasources/categories_local_datasource.dart';
-import 'package:bokrah_retail/app/features/categories/data/models/category_model.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/domain/repositories/categories_repository.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/sync_outbox_recorder.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/categories/data/datasources/categories_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/categories/data/models/category_model.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/repositories/categories_repository.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 
 class CategoriesRepositoryImpl implements CategoriesRepository {
   final CategoriesLocalDataSource localDataSource;

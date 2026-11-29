@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
 
 /// A card displaying pricing details, purchase/sell prices, profit margin,
 /// and available stock quantity in base units.

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:bokrah_retail/app/features/departments/data/models/department_model.dart';
+import 'package:bokrah_retailer/app/features/departments/data/models/department_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 abstract class DepartmentsLocalDataSource {

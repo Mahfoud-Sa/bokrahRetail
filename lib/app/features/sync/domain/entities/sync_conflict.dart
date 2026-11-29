@@ -1,4 +1,4 @@
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:equatable/equatable.dart';
 
 /// Strategy for resolving a detected synchronization conflict.

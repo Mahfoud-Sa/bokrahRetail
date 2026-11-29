@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/repositories/items_repository.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/repositories/items_repository.dart';
 
 class GetAllItemsUseCase {
   final ItemsRepository repository;

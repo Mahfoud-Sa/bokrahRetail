@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:bokrah_retail/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/auth/app_access_guard.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/departments/data/services/departments_service.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/departments/data/services/departments_service.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// Index page for listing, searching, and managing departments.
 class DepartmentsPage extends StatefulWidget {

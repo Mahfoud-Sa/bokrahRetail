@@ -710,7 +710,7 @@ class AccountingPreviewContent extends StatelessWidget {
 String playgroundCode(PlaygroundConfiguration q) =>
     '''// ignore_for_file: file_names
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/features/accounting_playground/accounting.dart';
+import 'package:bokrah_retailer/app/features/accounting_playground/accounting.dart';
 
 // Place inside MaterialApp with the catalogue's localization delegates.
 class AccountingExample extends StatefulWidget {

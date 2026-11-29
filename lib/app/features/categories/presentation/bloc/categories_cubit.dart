@@ -1,9 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/domain/repositories/categories_repository.dart';
-import 'package:bokrah_retail/app/features/categories/domain/usecases/category_usecases.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_state.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/repositories/categories_repository.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/usecases/category_usecases.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_state.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 
 class CategoriesCubit extends Cubit<CategoriesState> {
   final GetAllCategoriesUseCase _getAllCategories;

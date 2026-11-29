@@ -68,7 +68,7 @@ class AppDatabase extends _$AppDatabase {
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'bokrah_retail.sqlite'));
+    final file = File(p.join(dbFolder.path, 'bokrah_retailer.sqlite'));
     return NativeDatabase.createInBackground(file);
   });
 }

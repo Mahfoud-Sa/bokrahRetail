@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/features/items/data/datasources/items_local_datasource.dart';
-import 'package:bokrah_retail/app/features/items/data/repositories/items_repository_impl.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/usecases/item_usecases.dart';
-import 'package:bokrah_retail/app/features/items/presentation/cubits/items_cubit.dart';
-import 'package:bokrah_retail/app/features/items/presentation/cubits/items_state.dart';
+import 'package:bokrah_retailer/app/features/items/data/datasources/items_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/items/data/repositories/items_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/usecases/item_usecases.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/cubits/items_cubit.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/cubits/items_state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

@@ -1,4 +1,4 @@
-import 'package:bokrah_retail/app/features/invoices/data/modules/invoice_module.dart';
+import 'package:bokrah_retailer/app/features/invoices/data/modules/invoice_module.dart';
 
 abstract class InvoiceDao {
   Future<int> InsertInvoice(InvoiceModel invoice);

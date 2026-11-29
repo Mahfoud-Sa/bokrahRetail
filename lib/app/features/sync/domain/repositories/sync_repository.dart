@@ -1,6 +1,6 @@
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_conflict.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_summary.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_conflict.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_summary.dart';
 
 /// Contract for offline-first store synchronization.
 abstract class SyncRepository {

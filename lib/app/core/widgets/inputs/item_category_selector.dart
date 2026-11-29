@@ -1,6 +1,6 @@
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/widgets/inputs/app_form_text_field.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/widgets/inputs/app_form_text_field.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
 import 'package:flutter/material.dart';
 
 /// Category tree selector with browse-tree button, quick-add action, and selected path badge.

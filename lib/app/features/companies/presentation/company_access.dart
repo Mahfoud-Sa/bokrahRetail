@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/features/auth/presentation/cubits/auth_cubit.dart';
-import 'package:bokrah_retail/app/features/store/presentation/cubits/store_rbac_cubit.dart';
-import 'package:bokrah_retail/app/features/users/data/entities/user_entity.dart';
-import 'package:bokrah_retail/app/features/users/presentation/cubits/session_cubit.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_rbac_cubit.dart';
+import 'package:bokrah_retailer/app/features/users/data/entities/user_entity.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 
 class CompanyAccess {
   static bool canManage(BuildContext context) {

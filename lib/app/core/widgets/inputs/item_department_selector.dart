@@ -1,6 +1,6 @@
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/widgets/inputs/app_form_text_field.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/widgets/inputs/app_form_text_field.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
 import 'package:flutter/material.dart';
 
 /// Department dropdown selector with selected-department summary badge and quick-add action.

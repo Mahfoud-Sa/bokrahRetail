@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retail/app/features/departments/data/datasources/departments_local_datasource.dart';
-import 'package:bokrah_retail/app/features/departments/data/repositories/departments_repository_impl.dart';
-import 'package:bokrah_retail/app/features/departments/data/services/departments_service.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
-import 'package:bokrah_retail/app/features/departments/presentation/pages/add_department_page.dart';
-import 'package:bokrah_retail/app/features/departments/presentation/pages/departments_page.dart';
-import 'package:bokrah_retail/app/features/departments/presentation/pages/update_department_page.dart';
-import 'package:bokrah_retail/app/features/items/data/datasources/items_local_datasource.dart';
-import 'package:bokrah_retail/app/features/items/data/repositories/items_repository_impl.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/features/departments/data/datasources/departments_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/departments/data/repositories/departments_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/departments/data/services/departments_service.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/departments/presentation/pages/add_department_page.dart';
+import 'package:bokrah_retailer/app/features/departments/presentation/pages/departments_page.dart';
+import 'package:bokrah_retailer/app/features/departments/presentation/pages/update_department_page.dart';
+import 'package:bokrah_retailer/app/features/items/data/datasources/items_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/items/data/repositories/items_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 
 Widget _wrapWithL10n(Widget child, {Locale locale = const Locale('en')}) {
   return MaterialApp(

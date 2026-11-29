@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:bokrah_retail/app/core/database/app_database.dart';
-import 'package:bokrah_retail/app/features/departments/data/datasources/departments_drift_datasource.dart';
-import 'package:bokrah_retail/app/features/departments/data/models/department_model.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/catalog_local_cache_store.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/core/database/app_database.dart';
+import 'package:bokrah_retailer/app/features/departments/data/datasources/departments_drift_datasource.dart';
+import 'package:bokrah_retailer/app/features/departments/data/models/department_model.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/catalog_local_cache_store.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

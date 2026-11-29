@@ -13,9 +13,9 @@ Follow the code around you first; this file records the patterns the codebase al
 
 ## Imports
 
-- Inside `lib/`, import by package: `package:bokrah_retail/app/features/...`.
+- Inside `lib/`, import by package: `package:bokrah_retailer/app/features/...`.
 - Design system: `package:bokrah_design_system/bokrah_design_system.dart`.
-- Shared widgets: import `package:bokrah_retail/app/core/widgets/widgets.dart` (barrel) instead of deep paths.
+- Shared widgets: import `package:bokrah_retailer/app/core/widgets/widgets.dart` (barrel) instead of deep paths.
 - When you add a widget under `core/widgets/<category>/`, add the export to `widgets.dart` in the matching section.
 - Flutter SDK imports first, then packages, then project imports (the analyzer does not enforce this, but match existing files).
 

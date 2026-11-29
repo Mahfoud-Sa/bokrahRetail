@@ -1,9 +1,9 @@
-import 'package:bokrah_retail/app/features/departments/data/datasources/departments_local_datasource.dart';
-import 'package:bokrah_retail/app/features/departments/data/models/department_model.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
-import 'package:bokrah_retail/app/features/departments/domain/repositories/departments_repository.dart';
-import 'package:bokrah_retail/app/features/sync/data/services/sync_outbox_recorder.dart';
-import 'package:bokrah_retail/app/features/sync/domain/entities/sync_operation.dart';
+import 'package:bokrah_retailer/app/features/departments/data/datasources/departments_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/departments/data/models/department_model.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/repositories/departments_repository.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 
 class DepartmentsRepositoryImpl implements DepartmentsRepository {
   final DepartmentsLocalDataSource localDataSource;

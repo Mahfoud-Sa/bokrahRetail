@@ -1,6 +1,6 @@
-﻿import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/features/departments/domain/entities/department_entity.dart';
-import 'package:bokrah_retail/app/features/departments/data/services/departments_service.dart';
+import 'package:flutter/material.dart';
+import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
+import 'package:bokrah_retailer/app/features/departments/data/services/departments_service.dart';
 
 /// A quick modal dialog to create a new department and return the created entity.
 class QuickAddDepartmentDialog extends StatelessWidget {

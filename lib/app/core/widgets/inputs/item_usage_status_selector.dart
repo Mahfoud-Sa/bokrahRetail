@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/core/widgets/badges/item_status_badge.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:flutter/material.dart';
 
 /// ChoiceChip selector for [ItemUsageStatus].

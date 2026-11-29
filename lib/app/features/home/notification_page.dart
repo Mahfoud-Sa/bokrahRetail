@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:bokrah_retail/app/features/settings/presentation/cubits/settings_cubit.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 
 class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});

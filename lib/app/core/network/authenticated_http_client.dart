@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:bokrah_retail/app/config/app_config.dart';
-import 'package:bokrah_retail/app/features/auth/data/datasources/auth_token_storage.dart';
-import 'package:bokrah_retail/app/features/store/data/services/store_service.dart';
+import 'package:bokrah_retailer/app/config/app_config.dart';
+import 'package:bokrah_retailer/app/features/auth/data/datasources/auth_token_storage.dart';
+import 'package:bokrah_retailer/app/features/store/data/services/store_service.dart';
 import 'package:http/http.dart' as http;
 
 /// Typed exception hierarchy for authenticated backend requests.

@@ -1,7 +1,7 @@
-import 'package:bokrah_retail/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/widgets/inputs/app_form_text_field.dart';
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/widgets/inputs/app_form_text_field.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
 import 'package:flutter/material.dart';
 
 /// Manufacturer company dropdown and brand input with selectable brand chips

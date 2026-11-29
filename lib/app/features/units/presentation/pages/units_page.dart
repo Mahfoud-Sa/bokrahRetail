@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:bokrah_retail/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
-import 'package:bokrah_retail/app/core/auth/app_access_guard.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/units/domain/entities/unit_entity.dart';
-import 'package:bokrah_retail/app/features/units/domain/usecases/unit_usecases.dart';
-import 'package:bokrah_retail/app/features/units/presentation/cubits/unit_cubit.dart';
-import 'package:bokrah_retail/app/features/units/presentation/cubits/unit_state.dart';
-import 'package:bokrah_retail/app/features/units/presentation/widgets/unit_card.dart';
-import 'package:bokrah_retail/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
+import 'package:bokrah_retailer/app/features/units/presentation/cubits/unit_cubit.dart';
+import 'package:bokrah_retailer/app/features/units/presentation/cubits/unit_state.dart';
+import 'package:bokrah_retailer/app/features/units/presentation/widgets/unit_card.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// Management page for Units of Measurement (وحدات القياس).
 class UnitsPage extends StatelessWidget {

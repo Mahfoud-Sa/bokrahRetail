@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/data/models/category_model.dart';
-import 'package:bokrah_retail/app/features/categories/data/datasources/categories_local_datasource.dart';
-import 'package:bokrah_retail/app/features/categories/data/repositories/categories_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/data/models/category_model.dart';
+import 'package:bokrah_retailer/app/features/categories/data/datasources/categories_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/categories/data/repositories/categories_repository_impl.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

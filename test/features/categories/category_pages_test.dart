@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:bokrah_retail/app/core/widgets/widgets.dart';
-import 'package:bokrah_retail/app/features/categories/domain/entities/category_entity.dart';
-import 'package:bokrah_retail/app/features/categories/domain/usecases/category_usecases.dart';
-import 'package:bokrah_retail/app/features/categories/data/models/category_model.dart';
-import 'package:bokrah_retail/app/features/categories/data/datasources/categories_local_datasource.dart';
-import 'package:bokrah_retail/app/features/categories/data/repositories/categories_repository_impl.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/bloc/categories_cubit.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/pages/add_category_page.dart';
-import 'package:bokrah_retail/app/features/categories/presentation/pages/update_category_page.dart';
-import 'package:bokrah_retail/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
+import 'package:bokrah_retailer/app/features/categories/domain/usecases/category_usecases.dart';
+import 'package:bokrah_retailer/app/features/categories/data/models/category_model.dart';
+import 'package:bokrah_retailer/app/features/categories/data/datasources/categories_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/categories/data/repositories/categories_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/bloc/categories_cubit.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/pages/add_category_page.dart';
+import 'package:bokrah_retailer/app/features/categories/presentation/pages/update_category_page.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

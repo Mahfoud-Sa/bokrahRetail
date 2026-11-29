@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:bokrah_retail/app/config/theme.dart';
+import 'package:bokrah_retailer/app/config/theme.dart';
 
 /// Reusable search input and action toolbar for management index pages.
 class SearchFilterToolbar extends StatelessWidget {

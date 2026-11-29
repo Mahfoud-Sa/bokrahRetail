@@ -1,5 +1,5 @@
-import 'package:bokrah_retail/app/features/companies/domain/entities/company_entity.dart';
-import 'package:bokrah_retail/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:equatable/equatable.dart';
 
 enum CompaniesStatus { initial, loading, loaded, error }
