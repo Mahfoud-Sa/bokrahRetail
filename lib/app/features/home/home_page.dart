@@ -11,6 +11,9 @@ import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/dialogs/update_prompt_dialog.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/pages/settings_page.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/widgets/app_brand_icon.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/widgets/app_icon_update_reapply_banner.dart';
 import 'package:bokrah_retailer/app/features/accounting_playground/accounting.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/pages/users_page.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/pages/profile_page.dart';
@@ -565,6 +568,7 @@ class _HomePageState extends State<HomePage> {
         13 => 'بيانات المتجر',
         14 => 'شجرة الفئات',
         15 => 'إدارة الشركات والعلامات',
+        16 => AppLocalizations.of(context)!.settingsPageTitle,
         _ => AppLocalizations.of(context)?.appName ?? 'بكرة للمحاسبة',
       };
     }
@@ -585,6 +589,7 @@ class _HomePageState extends State<HomePage> {
       13 => 'Store Profile',
       14 => 'Category Tree',
       15 => 'Companies & Brands',
+      16 => AppLocalizations.of(context)!.settingsPageTitle,
       _ => AppLocalizations.of(context)?.appName ?? 'Bokrah Accounting',
     };
   }
@@ -607,6 +612,7 @@ class _HomePageState extends State<HomePage> {
       13 => Icons.storefront_outlined,
       14 => Icons.account_tree_rounded,
       15 => Icons.business_outlined,
+      16 => Icons.tune_rounded,
       _ => Icons.circle_outlined,
     };
   }
@@ -817,6 +823,8 @@ class _HomePageState extends State<HomePage> {
       const CategoriesPage(showAppBar: false),
       // 15: Companies & Brands
       const CompaniesPage(showAppBar: false),
+      // 16: Settings & Appearance
+      const SettingsPage(embedded: true),
     ];
 
     SessionState? sessionState;
@@ -846,25 +854,12 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
             child: Row(
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppTheme.actionBlue,
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.storefront_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
+                const AppBrandIcon(
+                  size: 42,
+                  borderRadius: 10,
+                  fallbackIcon: Icons.storefront_rounded,
+                  fallbackIconSize: 22,
+                  showBoxShadow: true,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1153,13 +1148,26 @@ class _HomePageState extends State<HomePage> {
                 SidebarItem(
                   icon: Icons.settings_outlined,
                   label: isArabic ? "الإعدادات والمستخدمين" : "Settings",
-                  isSelected: selectedIndex >= 11 && selectedIndex <= 13,
+                  isSelected:
+                      (selectedIndex >= 11 && selectedIndex <= 13) ||
+                      selectedIndex == 16,
                   hasArrow: true,
                   isExpanded: isSettingsExpanded,
                   onTap: () =>
                       setState(() => isSettingsExpanded = !isSettingsExpanded),
                 ),
                 if (isSettingsExpanded) ...[
+                  SidebarItem(
+                    icon: Icons.tune_rounded,
+                    label: AppLocalizations.of(context)!.settingsPageTitle,
+                    isSelected: selectedIndex == 16,
+                    onTap: () {
+                      setState(() => selectedIndex = 16);
+                      if (isMobile) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
                   SidebarItem(
                     icon: Icons.storefront_outlined,
                     label: isArabic ? "بيانات المتجر" : "Store Profile",
@@ -1306,10 +1314,13 @@ class _HomePageState extends State<HomePage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  _pageIcon(selectedIndex),
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
+                AppBrandIcon(
+                  size: 24,
+                  borderRadius: 6,
+                  fallbackIcon: _pageIcon(selectedIndex),
+                  fallbackIconSize: 20,
+                  fallbackIconColor: Theme.of(context).colorScheme.primary,
+                  showFallbackContainer: false,
                 ),
                 const SizedBox(width: 8),
                 Text(
@@ -1484,9 +1495,24 @@ class _HomePageState extends State<HomePage> {
         child: Scaffold(
           appBar: isMobile
               ? AppBar(
-                  title: Text(
-                    _pageTitle(selectedIndex, isArabic),
-                    overflow: TextOverflow.ellipsis,
+                  title: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppBrandIcon(
+                        size: 24,
+                        borderRadius: 6,
+                        fallbackIcon: _pageIcon(selectedIndex),
+                        fallbackIconSize: 20,
+                        showFallbackContainer: false,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          _pageTitle(selectedIndex, isArabic),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                   actions: [
                     Padding(
@@ -1550,6 +1576,9 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     _buildVerificationBanner(context, isArabic),
                     _buildStoreSetupBanner(context, isArabic),
+                    AppIconUpdateReapplyBanner(
+                      isAdmin: !isGuest && (sessionState?.isAdmin ?? false),
+                    ),
                     Expanded(child: pages[selectedIndex]),
                   ],
                 )
@@ -1563,6 +1592,10 @@ class _HomePageState extends State<HomePage> {
                           topBar,
                           _buildVerificationBanner(context, isArabic),
                           _buildStoreSetupBanner(context, isArabic),
+                          AppIconUpdateReapplyBanner(
+                            isAdmin:
+                                !isGuest && (sessionState?.isAdmin ?? false),
+                          ),
                           Expanded(child: pages[selectedIndex]),
                         ],
                       ),

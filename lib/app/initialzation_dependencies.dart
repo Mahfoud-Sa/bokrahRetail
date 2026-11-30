@@ -17,6 +17,10 @@ import 'features/autoUpdate/data/repositories/app_update_repository_impl.dart';
 import 'features/autoUpdate/domain/repositories/app_update_repository.dart';
 import 'features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 
+// Settings & Custom App Icon Dependencies
+import 'features/settings/data/services/desktop_icon_host.dart';
+import 'features/settings/presentation/cubits/app_icon_cubit.dart';
+
 // Users, Roles & Session Dependencies
 import 'features/users/data/services/profile_service.dart';
 import 'features/users/data/services/roles_service.dart';
@@ -400,6 +404,21 @@ Future<void> initializationDependencies() async {
   if (!singelton.isRegistered<SyncCubit>()) {
     singelton.registerLazySingleton<SyncCubit>(
       () => SyncCubit(repository: singelton<SyncRepository>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. Settings & Custom App Icon (Windows Desktop Personalization)
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<DesktopIconHost>()) {
+    singelton.registerSingleton<DesktopIconHost>(
+      const WindowsDesktopIconHost(),
+    );
+  }
+
+  if (!singelton.isRegistered<AppIconCubit>()) {
+    singelton.registerLazySingleton<AppIconCubit>(
+      () => AppIconCubit(host: singelton<DesktopIconHost>()),
     );
   }
 }

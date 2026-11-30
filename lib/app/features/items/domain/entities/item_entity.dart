@@ -34,6 +34,7 @@ class ItemEntity {
   final String name;
   final String? subname;
   final String? popularName; // Alias for backward compatibility
+  final List<String> popularNames;
   final ItemUsageStatus usageStatus;
   final String? mainImage;
   final String? baseImage; // Alias for backward compatibility
@@ -48,6 +49,7 @@ class ItemEntity {
   final String? fullDescription;
   final String? description; // Alias for backward compatibility
   final String? color;
+  final List<String> colors;
   final String? size;
   final List<String> barcodes;
   final List<String> advantages;
@@ -64,6 +66,7 @@ class ItemEntity {
     required this.name,
     String? subname,
     String? popularName,
+    List<String>? popularNames,
     this.usageStatus = ItemUsageStatus.newItem,
     String? mainImage,
     String? baseImage,
@@ -77,7 +80,8 @@ class ItemEntity {
     this.shortDescription,
     String? fullDescription,
     String? description,
-    this.color,
+    String? color,
+    List<String>? colors,
     this.size,
     this.barcodes = const [],
     this.advantages = const [],
@@ -88,8 +92,13 @@ class ItemEntity {
     this.departmentId,
     this.categoryId,
     DateTime? createdAt,
-  }) : subname = subname ?? popularName,
-       popularName = popularName ?? subname,
+  }) : subname = subname ?? (popularNames == null ? popularName : null),
+       popularNames = _resolvePopularNames(popularNames, popularName, subname),
+       popularName = _resolvePrimaryPopularName(
+         popularNames,
+         popularName,
+         subname,
+       ),
        mainImage = mainImage ?? baseImage,
        baseImage = baseImage ?? mainImage,
        subImages = subImages ?? images ?? const [],
@@ -98,15 +107,83 @@ class ItemEntity {
        companyName = companyName ?? company,
        fullDescription = fullDescription ?? description,
        description = description ?? fullDescription,
+       colors = _resolveColors(colors, color),
+       color = _resolvePrimaryColor(colors, color),
        createdAt = createdAt ?? DateTime.now();
 
+  static List<String> _resolvePopularNames(
+    List<String>? popularNames,
+    String? popularName,
+    String? subname,
+  ) {
+    final result = <String>[];
+    if (popularNames != null) {
+      for (final raw in popularNames) {
+        final trimmed = raw.trim();
+        if (trimmed.isNotEmpty &&
+            !result.any((e) => e.toLowerCase() == trimmed.toLowerCase())) {
+          result.add(trimmed);
+        }
+      }
+      return List.unmodifiable(result);
+    }
+    if (popularName != null &&
+        popularName.trim().isNotEmpty &&
+        (subname == null || popularName.trim() != subname.trim())) {
+      return List.unmodifiable([popularName.trim()]);
+    }
+    return const [];
+  }
+
+  static String? _resolvePrimaryPopularName(
+    List<String>? popularNames,
+    String? popularName,
+    String? subname,
+  ) {
+    final resolved = _resolvePopularNames(popularNames, popularName, subname);
+    if (resolved.isNotEmpty) return resolved.first;
+    return popularName ?? subname;
+  }
+
+  static List<String> _resolveColors(List<String>? colors, String? color) {
+    final result = <String>[];
+    if (colors != null) {
+      for (final raw in colors) {
+        final trimmed = raw.trim();
+        if (trimmed.isNotEmpty && !result.contains(trimmed)) {
+          result.add(trimmed);
+        }
+      }
+      return List.unmodifiable(result);
+    }
+    if (color != null && color.trim().isNotEmpty) {
+      return List.unmodifiable([color.trim()]);
+    }
+    return const [];
+  }
+
+  static String? _resolvePrimaryColor(List<String>? colors, String? color) {
+    final resolved = _resolveColors(colors, color);
+    if (color != null && color.trim().isNotEmpty) {
+      return color.trim();
+    }
+    return resolved.isNotEmpty ? resolved.first : null;
+  }
+
   // Convenient getters
-  String? get effectiveSubname => subname ?? popularName;
+  String? get effectiveSubname =>
+      subname ?? (popularNames.isEmpty ? popularName : null);
   String? get effectiveMainImage => mainImage ?? baseImage;
   List<String> get effectiveSubImages =>
       subImages.isNotEmpty ? subImages : images;
   String? get effectiveCompany => company ?? companyName;
   String? get effectiveFullDescription => fullDescription ?? description;
+  List<String> get effectiveColors {
+    if (colors.isNotEmpty) return colors;
+    if (color != null && color!.trim().isNotEmpty) return [color!.trim()];
+    return const [];
+  }
+
   int? get effectiveDepartmentId => departmentId;
   int? get effectiveCategoryId => categoryId;
 
@@ -124,6 +201,7 @@ class ItemEntity {
     int? id,
     String? name,
     String? subname,
+    List<String>? popularNames,
     ItemUsageStatus? usageStatus,
     String? mainImage,
     List<String>? subImages,
@@ -134,6 +212,7 @@ class ItemEntity {
     String? shortDescription,
     String? fullDescription,
     String? color,
+    List<String>? colors,
     String? size,
     List<String>? barcodes,
     List<String>? advantages,
@@ -147,10 +226,18 @@ class ItemEntity {
     bool clearCategory = false,
     DateTime? createdAt,
   }) {
+    final nextColors = colors ?? this.colors;
+    final nextColor =
+        color ??
+        (colors != null
+            ? (nextColors.isNotEmpty ? nextColors.first : null)
+            : this.color);
+
     return ItemEntity(
       id: id ?? this.id,
       name: name ?? this.name,
       subname: subname ?? this.subname,
+      popularNames: popularNames ?? this.popularNames,
       usageStatus: usageStatus ?? this.usageStatus,
       mainImage: mainImage ?? this.mainImage,
       subImages: subImages ?? this.subImages,
@@ -160,7 +247,8 @@ class ItemEntity {
       manufactureYear: manufactureYear ?? this.manufactureYear,
       shortDescription: shortDescription ?? this.shortDescription,
       fullDescription: fullDescription ?? this.fullDescription,
-      color: color ?? this.color,
+      color: nextColor,
+      colors: nextColors,
       size: size ?? this.size,
       barcodes: barcodes ?? this.barcodes,
       advantages: advantages ?? this.advantages,

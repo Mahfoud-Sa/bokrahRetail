@@ -37,6 +37,7 @@ import 'package:bokrah_retailer/app/features/store/presentation/pages/create_sto
 import 'package:bokrah_retailer/app/core/widgets/pages/coming_soon_page.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/app_update_screen.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/pages/sync_status_page.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/pages/settings_page.dart';
 import 'package:bokrah_retailer/app/features/units/presentation/pages/units_page.dart';
 import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
@@ -614,6 +615,12 @@ class AppRoutes {
           path: '/sync',
           builder: (context, state) {
             return const SyncStatusPage();
+          },
+        ),
+        GoRoute(
+          path: '/settings',
+          builder: (context, state) {
+            return const SettingsPage();
           },
         ),
       ],

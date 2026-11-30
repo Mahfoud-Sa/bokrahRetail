@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
@@ -79,6 +80,8 @@ class _AddItemPageState extends State<AddItemPage> {
   int? _selectedCompanyId;
   List<BarcodeEntity> _allBarcodes = [];
   Set<int> _selectedBarcodeIds = {};
+  List<String> _popularNames = [];
+  List<String> _colors = [];
   List<String> _advantages = [];
   List<UnitEntity> _units = [];
   bool _isLoading = false;
@@ -130,6 +133,8 @@ class _AddItemPageState extends State<AddItemPage> {
     _selectedDepartmentId =
         item?.effectiveDepartmentId ?? widget.initialDepartmentId;
     _selectedCategoryId = item?.effectiveCategoryId ?? widget.initialCategoryId;
+    _popularNames = List.from(item?.popularNames ?? const []);
+    _colors = List.from(item?.effectiveColors ?? const []);
     _advantages = List.from(item?.advantages ?? const []);
 
     _loadData();
@@ -295,6 +300,7 @@ class _AddItemPageState extends State<AddItemPage> {
       subname: _subnameController.text.trim().isEmpty
           ? null
           : _subnameController.text.trim(),
+      popularNames: _popularNames,
       usageStatus: _usageStatus,
       mainImage: _mainImageController.text.trim().isEmpty
           ? null
@@ -332,7 +338,8 @@ class _AddItemPageState extends State<AddItemPage> {
       sellPrice: double.tryParse(_sellPriceController.text) ?? 0.0,
       purchasePrice: double.tryParse(_purchasePriceController.text) ?? 0.0,
       quantity: int.tryParse(_quantityController.text) ?? 0,
-      color: widget.item?.color,
+      color: _colors.isNotEmpty ? _colors.first : null,
+      colors: _colors,
       size: widget.item?.size,
       qrCode: widget.item?.qrCode,
       departmentId: _selectedDepartmentId,
@@ -414,6 +421,7 @@ class _AddItemPageState extends State<AddItemPage> {
     final companiesState = context.watch<CompaniesCubit>().state;
     final companies = companiesState.companies;
     final isEditing = widget.item != null;
+    final l10n = AppLocalizations.of(context);
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -480,7 +488,23 @@ class _AddItemPageState extends State<AddItemPage> {
                       ],
                     ),
 
-                    // 2. Department & Category Tree Classification
+                    // 2. Popular / Public Names (Multiple)
+                    FormSectionCard(
+                      title:
+                          l10n?.itemPopularNamesSectionTitle ??
+                          'الأسماء الشعبية / الشائعة',
+                      icon: Icons.label_outline,
+                      children: [
+                        ItemPopularNamesSection(
+                          popularNames: _popularNames,
+                          onPopularNamesChanged: (updated) {
+                            setState(() => _popularNames = updated);
+                          },
+                        ),
+                      ],
+                    ),
+
+                    // 3. Department & Category Tree Classification
                     FormSectionCard(
                       title:
                           'القسم وتصنيف شجرة الفئات (Department & Category Tree)',
@@ -614,7 +638,21 @@ class _AddItemPageState extends State<AddItemPage> {
                       ],
                     ),
 
-                    // 7. Advantages
+                    // 7. Colors (Multiple Colors)
+                    FormSectionCard(
+                      title: l10n?.itemColorsSectionTitle ?? 'الألوان المتوفرة',
+                      icon: Icons.palette_outlined,
+                      children: [
+                        ItemColorsSection(
+                          colors: _colors,
+                          onColorsChanged: (updated) {
+                            setState(() => _colors = updated);
+                          },
+                        ),
+                      ],
+                    ),
+
+                    // 8. Advantages
                     FormSectionCard(
                       title: 'المميزات (Advantages)',
                       icon: Icons.star_outline,

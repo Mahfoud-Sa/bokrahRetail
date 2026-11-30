@@ -385,4 +385,171 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get linkedItemsCount => 'العناصر المرتبطة';
+
+  @override
+  String get itemColorsSectionTitle => 'الألوان المتوفرة';
+
+  @override
+  String get itemColorsAddLabel => 'أضف لوناً جديداً';
+
+  @override
+  String get itemColorsAddHint => 'مثال: أسود، فضي، أزرق داكن';
+
+  @override
+  String get itemColorsAddButton => 'إضافة';
+
+  @override
+  String get itemColorsEmpty => 'لا توجد ألوان مضافة بعد';
+
+  @override
+  String get itemColorsPresetsLabel => 'ألوان شائعة:';
+
+  @override
+  String get itemColorsSelectedLabel => 'الألوان المختارة:';
+
+  @override
+  String get itemPopularNamesSectionTitle => 'الأسماء الشعبية / الشائعة';
+
+  @override
+  String get itemPopularNamesAddLabel => 'أضف اسماً شعبياً';
+
+  @override
+  String get itemPopularNamesAddHint =>
+      'مثال: شاحن أصلي، وصلة تايب سي، كابل سريع';
+
+  @override
+  String get itemPopularNamesAddButton => 'إضافة';
+
+  @override
+  String get itemPopularNamesEmpty => 'لا توجد أسماء شعبية مضافة بعد';
+
+  @override
+  String get settingsPageTitle => 'الإعدادات والمظهر';
+
+  @override
+  String get settingsAppearanceSectionTitle => 'المظهر واللغة';
+
+  @override
+  String get settingsThemeLabel => 'السمة';
+
+  @override
+  String get settingsThemeLight => 'فاتح';
+
+  @override
+  String get settingsThemeDark => 'داكن';
+
+  @override
+  String get settingsThemeHighContrast => 'تباين عالٍ';
+
+  @override
+  String get settingsLanguageLabel => 'اللغة';
+
+  @override
+  String get settingsLanguageArabic => 'العربية';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get customAppIconSectionTitle => 'أيقونة التطبيق المخصصة';
+
+  @override
+  String get customAppIconSectionSubtitle =>
+      'خصّص أيقونة التطبيق على نظام ويندوز لهذا الجهاز في شريط المهام وسطح المكتب وقائمة ابدأ ومستكشف الملفات.';
+
+  @override
+  String get customAppIconDropZoneTitle =>
+      'اسحب وأفلت صورة هنا، أو انقر للاختيار';
+
+  @override
+  String get customAppIconDropZoneSubtitle =>
+      'الصيغ المدعومة: PNG، JPG، JPEG، ICO (الحد الأقصى 10 ميجابايت)';
+
+  @override
+  String get customAppIconPreviewLabel => 'معاينة مربعة مباشرة';
+
+  @override
+  String get customAppIconActiveLabel => 'الأيقونة المخصصة النشطة';
+
+  @override
+  String get customAppIconDefaultLabel => 'أيقونة بكرة الافتراضية';
+
+  @override
+  String get customAppIconApplyButton => 'تطبيق الأيقونة';
+
+  @override
+  String get customAppIconResetButton => 'استعادة الافتراضي';
+
+  @override
+  String get customAppIconReplaceButton => 'اختيار صورة أخرى';
+
+  @override
+  String get customAppIconTaskbarNote =>
+      'ملاحظة: إذا كان تطبيق بكرة مثبّتاً مسبقاً على شريط المهام، قد تحتاج لإلغاء تثبيته وإعادة تثبيته لتحديث الأيقونة المخزنة مؤقتاً.';
+
+  @override
+  String get customAppIconConfirmApplyTitle => 'مطلوب إعادة التشغيل';
+
+  @override
+  String get customAppIconConfirmApplyMessage =>
+      'سيقوم تطبيق بكرة بالإغلاق مؤقتاً لتحديث أيقونة الملف التنفيذي وتحديث ذاكرة أيقونات ويندوز، ثم سيعيد التشغيل تلقائياً.';
+
+  @override
+  String get customAppIconConfirmResetTitle => 'استعادة الأيقونة الافتراضية';
+
+  @override
+  String get customAppIconConfirmResetMessage =>
+      'سيقوم تطبيق بكرة باستعادة الأيقونة الافتراضية الأصلية وإعادة التشغيل تلقائياً.';
+
+  @override
+  String get customAppIconConfirmAction => 'تأكيد وإعادة التشغيل';
+
+  @override
+  String get customAppIconCancelAction => 'إلغاء';
+
+  @override
+  String get customAppIconErrorUnsupported =>
+      'صيغة الملف غير مدعومة. يرجى اختيار صورة بصيغة PNG أو JPG أو JPEG أو ICO.';
+
+  @override
+  String get customAppIconErrorTooLarge =>
+      'حجم الصورة المختارة يتجاوز الحد الأقصى المسموح (10 ميجابايت).';
+
+  @override
+  String get customAppIconErrorInvalidImage =>
+      'تعذّر قراءة ملف الصورة المختار. يرجى تجربة ملف آخر.';
+
+  @override
+  String get customAppIconErrorNotWritable =>
+      'تعذّر تحديث أيقونة التطبيق لأن مجلد التثبيت للقراءة فقط. يرجى التثبيت في مجلد المستخدم أو التشغيل كمسؤول.';
+
+  @override
+  String get customAppIconErrorHelperMissing =>
+      'لم يتم العثور على أداة تحديث الأيقونة بجانب الملف التنفيذي للتطبيق.';
+
+  @override
+  String get customAppIconErrorPatchFailed =>
+      'فشل تحديث أيقونة التطبيق. تمت استعادة الملف التنفيذي الأصلي بأمان.';
+
+  @override
+  String get customAppIconErrorUnknown =>
+      'حدث خطأ غير متوقع أثناء تحديث أيقونة التطبيق.';
+
+  @override
+  String get customAppIconSuccessBanner => 'تم تحديث أيقونة التطبيق بنجاح.';
+
+  @override
+  String get customAppIconUpdateReapplyTitle =>
+      'تمت إعادة تعيين الأيقونة المخصصة بعد التحديث';
+
+  @override
+  String get customAppIconUpdateReapplyMessage =>
+      'تم استبدال أيقونتك المخصصة أثناء التحديث الأخير للتطبيق. هل ترغب في إعادة تطبيقها الآن؟';
+
+  @override
+  String get customAppIconUpdateReapplyAction =>
+      'إعادة التطبيق وإعادة التشغيل';
+
+  @override
+  String get customAppIconDismissAction => 'تجاهل';
 }

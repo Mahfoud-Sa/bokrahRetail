@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/core/widgets/cards/item_financial_overview.dart';
+import 'package:bokrah_retailer/app/core/widgets/inputs/item_colors_section.dart';
 import 'package:bokrah_retailer/app/core/widgets/views/item_gallery_viewer.dart';
 import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
 
@@ -88,6 +90,105 @@ class ItemDetailsContent extends StatelessWidget {
         // 4. Metadata Pills
         _buildMetadataWrap(),
         const SizedBox(height: 20),
+
+        // 4a. Popular / Public Names (supports multiple names)
+        if (item.popularNames.isNotEmpty) ...[
+          Text(
+            AppLocalizations.of(context)?.itemPopularNamesSectionTitle ??
+                'الأسماء الشعبية / الشائعة',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: AppTheme.deepCobalt,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: item.popularNames.map((popularName) {
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.label_outline,
+                      size: 14,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      popularName,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 20),
+        ],
+
+        // 4b. Available Colors (supports multiple colors)
+        if (item.effectiveColors.isNotEmpty) ...[
+          Text(
+            AppLocalizations.of(context)?.itemColorsSectionTitle ??
+                'الألوان المتوفرة',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: AppTheme.deepCobalt,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: item.effectiveColors.map((colorName) {
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ItemColorDot(
+                      color: resolveItemColorSwatch(colorName),
+                      size: 13,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      colorName,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 20),
+        ],
 
         // 5. Short Description
         if (item.shortDescription != null &&
@@ -304,8 +405,6 @@ class ItemDetailsContent extends StatelessWidget {
             item.manufactureYear.toString(),
             Icons.calendar_today_outlined,
           ),
-        if (item.color != null && item.color!.isNotEmpty)
-          _buildInfoPill('اللون', item.color!, Icons.palette_outlined),
         if (item.size != null && item.size!.isNotEmpty)
           _buildInfoPill('المقاس', item.size!, Icons.aspect_ratio_outlined),
       ],

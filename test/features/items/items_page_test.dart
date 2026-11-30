@@ -16,9 +16,7 @@ void main() {
   testWidgets('ItemsPage renders empty state when there are no items', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const MaterialApp(home: ItemsPage()),
-    );
+    await tester.pumpWidget(const MaterialApp(home: ItemsPage()));
     await tester.pumpAndSettle();
 
     expect(find.text('العناصر والمنتجات'), findsOneWidget);
@@ -71,9 +69,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(
-        const MaterialApp(home: ItemsPage()),
-      );
+      await tester.pumpWidget(const MaterialApp(home: ItemsPage()));
       await tester.pumpAndSettle();
 
       expect(find.text('شاشة سامسونج 27 بوصة'), findsOneWidget);
@@ -87,6 +83,136 @@ void main() {
       expect(find.text('لوحة مفاتيح ميكانيكية'), findsOneWidget);
       expect(find.text('شاشة سامسونج 27 بوصة'), findsNothing);
       expect(find.text('سماعة رأس لاسلكية'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ItemsPage renders multiple colors on cards and filters by color',
+    (tester) async {
+      await itemsService.saveItem(
+        ItemEntity(
+          name: 'حقيبة ظهر',
+          colors: const ['أسود', 'أزرق', 'رمادي', 'أخضر'],
+          sellPrice: 150,
+          purchasePrice: 90,
+          quantity: 10,
+        ),
+      );
+      await itemsService.saveItem(
+        ItemEntity(
+          name: 'زجاجة ماء',
+          colors: const ['وردي', 'أبيض'],
+          sellPrice: 40,
+          purchasePrice: 20,
+          quantity: 25,
+        ),
+      );
+
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const MaterialApp(home: ItemsPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('أسود'), findsOneWidget);
+      expect(find.text('أزرق'), findsOneWidget);
+      expect(find.text('رمادي'), findsOneWidget);
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('وردي'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'وردي');
+      await tester.pump();
+
+      expect(find.text('زجاجة ماء'), findsOneWidget);
+      expect(find.text('حقيبة ظهر'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ItemsPage renders multiple colors on cards and filters by color',
+    (tester) async {
+      await itemsService.saveItem(
+        ItemEntity(
+          name: 'حقيبة ظهر',
+          colors: const ['أسود', 'أزرق', 'رمادي', 'أخضر'],
+          sellPrice: 150,
+          purchasePrice: 90,
+          quantity: 10,
+        ),
+      );
+      await itemsService.saveItem(
+        ItemEntity(
+          name: 'زجاجة ماء',
+          colors: const ['وردي', 'أبيض'],
+          sellPrice: 40,
+          purchasePrice: 20,
+          quantity: 25,
+        ),
+      );
+
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const MaterialApp(home: ItemsPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('أسود'), findsOneWidget);
+      expect(find.text('أزرق'), findsOneWidget);
+      expect(find.text('رمادي'), findsOneWidget);
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('وردي'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'وردي');
+      await tester.pump();
+
+      expect(find.text('زجاجة ماء'), findsOneWidget);
+      expect(find.text('حقيبة ظهر'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'ItemsPage renders multiple popular names on cards and filters by popular name',
+    (tester) async {
+      await itemsService.saveItem(
+        ItemEntity(
+          name: 'محول طاقة 65 واط',
+          popularNames: const ['شاحن سريع', 'راس تايب سي', 'شاحن لابتوب'],
+          sellPrice: 120,
+          purchasePrice: 80,
+          quantity: 12,
+        ),
+      );
+      await itemsService.saveItem(
+        ItemEntity(
+          name: 'كابل صوت 3.5 ملم',
+          popularNames: const ['وصلة أوكس'],
+          sellPrice: 25,
+          purchasePrice: 10,
+          quantity: 30,
+        ),
+      );
+
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const MaterialApp(home: ItemsPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('شاحن سريع'), findsOneWidget);
+      expect(find.text('راس تايب سي'), findsOneWidget);
+      expect(find.text('+1'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'أوكس');
+      await tester.pump();
+
+      expect(find.text('كابل صوت 3.5 ملم'), findsOneWidget);
+      expect(find.text('محول طاقة 65 واط'), findsNothing);
     },
   );
 }

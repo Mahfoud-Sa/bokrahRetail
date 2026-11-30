@@ -6,6 +6,7 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/data/datasources/settings_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/cubits/app_icon_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
@@ -44,6 +45,9 @@ Future<void> main() async {
           create: (context) => SettingsCubit(
             localDataSource: SettingsLocalDataSource(sharedPreferences: prefs),
           ),
+        ),
+        BlocProvider(
+          create: (context) => singelton<AppIconCubit>()..initialize(),
         ),
 
         // Authentication & Session

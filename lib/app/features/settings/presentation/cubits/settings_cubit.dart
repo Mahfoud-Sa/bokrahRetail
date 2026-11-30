@@ -7,7 +7,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   final SettingsLocalDataSource localDataSource;
 
   SettingsCubit({required this.localDataSource})
-      : super(SettingsState.initial()) {
+    : super(SettingsState.initial()) {
     _loadSettings();
   }
 
@@ -18,11 +18,13 @@ class SettingsCubit extends Cubit<SettingsState> {
       _ => ThemeMode.light,
     };
     final languageCode = localDataSource.getLanguageCode();
-    emit(SettingsState(
-      themeMode: themeMode,
-      bkThemeMode: bkTheme,
-      locale: Locale(languageCode),
-    ));
+    emit(
+      SettingsState(
+        themeMode: themeMode,
+        bkThemeMode: bkTheme,
+        locale: Locale(languageCode),
+      ),
+    );
   }
 
   Future<void> updateThemeMode(ThemeMode themeMode) async {

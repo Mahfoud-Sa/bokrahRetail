@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
+import 'package:bokrah_retailer/app/core/widgets/inputs/item_colors_section.dart';
 import 'package:bokrah_retailer/app/core/widgets/views/item_image_view.dart';
 
 /// A reusable card component representing an inventory item.
@@ -229,6 +230,33 @@ class ItemCard extends StatelessWidget {
                         Icons.videocam_outlined,
                         color: AppTheme.actionBlue,
                       ),
+                    if (item.effectiveColors.isNotEmpty) ...[
+                      ...item.effectiveColors
+                          .take(3)
+                          .map((c) => _buildColorChip(context, c)),
+                      if (item.effectiveColors.length > 3)
+                        _buildTagChip(
+                          '+${item.effectiveColors.length - 3}',
+                          Icons.palette_outlined,
+                        ),
+                    ],
+                    if (item.popularNames.isNotEmpty) ...[
+                      ...item.popularNames
+                          .take(2)
+                          .map(
+                            (popular) => _buildTagChip(
+                              popular,
+                              Icons.label_outline,
+                              color: AppTheme.deepCobalt,
+                            ),
+                          ),
+                      if (item.popularNames.length > 2)
+                        _buildTagChip(
+                          '+${item.popularNames.length - 2}',
+                          Icons.label_outline,
+                          color: AppTheme.deepCobalt,
+                        ),
+                    ],
                   ],
                 ),
               ],
@@ -341,6 +369,34 @@ class ItemCard extends StatelessWidget {
             fontSize: 20,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildColorChip(BuildContext context, String colorName) {
+    final effectiveColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    final swatch = resolveItemColorSwatch(colorName);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: effectiveColor.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ItemColorDot(color: swatch, size: 10),
+          const SizedBox(width: 4),
+          Text(
+            colorName,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w500,
+              color: effectiveColor,
+            ),
+          ),
+        ],
       ),
     );
   }

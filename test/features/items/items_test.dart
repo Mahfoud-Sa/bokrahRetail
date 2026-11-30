@@ -50,30 +50,68 @@ void main() {
       expect(ItemUsageStatus.fromString('unknown'), ItemUsageStatus.newItem);
     });
 
-    test('copyWith updates fields and supports clearing department/category', () {
-      final original = ItemEntity(
-        id: 10,
-        name: 'Laptop',
-        departmentId: 2,
-        categoryId: 5,
-        sellPrice: 3000.0,
-        purchasePrice: 2400.0,
-        quantity: 4,
-      );
+    test(
+      'copyWith updates fields and supports clearing department/category',
+      () {
+        final original = ItemEntity(
+          id: 10,
+          name: 'Laptop',
+          departmentId: 2,
+          categoryId: 5,
+          sellPrice: 3000.0,
+          purchasePrice: 2400.0,
+          quantity: 4,
+        );
 
-      final updated = original.copyWith(
-        name: 'Gaming Laptop',
-        sellPrice: 3500.0,
-        clearDepartment: true,
-        clearCategory: true,
-      );
+        final updated = original.copyWith(
+          name: 'Gaming Laptop',
+          sellPrice: 3500.0,
+          clearDepartment: true,
+          clearCategory: true,
+        );
 
-      expect(updated.id, 10);
-      expect(updated.name, 'Gaming Laptop');
-      expect(updated.sellPrice, 3500.0);
-      expect(updated.purchasePrice, 2400.0);
-      expect(updated.departmentId, isNull);
-      expect(updated.categoryId, isNull);
+        expect(updated.id, 10);
+        expect(updated.name, 'Gaming Laptop');
+        expect(updated.sellPrice, 3500.0);
+        expect(updated.purchasePrice, 2400.0);
+        expect(updated.departmentId, isNull);
+        expect(updated.categoryId, isNull);
+      },
+    );
+
+    test('supports multiple colors with backward-compatible single color', () {
+      final multi = ItemEntity(
+        name: 'Phone Case',
+        colors: const ['أسود', 'أزرق', 'أسود', '  فضي  '],
+      );
+      expect(multi.colors, ['أسود', 'أزرق', 'فضي']);
+      expect(multi.effectiveColors, ['أسود', 'أزرق', 'فضي']);
+      expect(multi.color, 'أسود');
+
+      final legacy = ItemEntity(name: 'Legacy Mug', color: 'أحمر');
+      expect(legacy.colors, ['أحمر']);
+      expect(legacy.effectiveColors, ['أحمر']);
+      expect(legacy.color, 'أحمر');
+
+      final cleared = multi.copyWith(colors: const []);
+      expect(cleared.colors, isEmpty);
+      expect(cleared.effectiveColors, isEmpty);
+      expect(cleared.color, isNull);
+    });
+
+    test('supports multiple popular names with deduplication and copyWith', () {
+      final item = ItemEntity(
+        name: 'USB-C Cable',
+        subname: '2m Braided',
+        popularNames: const ['وصلة تايب سي', 'سلك شاحن', 'وصلة تايب سي'],
+      );
+      expect(item.popularNames, ['وصلة تايب سي', 'سلك شاحن']);
+      expect(item.popularName, 'وصلة تايب سي');
+      expect(item.effectiveSubname, '2m Braided');
+
+      final updated = item.copyWith(popularNames: const ['كيبل سريع']);
+      expect(updated.popularNames, ['كيبل سريع']);
+      expect(updated.popularName, 'كيبل سريع');
     });
   });
 
@@ -84,12 +122,14 @@ void main() {
         id: 42,
         name: 'Wireless Mouse',
         subname: 'Silent Click',
+        popularNames: const ['فأرة لاسلكية', 'ماوس صامت'],
         usageStatus: ItemUsageStatus.renew,
         company: 'LogiTech',
         brand: 'MX',
         manufactureYear: 2025,
         shortDescription: 'Ergonomic mouse',
         fullDescription: 'Full wireless mouse description',
+        colors: const ['أسود', 'فضي', 'أبيض'],
         barcodes: const ['628100000001', '628100000002'],
         advantages: const ['Rechargeable', 'Bluetooth'],
         sellPrice: 299.5,
@@ -105,12 +145,18 @@ void main() {
       expect(restored.id, 42);
       expect(restored.name, 'Wireless Mouse');
       expect(restored.effectiveSubname, 'Silent Click');
+      expect(restored.popularNames, ['فأرة لاسلكية', 'ماوس صامت']);
       expect(restored.usageStatus, ItemUsageStatus.renew);
       expect(restored.effectiveCompany, 'LogiTech');
       expect(restored.brand, 'MX');
       expect(restored.manufactureYear, 2025);
       expect(restored.shortDescription, 'Ergonomic mouse');
-      expect(restored.effectiveFullDescription, 'Full wireless mouse description');
+      expect(
+        restored.effectiveFullDescription,
+        'Full wireless mouse description',
+      );
+      expect(restored.colors, ['أسود', 'فضي', 'أبيض']);
+      expect(restored.color, 'أسود');
       expect(restored.barcodes, ['628100000001', '628100000002']);
       expect(restored.advantages, ['Rechargeable', 'Bluetooth']);
       expect(restored.sellPrice, 299.5);
@@ -120,6 +166,27 @@ void main() {
       expect(restored.departmentId, 3);
       expect(restored.categoryId, 7);
       expect(restored.createdAt, createdAt);
+    });
+
+    test('migrates legacy single color field when colors list is absent', () {
+      final restored = ItemModel.fromMap({
+        'id': 9,
+        'name': 'Classic Pen',
+        'color': 'أزرق',
+      });
+      expect(restored.colors, ['أزرق']);
+      expect(restored.effectiveColors, ['أزرق']);
+      expect(restored.color, 'أزرق');
+    });
+
+    test('migrates legacy single popularName when popularNames is absent', () {
+      final restored = ItemModel.fromMap({
+        'id': 11,
+        'name': 'Adapter 65W',
+        'popularName': 'راس شاحن سريع',
+      });
+      expect(restored.popularNames, ['راس شاحن سريع']);
+      expect(restored.popularName, 'راس شاحن سريع');
     });
   });
 
@@ -232,16 +299,13 @@ void main() {
 
         final allStored = await itemsService.getAllItems();
         expect(allStored.length, 5);
-        expect(
-          allStored.map((e) => e.name).toList(),
-          [
-            'iPhone 16 Pro',
-            'Galaxy S25 Ultra',
-            'MacBook Air M3',
-            'Sony WH-1000XM5',
-            'Anker PowerCore 20K',
-          ],
-        );
+        expect(allStored.map((e) => e.name).toList(), [
+          'iPhone 16 Pro',
+          'Galaxy S25 Ultra',
+          'MacBook Air M3',
+          'Sony WH-1000XM5',
+          'Anker PowerCore 20K',
+        ]);
 
         // Verify advantages and lookups by ID
         final first = await itemsService.getItemById(savedItems.first.id!);
@@ -258,13 +322,28 @@ void main() {
       'updates one item among multiple items without affecting others',
       () async {
         final itemA = await itemsService.saveItem(
-          ItemEntity(name: 'Item A', sellPrice: 100, purchasePrice: 60, quantity: 5),
+          ItemEntity(
+            name: 'Item A',
+            sellPrice: 100,
+            purchasePrice: 60,
+            quantity: 5,
+          ),
         );
         final itemB = await itemsService.saveItem(
-          ItemEntity(name: 'Item B', sellPrice: 200, purchasePrice: 120, quantity: 10),
+          ItemEntity(
+            name: 'Item B',
+            sellPrice: 200,
+            purchasePrice: 120,
+            quantity: 10,
+          ),
         );
         final itemC = await itemsService.saveItem(
-          ItemEntity(name: 'Item C', sellPrice: 300, purchasePrice: 200, quantity: 15),
+          ItemEntity(
+            name: 'Item C',
+            sellPrice: 300,
+            purchasePrice: 200,
+            quantity: 15,
+          ),
         );
 
         final updatedOk = await itemsService.updateItem(

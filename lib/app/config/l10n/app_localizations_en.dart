@@ -388,4 +388,171 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkedItemsCount => 'Linked Items';
+
+  @override
+  String get itemColorsSectionTitle => 'Available Colors';
+
+  @override
+  String get itemColorsAddLabel => 'Add a color';
+
+  @override
+  String get itemColorsAddHint => 'e.g. Black, Silver, Navy Blue';
+
+  @override
+  String get itemColorsAddButton => 'Add';
+
+  @override
+  String get itemColorsEmpty => 'No colors added yet';
+
+  @override
+  String get itemColorsPresetsLabel => 'Common colors:';
+
+  @override
+  String get itemColorsSelectedLabel => 'Selected colors:';
+
+  @override
+  String get itemPopularNamesSectionTitle => 'Popular / Public Names';
+
+  @override
+  String get itemPopularNamesAddLabel => 'Add a popular name';
+
+  @override
+  String get itemPopularNamesAddHint =>
+      'e.g. Fast charger, Type-C cable, Original adapter';
+
+  @override
+  String get itemPopularNamesAddButton => 'Add';
+
+  @override
+  String get itemPopularNamesEmpty => 'No popular names added yet';
+
+  @override
+  String get settingsPageTitle => 'Settings & Appearance';
+
+  @override
+  String get settingsAppearanceSectionTitle => 'Appearance & Language';
+
+  @override
+  String get settingsThemeLabel => 'Theme';
+
+  @override
+  String get settingsThemeLight => 'Light';
+
+  @override
+  String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsThemeHighContrast => 'High Contrast';
+
+  @override
+  String get settingsLanguageLabel => 'Language';
+
+  @override
+  String get settingsLanguageArabic => 'العربية';
+
+  @override
+  String get settingsLanguageEnglish => 'English';
+
+  @override
+  String get customAppIconSectionTitle => 'Custom App Icon';
+
+  @override
+  String get customAppIconSectionSubtitle =>
+      'Personalize the Windows application icon for this workstation across the Taskbar, Desktop, Start Menu, and File Explorer.';
+
+  @override
+  String get customAppIconDropZoneTitle =>
+      'Drag & drop an image here, or click to browse';
+
+  @override
+  String get customAppIconDropZoneSubtitle =>
+      'Supported formats: PNG, JPG, JPEG, ICO (max 10 MB)';
+
+  @override
+  String get customAppIconPreviewLabel => 'Live Square Preview';
+
+  @override
+  String get customAppIconActiveLabel => 'Active Custom Icon';
+
+  @override
+  String get customAppIconDefaultLabel => 'Default Bokrah Icon';
+
+  @override
+  String get customAppIconApplyButton => 'Apply Icon';
+
+  @override
+  String get customAppIconResetButton => 'Reset to Default';
+
+  @override
+  String get customAppIconReplaceButton => 'Choose Another Image';
+
+  @override
+  String get customAppIconTaskbarNote =>
+      'Note: If Bokrah Retail is already pinned to the Windows Taskbar, you may need to unpin and repin it for Windows to refresh the cached taskbar icon.';
+
+  @override
+  String get customAppIconConfirmApplyTitle => 'Restart Required';
+
+  @override
+  String get customAppIconConfirmApplyMessage =>
+      'Bokrah Retail needs to close briefly to update the Windows executable icon and refresh the icon cache, then it will reopen automatically.';
+
+  @override
+  String get customAppIconConfirmResetTitle => 'Reset to Default Icon';
+
+  @override
+  String get customAppIconConfirmResetMessage =>
+      'Bokrah Retail will restore the original default icon and restart automatically.';
+
+  @override
+  String get customAppIconConfirmAction => 'Confirm & Restart';
+
+  @override
+  String get customAppIconCancelAction => 'Cancel';
+
+  @override
+  String get customAppIconErrorUnsupported =>
+      'Unsupported file format. Please choose a PNG, JPG, JPEG, or ICO image.';
+
+  @override
+  String get customAppIconErrorTooLarge =>
+      'The selected image exceeds the 10 MB size limit.';
+
+  @override
+  String get customAppIconErrorInvalidImage =>
+      'Could not read the selected image file. Please try another file.';
+
+  @override
+  String get customAppIconErrorNotWritable =>
+      'Cannot update the application icon because the install folder is read-only. Reinstall in a user-writable folder or run as Administrator.';
+
+  @override
+  String get customAppIconErrorHelperMissing =>
+      'The Windows icon updater helper was not found next to the application executable.';
+
+  @override
+  String get customAppIconErrorPatchFailed =>
+      'Failed to update the application icon. The original executable was restored.';
+
+  @override
+  String get customAppIconErrorUnknown =>
+      'An unexpected error occurred while updating the application icon.';
+
+  @override
+  String get customAppIconSuccessBanner =>
+      'Application icon updated successfully.';
+
+  @override
+  String get customAppIconUpdateReapplyTitle =>
+      'Custom App Icon Reset by App Update';
+
+  @override
+  String get customAppIconUpdateReapplyMessage =>
+      'Your saved custom icon was replaced during the latest App Update. Would you like to re-apply it now?';
+
+  @override
+  String get customAppIconUpdateReapplyAction => 'Re-apply & Restart';
+
+  @override
+  String get customAppIconDismissAction => 'Dismiss';
 }

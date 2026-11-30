@@ -204,6 +204,9 @@ class _ItemsPageState extends State<ItemsPage> {
         final nameMatch = item.name.toLowerCase().contains(query);
         final subnameMatch =
             item.effectiveSubname?.toLowerCase().contains(query) ?? false;
+        final popularNameMatch = item.popularNames.any(
+          (n) => n.toLowerCase().contains(query),
+        );
         final brandMatch = item.brand?.toLowerCase().contains(query) ?? false;
         final companyMatch =
             item.effectiveCompany?.toLowerCase().contains(query) ?? false;
@@ -214,6 +217,9 @@ class _ItemsPageState extends State<ItemsPage> {
             false;
         final barcodeMatch = item.barcodes.any(
           (b) => b.toLowerCase().contains(query),
+        );
+        final colorMatch = item.effectiveColors.any(
+          (c) => c.toLowerCase().contains(query),
         );
         final deptMatch =
             item.effectiveDepartmentId != null &&
@@ -228,11 +234,13 @@ class _ItemsPageState extends State<ItemsPage> {
 
         if (!nameMatch &&
             !subnameMatch &&
+            !popularNameMatch &&
             !brandMatch &&
             !companyMatch &&
             !shortDescMatch &&
             !fullDescMatch &&
             !barcodeMatch &&
+            !colorMatch &&
             !deptMatch &&
             !catMatch) {
           return false;

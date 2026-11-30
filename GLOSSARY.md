@@ -80,3 +80,10 @@ _Avoid_: Store wizard, setup link
 **Guarded Route**:
 An application route whose access is restricted based on user tier (`Guest`, `Authenticated Without Store`, `Authenticated With Store`) or role entitlement.
 _Avoid_: Protected page, locked url
+
+## Desktop Personalization
+
+**Custom App Icon (`أيقونة التطبيق المخصصة`)**:
+A workstation-local visual icon chosen by an Admin operator to represent the installed Windows client across the operating system, independent of the Store Profile.
+_Avoid_: Store logo, brand avatar, shortcut skin
+

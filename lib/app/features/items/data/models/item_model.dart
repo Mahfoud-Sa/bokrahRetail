@@ -6,6 +6,7 @@ class ItemModel extends ItemEntity {
     required super.name,
     super.subname,
     super.popularName,
+    super.popularNames,
     super.usageStatus = ItemUsageStatus.newItem,
     super.mainImage,
     super.baseImage,
@@ -20,6 +21,7 @@ class ItemModel extends ItemEntity {
     super.fullDescription,
     super.description,
     super.color,
+    super.colors,
     super.size,
     super.barcodes = const [],
     super.advantages = const [],
@@ -36,8 +38,11 @@ class ItemModel extends ItemEntity {
     return {
       'id': id,
       'name': name,
-      'subname': subname ?? popularName,
-      'popularName': popularName ?? subname,
+      'subname': subname,
+      'popularName': popularNames.isNotEmpty
+          ? popularNames.first
+          : (popularName ?? subname),
+      'popularNames': popularNames,
       'usageStatus': usageStatus.value,
       'mainImage': mainImage ?? baseImage,
       'baseImage': baseImage ?? mainImage,
@@ -51,7 +56,8 @@ class ItemModel extends ItemEntity {
       'shortDescription': shortDescription,
       'fullDescription': fullDescription ?? description,
       'description': description ?? fullDescription,
-      'color': color,
+      'color': color ?? (colors.isNotEmpty ? colors.first : null),
+      'colors': colors,
       'size': size,
       'barcodes': barcodes,
       'advantages': advantages,
@@ -68,7 +74,26 @@ class ItemModel extends ItemEntity {
   factory ItemModel.fromMap(Map<String, dynamic> map) {
     final mainImg = map['mainImage'] as String? ?? map['baseImage'] as String?;
     final subImgs = List<String>.from(map['subImages'] ?? map['images'] ?? []);
-    final subNm = map['subname'] as String? ?? map['popularName'] as String?;
+    final rawSubname = map['subname'] as String?;
+    final rawPopularName = map['popularName'] as String?;
+    final rawPopularNames = map['popularNames'];
+    final parsedPopularNames = rawPopularNames is List
+        ? rawPopularNames
+              .map((n) => n.toString().trim())
+              .where((n) => n.isNotEmpty)
+              .toList()
+        : null;
+    final subNm =
+        rawSubname ?? (parsedPopularNames == null ? rawPopularName : null);
+    final legacyPopularName =
+        (rawSubname == null &&
+            rawPopularName != null &&
+            rawPopularName.trim().isNotEmpty)
+        ? rawPopularName.trim()
+        : null;
+    final resolvedPopularNames =
+        parsedPopularNames ??
+        (legacyPopularName != null ? [legacyPopularName] : null);
     final comp = map['company'] as String? ?? map['companyName'] as String?;
     final fullDesc =
         map['fullDescription'] as String? ?? map['description'] as String?;
@@ -93,12 +118,21 @@ class ItemModel extends ItemEntity {
       map['departmentId'] ?? map['department_id'],
     );
     final catId = parseOptionalInt(map['categoryId'] ?? map['category_id']);
+    final rawColors = map['colors'];
+    final parsedColors = rawColors is List
+        ? rawColors
+              .map((c) => c.toString().trim())
+              .where((c) => c.isNotEmpty)
+              .toList()
+        : null;
+    final legacyColor = map['color'] as String?;
 
     return ItemModel(
       id: itemId,
       name: map['name'] ?? '',
       subname: subNm,
-      popularName: subNm,
+      popularName: legacyPopularName ?? subNm,
+      popularNames: resolvedPopularNames,
       usageStatus: status,
       mainImage: mainImg,
       baseImage: mainImg,
@@ -112,7 +146,8 @@ class ItemModel extends ItemEntity {
       shortDescription: shortDesc,
       fullDescription: fullDesc,
       description: fullDesc,
-      color: map['color'],
+      color: legacyColor,
+      colors: parsedColors,
       size: map['size'],
       barcodes: List<String>.from(map['barcodes'] ?? []),
       advantages: List<String>.from(map['advantages'] ?? const []),
@@ -135,6 +170,7 @@ class ItemModel extends ItemEntity {
       name: entity.name,
       subname: entity.subname,
       popularName: entity.popularName,
+      popularNames: entity.popularNames,
       usageStatus: entity.usageStatus,
       mainImage: entity.mainImage,
       baseImage: entity.baseImage,
@@ -149,6 +185,7 @@ class ItemModel extends ItemEntity {
       fullDescription: entity.fullDescription,
       description: entity.description,
       color: entity.color,
+      colors: entity.colors,
       size: entity.size,
       barcodes: entity.barcodes,
       advantages: entity.advantages,
