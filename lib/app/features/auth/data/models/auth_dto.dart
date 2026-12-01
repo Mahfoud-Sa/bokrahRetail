@@ -1,24 +1,24 @@
 import 'dart:convert';
 
-/// Represents a phone number item with number and type (e.g. "Mobile").
+/// Represents a phone number item with number and type (e.g. "mobile", "whatsapp").
 class PhoneNumberItem {
   final String number;
   final String type;
 
   const PhoneNumberItem({
     required this.number,
-    this.type = 'Mobile',
+    this.type = 'mobile',
   });
 
   Map<String, dynamic> toJson() => {
         'number': number,
-        'type': type,
+        'type': type.trim().isEmpty ? 'mobile' : type.trim(),
       };
 
   factory PhoneNumberItem.fromJson(Map<String, dynamic> json) =>
       PhoneNumberItem(
         number: json['number'] as String? ?? '',
-        type: json['type'] as String? ?? 'Mobile',
+        type: json['type'] as String? ?? 'mobile',
       );
 
   @override
@@ -40,18 +40,7 @@ enum RegistrationRole {
   delivery,
   admin;
 
-  String get endpointPath {
-    switch (this) {
-      case RegistrationRole.store:
-        return '/api/auth/register/store';
-      case RegistrationRole.customer:
-        return '/api/auth/register/customer';
-      case RegistrationRole.delivery:
-        return '/api/auth/register/delivery';
-      case RegistrationRole.admin:
-        return '/api/auth/register/admin';
-    }
-  }
+  String get endpointPath => '/api/register/$name';
 
   String get roleName {
     switch (this) {
@@ -67,37 +56,40 @@ enum RegistrationRole {
   }
 }
 
-/// Request payload for user/store registration.
-/// Endpoint: POST /api/auth/register/{role}
+/// Request payload for user registration.
+/// Endpoint: POST /api/register/{type}
 class UserRegisterRequest {
   final String name;
   final DateTime birthDate;
   final String email;
   final String password;
-  final String phoneNumber;
+  final String? phoneNumber;
   final String? address;
-  final List<PhoneNumberItem>? phoneNumbers;
+  final List<PhoneNumberItem> phoneNumbers;
 
   const UserRegisterRequest({
     required this.name,
     required this.birthDate,
     required this.email,
     required this.password,
-    required this.phoneNumber,
+    this.phoneNumber,
     this.address,
-    this.phoneNumbers,
+    this.phoneNumbers = const [],
   });
 
   Map<String, dynamic> toJson() {
+    final cleanPhone = phoneNumber?.trim();
+    final cleanAddress = address?.trim();
     return {
-      'name': name,
+      'name': name.trim(),
       'birthDate': birthDate.toUtc().toIso8601String(),
-      'email': email,
+      'email': email.trim(),
       'password': password,
-      'phoneNumber': phoneNumber,
-      if (address != null && address!.isNotEmpty) 'address': address,
-      if (phoneNumbers != null && phoneNumbers!.isNotEmpty)
-        'phoneNumbers': phoneNumbers!.map((p) => p.toJson()).toList(),
+      if (cleanPhone != null && cleanPhone.isNotEmpty)
+        'phoneNumber': cleanPhone,
+      if (cleanAddress != null && cleanAddress.isNotEmpty)
+        'address': cleanAddress,
+      'phoneNumbers': phoneNumbers.map((p) => p.toJson()).toList(),
     };
   }
 
@@ -109,11 +101,12 @@ class UserRegisterRequest {
           : DateTime.now(),
       email: json['email'] as String? ?? '',
       password: json['password'] as String? ?? '',
-      phoneNumber: json['phoneNumber'] as String? ?? '',
+      phoneNumber: json['phoneNumber'] as String?,
       address: json['address'] as String?,
       phoneNumbers: (json['phoneNumbers'] as List<dynamic>?)
-          ?.map((e) => PhoneNumberItem.fromJson(e as Map<String, dynamic>))
-          .toList(),
+              ?.map((e) => PhoneNumberItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
   }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../../../config/app_config.dart';
+import '../../../../core/network/app_http_client.dart';
 import '../../../auth/data/datasources/auth_token_storage.dart';
 import '../models/store_dto.dart';
 import '../models/store_rbac_models.dart';
@@ -114,8 +115,8 @@ class ApiStoreService implements StoreApiService {
     required AuthTokenStorage tokenStorage,
     StoreService? storeService,
     String? baseUrlOverride,
-    String defaultEndpoint = '/api/stores',
-  })  : _client = client ?? http.Client(),
+    String defaultEndpoint = '/api/Stores',
+  })  : _client = client ?? createAppHttpClient(),
         _tokenStorage = tokenStorage,
         _storeService = storeService,
         _baseUrlOverride = baseUrlOverride,
@@ -142,28 +143,29 @@ class ApiStoreService implements StoreApiService {
     }
 
     final token = await _getAuthToken();
-    final session = await _tokenStorage.getSession();
-    final roles = session?.roles.map((r) => r.toLowerCase()).toList() ?? [];
-    final hasPermission = roles.contains('store') ||
-        roles.contains('admin') ||
-        roles.contains('owner') ||
-        roles.isEmpty; // backend will assign Owner
-    if (!hasPermission) {
-      throw const StoreForbiddenException();
-    }
 
     final path = endpoint ?? _defaultEndpoint;
     final uri = Uri.parse('$_baseUrl$path');
+    final apiPayload = {
+      'name': request.effectiveName,
+      'description': request.description?.trim() ?? '',
+      'phoneNumber': request.effectivePhone ?? '',
+      'email': request.email?.trim() ?? '',
+      'address': request.address?.trim() ?? '',
+      'currencyCode': request.currencyCode,
+      'isActive': request.isActive,
+    };
     http.Response response;
     try {
       response = await _client.post(
         uri,
         headers: {
+          'Accept': 'text/plain',
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
         // Never send ownerUserId or sensitive auth data in request bodies
-        body: json.encode(request.toJson()),
+        body: json.encode(apiPayload),
       );
     } catch (e) {
       if (e is! http.ClientException && e is! FormatException && e is! Exception) {

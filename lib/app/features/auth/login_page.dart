@@ -5,8 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/routes.dart';
 import '../../initialzation_dependencies.dart';
 import 'data/datasources/auth_token_storage.dart';
+import 'data/services/api_auth_service.dart';
 import 'data/services/auth_service.dart';
-import 'data/services/mock_auth_service.dart';
 import 'presentation/cubits/auth_cubit.dart';
 import 'presentation/cubits/auth_state.dart';
 import 'presentation/pages/otp_verification_view.dart';
@@ -57,10 +57,10 @@ class LoginPage extends StatelessWidget {
     }
     final prefs = await SharedPreferences.getInstance();
     final storage = SharedPrefsAuthTokenStorage(prefs: prefs);
-    final mockService = MockAuthService(tokenStorage: storage);
+    final apiService = ApiAuthService(tokenStorage: storage);
     singelton.registerSingleton<AuthTokenStorage>(storage);
-    singelton.registerSingleton<AuthService>(mockService);
-    return mockService;
+    singelton.registerSingleton<AuthService>(apiService);
+    return apiService;
   }
 }
 

@@ -41,6 +41,7 @@ class AuthState extends Equatable {
   final int resendCountdown;
   final String? errorMessage;
   final AuthErrorCode? errorCode;
+  final Map<String, List<String>>? fieldErrors;
   final String? userName;
   final String? userId;
   final List<String> roles;
@@ -63,6 +64,7 @@ class AuthState extends Equatable {
     this.resendCountdown = 0,
     this.errorMessage,
     this.errorCode,
+    this.fieldErrors,
     this.userName,
     this.userId,
     this.roles = const [],
@@ -104,7 +106,8 @@ class AuthState extends Equatable {
     if (id.contains('@')) {
       return isEmailValid && isPasswordValid;
     } else {
-      final phone = rawPhoneNumber.isNotEmpty ? rawPhoneNumber : id;
+      final phone = (rawPhoneNumber.isNotEmpty ? rawPhoneNumber : id)
+          .replaceAll(RegExp(r'[\s\-()]'), '');
       return phone.length >= 6 && isPasswordValid;
     }
   }
@@ -131,6 +134,7 @@ class AuthState extends Equatable {
     int? resendCountdown,
     String? errorMessage,
     AuthErrorCode? errorCode,
+    Map<String, List<String>>? fieldErrors,
     String? userName,
     String? userId,
     List<String>? roles,
@@ -155,6 +159,7 @@ class AuthState extends Equatable {
       resendCountdown: resendCountdown ?? this.resendCountdown,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      fieldErrors: clearError ? null : (fieldErrors ?? this.fieldErrors),
       userName: userName ?? this.userName,
       userId: userId ?? this.userId,
       roles: roles ?? this.roles,
@@ -180,6 +185,7 @@ class AuthState extends Equatable {
         resendCountdown,
         errorMessage,
         errorCode,
+        fieldErrors,
         userName,
         userId,
         roles,

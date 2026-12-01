@@ -87,8 +87,8 @@ Future<void> initializationDependencies() async {
     final storage = SharedPrefsAuthTokenStorage(prefs: prefs);
     singelton.registerSingleton<AuthTokenStorage>(storage);
 
-    // Switch between mock and real API auth services based on environment flag
-    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true);
+    // Use real API auth service by default (opt into mock via --dart-define=USE_MOCK_AUTH=true)
+    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: false);
     final authService = useMock
         ? MockAuthService(tokenStorage: storage)
         : ApiAuthService(tokenStorage: storage);
@@ -165,7 +165,7 @@ Future<void> initializationDependencies() async {
   }
 
   if (!singelton.isRegistered<StoreApiService>()) {
-    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true);
+    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: false);
     final storage = singelton<AuthTokenStorage>();
     final storeService = singelton<StoreService>();
 
@@ -377,7 +377,7 @@ Future<void> initializationDependencies() async {
   }
 
   if (!singelton.isRegistered<SyncRepository>()) {
-    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true);
+    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: false);
     final outbox = SyncOutboxLocalDataSource(prefs: prefs);
     final companiesDs = singelton<CompaniesLocalDataSource>();
     final departmentsDs = singelton<DepartmentsLocalDataSource>();

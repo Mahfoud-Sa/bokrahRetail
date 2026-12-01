@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/models/auth_dto.dart';
+import '../../data/models/auth_session_model.dart';
 import '../../data/models/country_code_model.dart';
 import '../../data/models/otp_response_model.dart';
 import '../../data/services/auth_service.dart';
@@ -34,17 +35,10 @@ class AuthCubit extends Cubit<AuthState> {
         clearError: true,
       ));
     } else {
-      var phone = trimmed;
-      if (phone.startsWith('+966')) {
-        phone = phone.substring(4);
-      } else if (phone.startsWith('00966')) {
-        phone = phone.substring(5);
-      } else if (phone.startsWith('0') && phone.length > 9) {
-        phone = phone.substring(1);
-      }
+      final compact = trimmed.replaceAll(RegExp(r'[\s\-()]'), '');
       emit(state.copyWith(
         loginMethod: LoginMethod.phone,
-        rawPhoneNumber: phone,
+        rawPhoneNumber: compact,
         email: trimmed,
         clearError: true,
       ));
@@ -194,17 +188,14 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   String _normalizePhone(String phone) {
-    var p = phone.trim();
+    final p = phone.trim();
     if (p.startsWith('+')) {
       return p;
     }
     if (p.startsWith('00')) {
       return '+${p.substring(2)}';
     }
-    if (p.startsWith('0')) {
-      p = p.substring(1);
-    }
-    return '+966$p';
+    return state.selectedCountry.normalize(p);
   }
 
   /// Sign in using unified identifier (Email OR Phone Number) + Password.
@@ -224,7 +215,10 @@ class AuthCubit extends Cubit<AuthState> {
       return;
     }
 
-    final isEmail = id.contains('@') || !RegExp(r'^[0-9+]+$').hasMatch(id);
+    final compactId = id.replaceAll(RegExp(r'[\s\-()]'), '');
+    final isPhone =
+        !id.contains('@') && RegExp(r'^\+?[0-9]{6,15}$').hasMatch(compactId);
+    final isEmail = !isPhone;
 
     if (isEmail) {
       if (!state.isEmailValid || !state.isPasswordValid) {
@@ -278,8 +272,11 @@ class AuthCubit extends Cubit<AuthState> {
       }
     } else {
       // Phone + Password
-      final phone = state.rawPhoneNumber.isNotEmpty ? state.rawPhoneNumber : id;
-      if (phone.length < 6 || !state.isPasswordValid) {
+      final rawCompact = (state.rawPhoneNumber.isNotEmpty
+              ? state.rawPhoneNumber
+              : compactId)
+          .replaceAll(RegExp(r'[\s\-()]'), '');
+      if (rawCompact.length < 6 || !state.isPasswordValid) {
         emit(state.copyWith(
           status: AuthStatus.error,
           errorCode: AuthErrorCode.invalidCredentials,
@@ -288,7 +285,7 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      final normalized = _normalizePhone(phone);
+      final normalized = _normalizePhone(rawCompact);
 
       emit(state.copyWith(
         status: AuthStatus.loading,
@@ -297,10 +294,25 @@ class AuthCubit extends Cubit<AuthState> {
       ));
 
       try {
-        final session = await _authService.loginWithPhoneAndPassword(
-          phoneNumber: normalized,
-          password: password,
-        );
+        AuthSessionModel session;
+        try {
+          session = await _authService.loginWithPhoneAndPassword(
+            phoneNumber: normalized,
+            password: password,
+          );
+        } on AuthException catch (e) {
+          final isNotFound =
+              e.message.toLowerCase().contains('no account found') ||
+                  e.message.toLowerCase().contains('user not found');
+          if (isNotFound && rawCompact != normalized) {
+            session = await _authService.loginWithPhoneAndPassword(
+              phoneNumber: rawCompact,
+              password: password,
+            );
+          } else {
+            rethrow;
+          }
+        }
 
         emit(state.copyWith(
           status: AuthStatus.authenticated,
@@ -308,7 +320,8 @@ class AuthCubit extends Cubit<AuthState> {
           userName: session.name,
           userId: session.userId,
           email: session.email,
-          rawPhoneNumber: session.phoneNumber,
+          rawPhoneNumber:
+              session.phoneNumber.isNotEmpty ? session.phoneNumber : rawCompact,
           isEmailVerified: session.isEmailVerified,
           isAccountVerified: session.isAccountVerified,
           clearError: true,
@@ -357,6 +370,15 @@ class AuthCubit extends Cubit<AuthState> {
         status: AuthStatus.error,
         errorCode: AuthErrorCode.invalidCredentials,
         errorMessage: 'Name cannot be empty',
+      ));
+      return false;
+    }
+
+    if (birthDate == null || birthDate.isAfter(DateTime.now())) {
+      emit(state.copyWith(
+        status: AuthStatus.error,
+        errorCode: AuthErrorCode.invalidCredentials,
+        errorMessage: 'Please select a valid birth date',
       ));
       return false;
     }
@@ -413,6 +435,7 @@ class AuthCubit extends Cubit<AuthState> {
         status: AuthStatus.error,
         errorCode: e.code,
         errorMessage: e.message,
+        fieldErrors: e.fieldErrors,
       ));
       return false;
     } catch (e) {

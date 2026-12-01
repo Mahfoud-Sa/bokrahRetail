@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../config/app_config.dart';
+import '../../../../core/network/app_http_client.dart';
 import '../../../auth/data/datasources/auth_token_storage.dart';
 import '../models/working_day_model.dart';
 
@@ -26,7 +27,7 @@ class ApiWorkingDaysService implements WorkingDaysService {
     http.Client? client,
     required AuthTokenStorage tokenStorage,
     String? baseUrlOverride,
-  })  : _client = client ?? http.Client(),
+  })  : _client = client ?? createAppHttpClient(),
         _tokenStorage = tokenStorage,
         _baseUrlOverride = baseUrlOverride;
 

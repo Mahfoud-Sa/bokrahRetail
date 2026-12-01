@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bokrah_retailer/app/config/app_config.dart';
+import 'package:bokrah_retailer/app/core/network/app_http_client.dart';
 import 'package:bokrah_retailer/app/features/auth/data/datasources/auth_token_storage.dart';
 import 'package:bokrah_retailer/app/features/store/data/services/store_service.dart';
 import 'package:http/http.dart' as http;
@@ -78,7 +79,7 @@ class AuthenticatedHttpClient {
     required AuthTokenStorage tokenStorage,
     required StoreService storeService,
     String? baseUrlOverride,
-  })  : _client = client ?? http.Client(),
+  })  : _client = client ?? createAppHttpClient(),
         _tokenStorage = tokenStorage,
         _storeService = storeService,
         _baseUrl = baseUrlOverride ?? AppConfig.apiBaseUrl;

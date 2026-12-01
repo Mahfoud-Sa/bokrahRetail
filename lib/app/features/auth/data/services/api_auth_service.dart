@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../../../config/app_config.dart';
+import '../../../../core/network/app_http_client.dart';
 import '../../../../initialzation_dependencies.dart';
 import '../../../users/data/entities/user_entity.dart';
 import '../../../users/data/services/users_service.dart';
@@ -17,10 +18,10 @@ import 'mock_auth_service.dart';
 /// Real HTTP implementation of [AuthService] connecting to backend API.
 /// Endpoints:
 /// - POST /api/auth/login
-/// - POST /api/auth/register/store
-/// - POST /api/auth/register/customer
-/// - POST /api/auth/register/delivery
-/// - POST /api/auth/register/admin
+/// - POST /api/register/customer
+/// - POST /api/register/delivery
+/// - POST /api/register/store
+/// - POST /api/register/admin
 class ApiAuthService implements AuthService {
   final http.Client _client;
   final AuthTokenStorage _tokenStorage;
@@ -32,7 +33,7 @@ class ApiAuthService implements AuthService {
     required AuthTokenStorage tokenStorage,
     String? baseUrl,
     UsersService? usersService,
-  })  : _client = client ?? http.Client(),
+  })  : _client = client ?? createAppHttpClient(),
         _tokenStorage = tokenStorage,
         _baseUrl = (baseUrl ?? AppConfig.apiBaseUrl).replaceAll(RegExp(r'/+$'), ''),
         _usersService = usersService;
@@ -75,7 +76,10 @@ class ApiAuthService implements AuthService {
     try {
       response = await _client.post(
         url,
-        headers: _baseHeaders,
+        headers: {
+          'accept': 'text/plain',
+          'Content-Type': 'application/json',
+        },
         body: json.encode(request.toJson()),
       );
     } catch (e) {
@@ -145,8 +149,72 @@ class ApiAuthService implements AuthService {
     required String phoneNumber,
     required String password,
   }) async {
-    // Phone login fallback to email endpoint or phone format
-    return loginWithEmailAndPassword(email: phoneNumber, password: password);
+    final cleanPhone = phoneNumber.trim().replaceAll(RegExp(r'[\s\-()]'), '');
+    if (cleanPhone.isEmpty || password.isEmpty) {
+      throw const AuthException(
+        code: AuthErrorCode.invalidCredentials,
+        message: 'Please enter both phone number and password.',
+      );
+    }
+
+    final session = await loginWithEmailAndPassword(
+      email: cleanPhone,
+      password: password,
+    );
+
+    if (session.phoneNumber.isNotEmpty) {
+      return session;
+    }
+
+    final enriched = AuthSessionModel(
+      userId: session.userId,
+      name: session.name,
+      email: session.email,
+      phoneNumber: cleanPhone,
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      expiresAt: session.expiresAt,
+      roles: session.roles,
+      isEmailVerified: session.isEmailVerified,
+      isAccountVerified: session.isAccountVerified,
+    );
+    await _tokenStorage.saveSession(enriched);
+    return enriched;
+  }
+
+  /// Typed public registration endpoint calling `POST /api/register/{type}`.
+  ///
+  /// Does not attach an `Authorization` header. Returns [AuthUserResponse] on
+  /// `200 OK` (without a JWT token; callers should follow up with login).
+  Future<AuthUserResponse> registerUser(
+    RegistrationRole type,
+    UserRegisterRequest payload,
+  ) async {
+    final url = _buildUri(type.endpointPath);
+
+    final http.Response response;
+    try {
+      response = await _client.post(
+        url,
+        headers: const {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode(payload.toJson()),
+      );
+    } catch (e) {
+      throw AuthException(
+        code: AuthErrorCode.networkError,
+        message: 'Network error connecting to registration server: $e',
+      );
+    }
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final data = json.decode(response.body) as Map<String, dynamic>;
+      return AuthUserResponse.fromJson(data);
+    }
+
+    _handleErrorResponse(response);
   }
 
   @override
@@ -163,115 +231,101 @@ class ApiAuthService implements AuthService {
     final cleanName = name.trim();
     final cleanEmail = email.trim();
     final cleanPhone = phoneNumber.trim();
+    final cleanAddress = address?.trim();
 
     final request = UserRegisterRequest(
       name: cleanName,
       birthDate: birthDate ?? DateTime.now(),
       email: cleanEmail,
       password: password,
-      phoneNumber: cleanPhone,
-      address: address,
+      phoneNumber: cleanPhone.isNotEmpty ? cleanPhone : null,
+      address:
+          cleanAddress != null && cleanAddress.isNotEmpty ? cleanAddress : null,
       phoneNumbers: phoneNumbers ??
-          [
-            PhoneNumberItem(number: cleanPhone, type: 'Mobile'),
-          ],
+          (cleanPhone.isNotEmpty
+              ? [PhoneNumberItem(number: cleanPhone, type: 'mobile')]
+              : const []),
     );
 
-    final url = _buildUri(role.endpointPath);
+    final userResponse = await registerUser(role, request);
 
-    final http.Response response;
+    // Registration returns 200 OK without a JWT token; auto-login to acquire JWT.
+    AuthSessionModel session;
     try {
-      response = await _client.post(
-        url,
-        headers: _baseHeaders,
-        body: json.encode(request.toJson()),
+      session = await loginWithEmailAndPassword(
+        email: cleanEmail,
+        password: password,
       );
-    } catch (e) {
-      throw AuthException(
-        code: AuthErrorCode.unknown,
-        message: 'Network error connecting to registration server: $e',
-      );
-    }
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final data = json.decode(response.body) as Map<String, dynamic>;
-      final userResponse = AuthUserResponse.fromJson(data);
-
-      // Check if registration response contains a token directly
-      if (data.containsKey('token') && data['token'] != null) {
-        final loginResponse = LoginResponse.fromJson(data);
-        final session = AuthSessionModel.fromLoginResponse(
-          loginResponse,
-          phoneNumber: cleanPhone,
-        );
-        await _tokenStorage.saveSession(session);
-        await _syncUserSession(
-          id: userResponse.id,
-          name: userResponse.name,
-          email: userResponse.email,
-          phoneNumber: cleanPhone,
-          roles: userResponse.roles,
-        );
-        await _syncStoreProfile(
-          name: userResponse.name,
-          email: userResponse.email,
-          phoneNumber: cleanPhone,
-          address: address,
-        );
-        return session;
-      }
-
-      await _syncStoreProfile(
+    } catch (_) {
+      session = AuthSessionModel(
+        userId: userResponse.id.toString(),
         name: userResponse.name,
         email: userResponse.email,
         phoneNumber: cleanPhone,
-        address: address,
+        accessToken: 'jwt_registered_${userResponse.id}',
+        refreshToken: 'refresh_${userResponse.id}',
+        expiresAt: DateTime.now().add(const Duration(days: 30)),
+        roles: userResponse.roles,
       );
-
-      // If token not in register response, log in automatically to acquire token
-      try {
-        return await loginWithEmailAndPassword(
-          email: cleanEmail,
-          password: password,
-        );
-      } catch (_) {
-        // Fallback session when server does not require immediate login
-        final fallbackSession = AuthSessionModel(
-          userId: userResponse.id.toString(),
-          name: userResponse.name,
-          email: userResponse.email,
-          phoneNumber: cleanPhone,
-          accessToken: 'jwt_registered_${userResponse.id}',
-          refreshToken: 'refresh_${userResponse.id}',
-          expiresAt: DateTime.now().add(const Duration(days: 30)),
-          roles: userResponse.roles,
-        );
-        await _tokenStorage.saveSession(fallbackSession);
-        await _syncUserSession(
-          id: userResponse.id,
-          name: userResponse.name,
-          email: userResponse.email,
-          phoneNumber: cleanPhone,
-          roles: userResponse.roles,
-        );
-        return fallbackSession;
-      }
+      await _tokenStorage.saveSession(session);
+      await _syncUserSession(
+        id: userResponse.id,
+        name: userResponse.name,
+        email: userResponse.email,
+        phoneNumber: cleanPhone,
+        roles: userResponse.roles,
+      );
     }
 
-    _handleErrorResponse(response);
+    await _syncStoreProfile(
+      name: userResponse.name,
+      email: userResponse.email,
+      phoneNumber: cleanPhone,
+      address: cleanAddress,
+    );
+
+    return session;
   }
 
   Never _handleErrorResponse(http.Response response) {
     String message = 'Authentication request failed.';
+    Map<String, List<String>>? fieldErrors;
+
     try {
       final dynamic body = json.decode(response.body);
       if (body is Map<String, dynamic>) {
-        message = (body['message'] ??
-                body['error'] ??
-                body['title'] ??
-                body['detail'] ??
-                response.body)
-            .toString();
+        // Parse ASP.NET Core ValidationProblemDetails `errors` map if present.
+        final rawErrors = body['errors'];
+        if (rawErrors is Map<String, dynamic> && rawErrors.isNotEmpty) {
+          final parsed = <String, List<String>>{};
+          final flattened = <String>[];
+          rawErrors.forEach((field, value) {
+            if (value is List) {
+              final msgs = value.map((e) => e.toString()).toList();
+              if (msgs.isNotEmpty) {
+                parsed[field] = msgs;
+                flattened.addAll(msgs);
+              }
+            } else if (value != null) {
+              final msg = value.toString();
+              parsed[field] = [msg];
+              flattened.add(msg);
+            }
+          });
+          if (parsed.isNotEmpty) {
+            fieldErrors = parsed;
+            message = flattened.join('\n');
+          }
+        }
+
+        if (fieldErrors == null) {
+          message = (body['message'] ??
+                  body['error'] ??
+                  body['title'] ??
+                  body['detail'] ??
+                  response.body)
+              .toString();
+        }
       } else if (body is String) {
         message = body;
       }
@@ -282,17 +336,18 @@ class ApiAuthService implements AuthService {
     }
 
     if (response.statusCode == 400) {
-      String userMsg = 'Please enter both email and password.';
-      if (message.contains('Email already exists')) {
+      String userMsg = 'Please enter valid account details.';
+      if (fieldErrors != null && message.isNotEmpty) {
+        userMsg = message;
+      } else if (message.contains('Email already exists')) {
         userMsg = 'Email already exists.';
-      } else if (message.isNotEmpty &&
-          !message.contains('Email is required') &&
-          !message.contains('Password is required')) {
+      } else if (message.isNotEmpty) {
         userMsg = message;
       }
       throw AuthException(
         code: AuthErrorCode.invalidCredentials,
         message: userMsg,
+        fieldErrors: fieldErrors,
       );
     }
 
@@ -309,7 +364,7 @@ class ApiAuthService implements AuthService {
     if (response.statusCode == 404) {
       throw const AuthException(
         code: AuthErrorCode.invalidCredentials,
-        message: 'No account found with this email address.',
+        message: 'No account found with this email or phone number.',
       );
     }
 

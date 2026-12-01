@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../../../../config/app_config.dart';
+import '../../../../core/network/app_http_client.dart';
 import '../../../auth/data/datasources/auth_token_storage.dart';
 import '../models/user_profile_dto.dart';
 
@@ -49,7 +50,7 @@ class ApiProfileService implements ProfileService {
     http.Client? client,
     required AuthTokenStorage tokenStorage,
     String? baseUrlOverride,
-  })  : _client = client ?? http.Client(),
+  })  : _client = client ?? createAppHttpClient(),
         _tokenStorage = tokenStorage,
         _baseUrlOverride = baseUrlOverride;
 

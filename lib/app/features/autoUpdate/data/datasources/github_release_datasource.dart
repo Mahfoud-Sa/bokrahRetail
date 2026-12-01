@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../../../config/app_config.dart';
+import '../../../../core/network/app_http_client.dart';
 
 abstract class GithubReleaseDatasource {
   Future<List<Map<String, dynamic>>> fetchReleases();
@@ -15,7 +16,7 @@ class HttpGithubReleaseDatasource implements GithubReleaseDatasource {
     http.Client? client,
     this.owner = AppConfig.githubRepoOwner,
     this.repo = AppConfig.githubRepoName,
-  }) : _client = client ?? http.Client();
+  }) : _client = client ?? createAppHttpClient();
 
   @override
   Future<List<Map<String, dynamic>>> fetchReleases() async {

@@ -472,8 +472,13 @@ class MockAuthService implements AuthService {
 class AuthException implements Exception {
   final AuthErrorCode code;
   final String message;
+  final Map<String, List<String>>? fieldErrors;
 
-  const AuthException({required this.code, required this.message});
+  const AuthException({
+    required this.code,
+    required this.message,
+    this.fieldErrors,
+  });
 
   @override
   String toString() => 'AuthException($code): $message';

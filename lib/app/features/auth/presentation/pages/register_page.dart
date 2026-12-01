@@ -10,8 +10,8 @@ import '../../../../initialzation_dependencies.dart';
 import '../../data/datasources/auth_token_storage.dart';
 import '../../data/models/auth_dto.dart';
 import '../../data/models/country_code_model.dart';
+import '../../data/services/api_auth_service.dart';
 import '../../data/services/auth_service.dart';
-import '../../data/services/mock_auth_service.dart';
 import '../cubits/auth_cubit.dart';
 import '../cubits/auth_state.dart';
 import '../widgets/auth_button.dart';
@@ -70,10 +70,10 @@ class RegisterPage extends StatelessWidget {
     }
     final prefs = await SharedPreferences.getInstance();
     final storage = SharedPrefsAuthTokenStorage(prefs: prefs);
-    final mockService = MockAuthService(tokenStorage: storage);
+    final apiService = ApiAuthService(tokenStorage: storage);
     singelton.registerSingleton<AuthTokenStorage>(storage);
-    singelton.registerSingleton<AuthService>(mockService);
-    return mockService;
+    singelton.registerSingleton<AuthService>(apiService);
+    return apiService;
   }
 }
 
@@ -193,9 +193,11 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
       return;
     }
 
-    if (phone.isEmpty) {
+    if (_birthDate.isAfter(DateTime.now())) {
       setState(() {
-        _localError = isArabic ? 'يرجى إدخال رقم الهاتف' : 'Please enter phone number';
+        _localError = isArabic
+            ? 'يرجى اختيار تاريخ ميلاد صحيح'
+            : 'Please select a valid birth date';
       });
       return;
     }
@@ -218,7 +220,7 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
       return;
     }
 
-    final fullPhone = _selectedCountry.normalize(phone);
+    final fullPhone = phone.isNotEmpty ? _selectedCountry.normalize(phone) : '';
     final addressText = _addressController.text.trim();
 
     final success = await context.read<AuthCubit>().register(
@@ -228,9 +230,9 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
           password: password,
           birthDate: _birthDate,
           address: addressText.isNotEmpty ? addressText : null,
-          phoneNumbers: [
-            PhoneNumberItem(number: fullPhone, type: 'Mobile'),
-          ],
+          phoneNumbers: fullPhone.isNotEmpty
+              ? [PhoneNumberItem(number: fullPhone, type: 'mobile')]
+              : const [],
           role: RegistrationRole.store,
         );
 
@@ -282,6 +284,14 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
           setState(() {
             _localError = state.errorMessage;
           });
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+            );
         }
         if (state.status == AuthStatus.authenticated) {
           try {
