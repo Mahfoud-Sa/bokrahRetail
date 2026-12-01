@@ -48,3 +48,8 @@ app.*.map.json
 /android/app/release
 
 /dist/
+
+# Android release signing secrets
+android/key.properties
+*.jks
+*.keystore

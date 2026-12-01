@@ -12,7 +12,16 @@ class AppUpdateCubit extends Cubit<AppUpdateState> {
 
   String get _currentInstalledVersion => state.installedVersion;
 
+  static bool get isSupportedPlatform =>
+      !kIsWeb &&
+      defaultTargetPlatform != TargetPlatform.android &&
+      defaultTargetPlatform != TargetPlatform.iOS;
+
   Future<void> checkForUpdates({bool isManual = false}) async {
+    // Store-distributed mobile apps (Google Play / App Store) must not self-update
+    // via external GitHub release downloads.
+    if (!isSupportedPlatform) return;
+
     // Avoid duplicate concurrent update checks
     if (state is AppUpdateChecking) return;
 
