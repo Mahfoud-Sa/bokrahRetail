@@ -484,32 +484,42 @@ class _WorkingDaysSectionState extends State<WorkingDaysSection> {
               // Save Button
               Align(
                 alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  height: 44,
-                  child: ElevatedButton.icon(
-                    onPressed: _isSaving ? null : _saveWorkingDays,
-                    icon: _isSaving
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_outlined, size: 18),
-                    label: Text(
-                      _isSaving ? 'جاري الحفظ...' : 'حفظ مواعيد وأيام العمل',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _saveWorkingDays,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                    minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.md),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(BkRadius.md),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          _isSaving
+                              ? 'جاري الحفظ...'
+                              : 'حفظ مواعيد وأيام العمل',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                    ),
+                    ],
                   ),
                 ),
               ),

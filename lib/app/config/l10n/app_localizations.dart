@@ -337,6 +337,27 @@ abstract class AppLocalizations {
   String get customAppIconUpdateReapplyMessage;
   String get customAppIconUpdateReapplyAction;
   String get customAppIconDismissAction;
+  String get notifications;
+  String get updateAvailable;
+  String get updateAvailableTooltip;
+  String get myProfile;
+  String get storeProfile;
+  String get appearance;
+  String get appInformation;
+  String get signOut;
+  String get createAccount;
+  String get accountMenuTooltip;
+  String get sectionAccounting;
+  String get sectionInventory;
+  String get sectionSystem;
+  String get syncStatusSynced;
+  String get syncStatusSyncing;
+  String get syncStatusOffline;
+  String get syncStatusPending;
+  String get syncStatusConflict;
+  String get syncStatusGuest;
+  String get noNewNotifications;
+  String get noNewNotificationsSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

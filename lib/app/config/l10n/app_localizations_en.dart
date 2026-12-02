@@ -555,4 +555,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customAppIconDismissAction => 'Dismiss';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get updateAvailable => 'Update Available';
+
+  @override
+  String get updateAvailableTooltip => 'New version available';
+
+  @override
+  String get myProfile => 'My Profile';
+
+  @override
+  String get storeProfile => 'Store Profile';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get appInformation => 'App Information';
+
+  @override
+  String get signOut => 'Sign Out';
+
+  @override
+  String get createAccount => 'Create Account';
+
+  @override
+  String get accountMenuTooltip => 'Account menu';
+
+  @override
+  String get sectionAccounting => 'Accounting & Finance';
+
+  @override
+  String get sectionInventory => 'Inventory & Operations';
+
+  @override
+  String get sectionSystem => 'System & Settings';
+
+  @override
+  String get syncStatusSynced => 'Synced';
+
+  @override
+  String get syncStatusSyncing => 'Syncing...';
+
+  @override
+  String get syncStatusOffline => 'Offline';
+
+  @override
+  String get syncStatusPending => 'Pending';
+
+  @override
+  String get syncStatusConflict => 'Conflict';
+
+  @override
+  String get syncStatusGuest => 'Guest Mode';
+
+  @override
+  String get noNewNotifications => 'No new notifications';
+
+  @override
+  String get noNewNotificationsSubtitle =>
+      "You're all caught up. Important store alerts and updates will appear here.";
 }

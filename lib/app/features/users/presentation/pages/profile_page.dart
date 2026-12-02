@@ -1026,36 +1026,60 @@ class _ProfilePageState extends State<ProfilePage> {
                                       // Save Basic Info Button
                                       Align(
                                         alignment: Alignment.centerLeft,
-                                        child: SizedBox(
-                                          height: 46,
-                                          child: ElevatedButton.icon(
-                                            onPressed:
-                                                (_isSaving || _isLoading) ? null : _saveProfile,
-                                            icon: _isSaving
-                                                ? const SizedBox(
-                                                    width: 18,
-                                                    height: 18,
-                                                    child: CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                                          Colors.white),
+                                        child: ElevatedButton(
+                                          onPressed: (_isSaving || _isLoading)
+                                              ? null
+                                              : _saveProfile,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                            foregroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.onPrimary,
+                                            minimumSize: const Size(0, 46),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 24,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              _isSaving
+                                                  ? const SizedBox(
+                                                      width: 18,
+                                                      height: 18,
+                                                      child: CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        valueColor:
+                                                            AlwaysStoppedAnimation<
+                                                              Color
+                                                            >(Colors.white),
+                                                      ),
+                                                    )
+                                                  : const Icon(
+                                                      Icons.check,
+                                                      size: 20,
                                                     ),
-                                                  )
-                                                : const Icon(Icons.check, size: 20),
-                                            label: Text(
-                                              _isSaving ? 'جاري الحفظ...' : 'حفظ البيانات الشخصية',
-                                              style: const TextStyle(fontWeight: FontWeight.bold),
-                                            ),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  Theme.of(context).colorScheme.primary,
-                                              foregroundColor:
-                                                  Theme.of(context).colorScheme.onPrimary,
-                                              padding: const EdgeInsets.symmetric(horizontal: 24),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(10),
+                                              const SizedBox(width: 8),
+                                              Flexible(
+                                                child: Text(
+                                                  _isSaving
+                                                      ? 'جاري الحفظ...'
+                                                      : 'حفظ البيانات الشخصية',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -1280,38 +1304,60 @@ class _ProfilePageState extends State<ProfilePage> {
                                       // Action Button
                                       Align(
                                         alignment: Alignment.centerLeft,
-                                        child: SizedBox(
-                                          height: 46,
-                                          child: ElevatedButton.icon(
-                                            onPressed:
-                                                _isChangingPassword ? null : _changePassword,
-                                            icon: _isChangingPassword
-                                                ? const SizedBox(
-                                                    width: 18,
-                                                    height: 18,
-                                                    child: CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                                          Colors.white),
-                                                    ),
-                                                  )
-                                                : const Icon(Icons.key, size: 20),
-                                            label: Text(
+                                        child: ElevatedButton(
+                                          onPressed: _isChangingPassword
+                                              ? null
+                                              : _changePassword,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.secondary,
+                                            foregroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.onSecondary,
+                                            minimumSize: const Size(0, 46),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 24,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
                                               _isChangingPassword
-                                                  ? 'جاري التغيير...'
-                                                  : 'تحديث كلمة المرور',
-                                              style: const TextStyle(fontWeight: FontWeight.bold),
-                                            ),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor:
-                                                  Theme.of(context).colorScheme.secondary,
-                                              foregroundColor:
-                                                  Theme.of(context).colorScheme.onSecondary,
-                                              padding: const EdgeInsets.symmetric(horizontal: 24),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(10),
+                                                  ? const SizedBox(
+                                                      width: 18,
+                                                      height: 18,
+                                                      child: CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        valueColor:
+                                                            AlwaysStoppedAnimation<
+                                                              Color
+                                                            >(Colors.white),
+                                                      ),
+                                                    )
+                                                  : const Icon(
+                                                      Icons.key,
+                                                      size: 20,
+                                                    ),
+                                              const SizedBox(width: 8),
+                                              Flexible(
+                                                child: Text(
+                                                  _isChangingPassword
+                                                      ? 'جاري التغيير...'
+                                                      : 'تحديث كلمة المرور',
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
+                                            ],
                                           ),
                                         ),
                                       ),

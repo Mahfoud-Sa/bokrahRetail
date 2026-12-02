@@ -552,4 +552,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get customAppIconDismissAction => 'تجاهل';
+
+  @override
+  String get notifications => 'الإشعارات';
+
+  @override
+  String get updateAvailable => 'تحديث جديد';
+
+  @override
+  String get updateAvailableTooltip => 'يوجد إصدار جديد للتطبيق';
+
+  @override
+  String get myProfile => 'ملفي الشخصي';
+
+  @override
+  String get storeProfile => 'بيانات المتجر';
+
+  @override
+  String get appearance => 'المظهر';
+
+  @override
+  String get appInformation => 'معلومات التطبيق';
+
+  @override
+  String get signOut => 'تسجيل الخروج';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get accountMenuTooltip => 'قائمة الحساب';
+
+  @override
+  String get sectionAccounting => 'المحاسبة والمالية';
+
+  @override
+  String get sectionInventory => 'المخزون والعمليات';
+
+  @override
+  String get sectionSystem => 'النظام والإدارة';
+
+  @override
+  String get syncStatusSynced => 'متزامن';
+
+  @override
+  String get syncStatusSyncing => 'جاري المزامنة...';
+
+  @override
+  String get syncStatusOffline => 'تعذر المزامنة';
+
+  @override
+  String get syncStatusPending => 'قيد الانتظار';
+
+  @override
+  String get syncStatusConflict => 'تعارض';
+
+  @override
+  String get syncStatusGuest => 'وضع الضيف';
+
+  @override
+  String get noNewNotifications => 'لا توجد إشعارات جديدة';
+
+  @override
+  String get noNewNotificationsSubtitle =>
+      'أنت على اطلاع بكل جديد. ستظهر هنا تنبيهات المتجر والتحديثات المهمة.';
 }
