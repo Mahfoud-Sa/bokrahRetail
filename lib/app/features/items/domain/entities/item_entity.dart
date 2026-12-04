@@ -59,6 +59,7 @@ class ItemEntity {
   final String? qrCode;
   final int? departmentId;
   final int? categoryId;
+  final int? warehouseId;
   final DateTime createdAt;
 
   ItemEntity({
@@ -91,6 +92,7 @@ class ItemEntity {
     this.qrCode,
     this.departmentId,
     this.categoryId,
+    this.warehouseId,
     DateTime? createdAt,
   }) : subname = subname ?? (popularNames == null ? popularName : null),
        popularNames = _resolvePopularNames(popularNames, popularName, subname),
@@ -224,6 +226,8 @@ class ItemEntity {
     bool clearDepartment = false,
     int? categoryId,
     bool clearCategory = false,
+    int? warehouseId,
+    bool clearWarehouse = false,
     DateTime? createdAt,
   }) {
     final nextColors = colors ?? this.colors;
@@ -260,6 +264,7 @@ class ItemEntity {
           ? null
           : (departmentId ?? this.departmentId),
       categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
+      warehouseId: clearWarehouse ? null : (warehouseId ?? this.warehouseId),
       createdAt: createdAt ?? this.createdAt,
     );
   }

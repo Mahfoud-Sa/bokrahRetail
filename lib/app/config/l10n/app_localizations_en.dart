@@ -619,4 +619,538 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noNewNotificationsSubtitle =>
       "You're all caught up. Important store alerts and updates will appear here.";
+
+  @override
+  String get warehousesManagementTitle => 'Warehouses Management';
+
+  @override
+  String get addWarehouse => 'Add Warehouse';
+
+  @override
+  String get editWarehouse => 'Edit Warehouse';
+
+  @override
+  String get deleteWarehouse => 'Delete Warehouse';
+
+  @override
+  String get warehouseName => 'Warehouse Name *';
+
+  @override
+  String get warehouseNameHint => 'e.g. Main Warehouse, Branch Store, Showroom';
+
+  @override
+  String get warehouseNameRequired => 'Please enter a warehouse name';
+
+  @override
+  String get warehouseCode => 'Warehouse Code (Optional)';
+
+  @override
+  String get warehouseCodeHint => 'e.g. WH-001';
+
+  @override
+  String get warehouseCodeDuplicate =>
+      'A warehouse with this code already exists';
+
+  @override
+  String get warehouseTypeLabel => 'Warehouse Type';
+
+  @override
+  String get warehouseTypeMain => 'Main';
+
+  @override
+  String get warehouseTypeBranch => 'Branch';
+
+  @override
+  String get warehouseTypePos => 'Point of Sale';
+
+  @override
+  String get warehouseTypeStorage => 'Storage';
+
+  @override
+  String get warehouseAddress => 'Location / Address';
+
+  @override
+  String get warehouseAddressHint => 'Street, district, floor, or aisle';
+
+  @override
+  String get warehouseManager => 'Warehouse Manager';
+
+  @override
+  String get warehouseManagerHint => 'Responsible staff member name';
+
+  @override
+  String get warehousePhone => 'Contact Phone';
+
+  @override
+  String get warehousePhoneHint => 'e.g. 050 123 4567';
+
+  @override
+  String get warehouseNotes => 'Notes (Optional)';
+
+  @override
+  String get warehouseNotesHint =>
+      'Additional details or operating instructions';
+
+  @override
+  String get warehouseIsDefault => 'Set as Default Warehouse';
+
+  @override
+  String get warehouseIsDefaultSubtitle =>
+      'Used as the primary location for sales and inventory';
+
+  @override
+  String get warehouseIsActive => 'Active';
+
+  @override
+  String get warehouseActiveStatus => 'Active';
+
+  @override
+  String get warehouseInactiveStatus => 'Inactive';
+
+  @override
+  String get warehouseDefaultBadge => 'Default';
+
+  @override
+  String get setAsDefaultWarehouse => 'Set as Default';
+
+  @override
+  String get searchWarehousesHint =>
+      'Search warehouses by name, code, manager, or address...';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get totalWarehouses => 'Total Warehouses';
+
+  @override
+  String get activeWarehouses => 'Active Warehouses';
+
+  @override
+  String get defaultWarehouseLabel => 'Default Warehouse';
+
+  @override
+  String get noWarehousesTitle => 'No warehouses defined yet';
+
+  @override
+  String get noWarehousesSubtitle =>
+      'Define your main and branch warehouses to organize stock locations';
+
+  @override
+  String get noMatchingWarehouses => 'No matching warehouses found';
+
+  @override
+  String get confirmDeleteWarehouseTitle => 'Confirm Delete Warehouse';
+
+  @override
+  String get confirmDeleteWarehouseMessage =>
+      'Are you sure you want to delete this warehouse?';
+
+  @override
+  String get warehouseSavedSuccess => 'Warehouse saved successfully';
+
+  @override
+  String get warehouseUpdatedSuccess => 'Warehouse updated successfully';
+
+  @override
+  String get warehouseDeletedSuccess => 'Warehouse deleted successfully';
+
+  @override
+  String get warehouseDefaultUpdated => 'Default warehouse updated';
+
+  @override
+  String get warehouseActionFailed => 'Operation failed. Please try again.';
+
+  @override
+  String get warehouseAdminRequiredTitle => 'Admin Permission Required';
+
+  @override
+  String get warehouseAdminRequiredMessage =>
+      'Only administrators or store owners with warehouse management permission can define, edit, or delete warehouses.';
+
+  @override
+  String get warehouseDetailsTitle => 'Warehouse Details';
+
+  @override
+  String get warehouseStatisticsTitle => 'Inventory Statistics';
+
+  @override
+  String get warehouseItemsSectionTitle => 'Items in Warehouse';
+
+  @override
+  String get warehouseTotalItems => 'Total Items';
+
+  @override
+  String get warehouseTotalQuantity => 'Total Units';
+
+  @override
+  String get warehouseRetailValue => 'Retail Value';
+
+  @override
+  String get warehouseCostValue => 'Cost Value';
+
+  @override
+  String get warehouseEstimatedProfit => 'Est. Profit';
+
+  @override
+  String get warehouseStockHealth => 'Stock Health';
+
+  @override
+  String get warehouseInStock => 'In Stock';
+
+  @override
+  String get warehouseLowStock => 'Low Stock';
+
+  @override
+  String get warehouseOutOfStock => 'Out of Stock';
+
+  @override
+  String get warehouseSearchItemsHint =>
+      'Search items by name, brand, or barcode...';
+
+  @override
+  String get warehouseNoItemsTitle => 'No items in this warehouse yet';
+
+  @override
+  String get warehouseNoItemsSubtitle =>
+      'Assign items to this warehouse to track quantities and stock value here';
+
+  @override
+  String get warehouseAssignItems => 'Assign Items';
+
+  @override
+  String get warehouseAssignItemsTitle => 'Assign Items to Warehouse';
+
+  @override
+  String get warehouseAssignItemsEmpty =>
+      'All catalog items are already assigned to this warehouse';
+
+  @override
+  String get warehouseAssignItemsSuccess =>
+      'Items assigned to warehouse successfully';
+
+  @override
+  String get warehouseRemoveFromWarehouse => 'Remove from warehouse';
+
+  @override
+  String get warehouseUnitPriceLabel => 'Unit Price';
+
+  @override
+  String get warehouseStockValueLabel => 'Stock Value';
+
+  @override
+  String get warehouseQuantityLabel => 'Qty';
+
+  @override
+  String get posTitle => 'Point of Sale';
+
+  @override
+  String get posSubtitle =>
+      'Sell items, scan barcodes, and issue retail tax receipts';
+
+  @override
+  String get posSearchHint => 'Search items by name, brand, or scan barcode...';
+
+  @override
+  String get posAllItems => 'All';
+
+  @override
+  String get posInStockOnly => 'In Stock';
+
+  @override
+  String get posCartTitle => 'Current Sale';
+
+  @override
+  String get posEmptyCartTitle => 'Cart is empty';
+
+  @override
+  String get posEmptyCartSubtitle =>
+      'Select items from the catalog or scan a barcode to start a sale';
+
+  @override
+  String get posClearCart => 'Clear Cart';
+
+  @override
+  String get posClearCartConfirmTitle => 'Clear Cart?';
+
+  @override
+  String get posClearCartConfirmMessage =>
+      'Remove all items from the current sale?';
+
+  @override
+  String get posSubtotal => 'Subtotal';
+
+  @override
+  String get posDiscount => 'Discount';
+
+  @override
+  String get posDiscountHint => '0.00';
+
+  @override
+  String get posTax => 'VAT';
+
+  @override
+  String get posGrandTotal => 'Total';
+
+  @override
+  String get posCheckout => 'Checkout';
+
+  @override
+  String get posCheckoutTitle => 'Cash Checkout';
+
+  @override
+  String get posPaymentMethod => 'Payment Method';
+
+  @override
+  String get posPaymentCash => 'Cash';
+
+  @override
+  String get posAmountReceived => 'Cash Received';
+
+  @override
+  String get posExactAmount => 'Exact';
+
+  @override
+  String get posChangeDue => 'Change Due';
+
+  @override
+  String get posAmountShort => 'Amount Short';
+
+  @override
+  String get posCustomerNameOptional => 'Customer Name (Optional)';
+
+  @override
+  String get posNotesOptional => 'Notes (Optional)';
+
+  @override
+  String get posCompleteSale => 'Complete Sale';
+
+  @override
+  String get posSaleCompletedSuccess => 'Sale completed successfully';
+
+  @override
+  String get posOutOfStockMessage => 'This item is out of stock';
+
+  @override
+  String get posStockLimitReached => 'Maximum available stock reached';
+
+  @override
+  String get posBarcodeNotFound => 'No item found for this barcode';
+
+  @override
+  String get posInsufficientPayment =>
+      'Cash received must cover the total amount';
+
+  @override
+  String get posStockChangedError =>
+      'Insufficient stock available for one or more items';
+
+  @override
+  String get posSaleFailedError =>
+      'Could not complete the sale. Please try again.';
+
+  @override
+  String get posNoCatalogItemsTitle => 'No items in catalog';
+
+  @override
+  String get posNoCatalogItemsSubtitle =>
+      'Add items to your inventory first to start selling';
+
+  @override
+  String get posNoMatchingItems => 'No matching items found';
+
+  @override
+  String get posItemsCountLabel => 'Items';
+
+  @override
+  String get posStockLeft => 'In stock';
+
+  @override
+  String get posReceiptTitle => 'Retail Tax Receipt';
+
+  @override
+  String get posReceiptNumber => 'Receipt #';
+
+  @override
+  String get posReceiptDate => 'Date';
+
+  @override
+  String get posReceiptCashier => 'Operator';
+
+  @override
+  String get posReceiptCustomer => 'Customer';
+
+  @override
+  String get posReceiptTaxNumber => 'VAT No.';
+
+  @override
+  String get posReceiptCrNumber => 'CR No.';
+
+  @override
+  String get posReceiptNewSale => 'New Sale';
+
+  @override
+  String get salesHistoryTitle => 'Sales & Transactions';
+
+  @override
+  String get salesHistorySubtitle =>
+      'Review completed retail sales and tax receipts';
+
+  @override
+  String get salesHistorySearchHint =>
+      'Search by receipt #, customer, or item...';
+
+  @override
+  String get salesHistoryOpenPos => 'New Sale (POS)';
+
+  @override
+  String get salesHistoryTotalSales => 'Completed Sales';
+
+  @override
+  String get salesHistoryTotalRevenue => 'Total Revenue';
+
+  @override
+  String get salesHistoryItemsSold => 'Units Sold';
+
+  @override
+  String get salesHistoryEmptyTitle => 'No sales recorded yet';
+
+  @override
+  String get salesHistoryEmptySubtitle =>
+      'Completed sales from Point of Sale will appear here';
+
+  @override
+  String get salesHistoryNoMatches => 'No matching sales found';
+
+  @override
+  String get salesHistoryViewReceipt => 'View Receipt';
+
+  @override
+  String get purchaseInvoicesTitle => 'Purchase Invoices';
+
+  @override
+  String get purchaseInvoicesSubtitle =>
+      'Receive inventory from suppliers into your warehouses';
+
+  @override
+  String get purchaseNewInvoice => 'New Purchase Invoice';
+
+  @override
+  String get purchaseSearchHint =>
+      'Search by invoice #, supplier, warehouse, or item...';
+
+  @override
+  String get purchaseTotalInvoices => 'Purchase Invoices';
+
+  @override
+  String get purchaseTotalSpent => 'Total Purchases';
+
+  @override
+  String get purchaseTotalUnits => 'Units Received';
+
+  @override
+  String get purchaseEmptyTitle => 'No purchase invoices yet';
+
+  @override
+  String get purchaseEmptySubtitle =>
+      'Create a purchase invoice to receive stock from suppliers and update item costs';
+
+  @override
+  String get purchaseNoMatches => 'No matching purchase invoices found';
+
+  @override
+  String get purchaseViewDetails => 'View Invoice';
+
+  @override
+  String get purchaseSupplierSectionTitle => 'Supplier & Warehouse';
+
+  @override
+  String get purchaseSupplierName => 'Supplier Name';
+
+  @override
+  String get purchaseSupplierNameRequired => 'Supplier name is required';
+
+  @override
+  String get purchaseSupplierPhone => 'Supplier Phone (Optional)';
+
+  @override
+  String get purchaseSupplierInvoiceNumber => 'Supplier Invoice # (Optional)';
+
+  @override
+  String get purchaseTargetWarehouse => 'Target Warehouse';
+
+  @override
+  String get purchaseWarehouseRequired => 'Select a target warehouse';
+
+  @override
+  String get purchaseNoWarehousesWarning =>
+      'No active warehouses found. Create a warehouse first to receive stock.';
+
+  @override
+  String get purchasePaymentStatus => 'Payment Status';
+
+  @override
+  String get purchaseStatusPaid => 'Paid';
+
+  @override
+  String get purchaseStatusUnpaid => 'Unpaid';
+
+  @override
+  String get purchaseStatusPartial => 'Partial';
+
+  @override
+  String get purchaseItemsSectionTitle => 'Purchased Items';
+
+  @override
+  String get purchaseAddItemButton => 'Add Item';
+
+  @override
+  String get purchaseSelectItemTitle => 'Select Catalog Item';
+
+  @override
+  String get purchaseNoCatalogItems =>
+      'No catalog items available. Add items to the catalog first.';
+
+  @override
+  String get purchaseNoLinesYet =>
+      'No items added yet. Tap Add Item to select products for this invoice.';
+
+  @override
+  String get purchaseQuantityLabel => 'Qty';
+
+  @override
+  String get purchaseUnitCostLabel => 'Unit Cost';
+
+  @override
+  String get purchaseSellPriceLabel => 'Sell Price (Optional)';
+
+  @override
+  String get purchaseLineTotalLabel => 'Line Total';
+
+  @override
+  String get purchaseApplyTax => 'Apply VAT';
+
+  @override
+  String get purchaseSaveInvoice => 'Save Purchase Invoice';
+
+  @override
+  String get purchaseSavedSuccess => 'Purchase invoice saved and stock updated';
+
+  @override
+  String get purchaseMissingItemsError =>
+      'Add at least one item with quantity greater than 0';
+
+  @override
+  String get purchaseInvalidLineError =>
+      'Please enter valid quantity and unit cost for all items';
+
+  @override
+  String get purchaseSaveFailedError =>
+      'Could not save purchase invoice. Please try again.';
+
+  @override
+  String get purchaseInvoiceNumberLabel => 'Invoice #';
+
+  @override
+  String get purchaseDetailsTitle => 'Purchase Invoice Details';
 }

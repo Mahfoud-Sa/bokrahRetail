@@ -68,11 +68,6 @@ class _AddItemPageState extends State<AddItemPage> {
   late final TextEditingController _shortDescriptionController;
   late final TextEditingController _fullDescriptionController;
 
-  // Pricing & Inventory
-  late final TextEditingController _sellPriceController;
-  late final TextEditingController _purchasePriceController;
-  late final TextEditingController _quantityController;
-
   List<DepartmentEntity> _departments = [];
   int? _selectedDepartmentId;
   List<CategoryEntity> _categories = [];
@@ -118,16 +113,6 @@ class _AddItemPageState extends State<AddItemPage> {
     );
     _fullDescriptionController = TextEditingController(
       text: item?.effectiveFullDescription ?? '',
-    );
-
-    _sellPriceController = TextEditingController(
-      text: item != null ? item.sellPrice.toString() : '',
-    );
-    _purchasePriceController = TextEditingController(
-      text: item != null ? item.purchasePrice.toString() : '',
-    );
-    _quantityController = TextEditingController(
-      text: item != null ? item.quantity.toString() : '',
     );
 
     _selectedDepartmentId =
@@ -213,9 +198,6 @@ class _AddItemPageState extends State<AddItemPage> {
     _manufactureYearController.dispose();
     _shortDescriptionController.dispose();
     _fullDescriptionController.dispose();
-    _sellPriceController.dispose();
-    _purchasePriceController.dispose();
-    _quantityController.dispose();
     super.dispose();
   }
 
@@ -335,15 +317,16 @@ class _AddItemPageState extends State<AddItemPage> {
       fullDescription: _fullDescriptionController.text.trim().isEmpty
           ? null
           : _fullDescriptionController.text.trim(),
-      sellPrice: double.tryParse(_sellPriceController.text) ?? 0.0,
-      purchasePrice: double.tryParse(_purchasePriceController.text) ?? 0.0,
-      quantity: int.tryParse(_quantityController.text) ?? 0,
+      sellPrice: widget.item?.sellPrice ?? 0.0,
+      purchasePrice: widget.item?.purchasePrice ?? 0.0,
+      quantity: widget.item?.quantity ?? 0,
       color: _colors.isNotEmpty ? _colors.first : null,
       colors: _colors,
       size: widget.item?.size,
       qrCode: widget.item?.qrCode,
       departmentId: _selectedDepartmentId,
       categoryId: _selectedCategoryId,
+      warehouseId: widget.item?.warehouseId,
       barcodes: _allBarcodes
           .where((b) => b.id != null && _selectedBarcodeIds.contains(b.id))
           .map((b) => b.code)

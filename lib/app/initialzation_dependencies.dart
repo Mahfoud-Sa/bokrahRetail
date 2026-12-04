@@ -64,6 +64,22 @@ import 'features/units/data/repositories/unit_repository_impl.dart';
 import 'features/units/domain/repositories/unit_repository.dart';
 import 'features/units/domain/usecases/unit_usecases.dart';
 import 'features/units/presentation/cubits/unit_cubit.dart';
+import 'features/warehouses/data/datasources/warehouse_local_datasource.dart';
+import 'features/warehouses/data/repositories/warehouse_repository_impl.dart';
+import 'features/warehouses/domain/repositories/warehouse_repository.dart';
+import 'features/warehouses/domain/usecases/warehouse_usecases.dart';
+import 'features/warehouses/presentation/cubits/warehouse_cubit.dart';
+import 'features/sales/data/datasources/sales_local_datasource.dart';
+import 'features/sales/data/repositories/sales_repository_impl.dart';
+import 'features/sales/domain/repositories/sales_repository.dart';
+import 'features/sales/domain/usecases/sale_usecases.dart';
+import 'features/sales/presentation/cubits/pos_cubit.dart';
+import 'features/sales/presentation/cubits/sales_history_cubit.dart';
+import 'features/purchases/data/datasources/purchase_invoices_local_datasource.dart';
+import 'features/purchases/data/repositories/purchase_invoices_repository_impl.dart';
+import 'features/purchases/domain/repositories/purchase_invoices_repository.dart';
+import 'features/purchases/domain/usecases/purchase_invoice_usecases.dart';
+import 'features/purchases/presentation/cubits/purchase_invoices_cubit.dart';
 
 /// Global service locator instance (GetIt).
 ///
@@ -365,6 +381,45 @@ Future<void> initializationDependencies() async {
   }
 
   // ---------------------------------------------------------------------------
+  // Warehouses Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<WarehouseLocalDataSource>()) {
+    singelton.registerSingleton<WarehouseLocalDataSource>(
+      WarehouseLocalDataSourceImpl(sharedPreferences: prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<WarehouseRepository>()) {
+    singelton.registerSingleton<WarehouseRepository>(
+      WarehouseRepositoryImpl(
+        localDataSource: singelton<WarehouseLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<WarehouseCubit>()) {
+    singelton.registerFactory<WarehouseCubit>(
+      () => WarehouseCubit(
+        getAllWarehousesUseCase: GetAllWarehousesUseCase(
+          singelton<WarehouseRepository>(),
+        ),
+        saveWarehouseUseCase: SaveWarehouseUseCase(
+          singelton<WarehouseRepository>(),
+        ),
+        updateWarehouseUseCase: UpdateWarehouseUseCase(
+          singelton<WarehouseRepository>(),
+        ),
+        deleteWarehouseUseCase: DeleteWarehouseUseCase(
+          singelton<WarehouseRepository>(),
+        ),
+        setDefaultWarehouseUseCase: SetDefaultWarehouseUseCase(
+          singelton<WarehouseRepository>(),
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
   // 8. Store Data Synchronization (Offline-First Outbox & Sync Engine)
   // ---------------------------------------------------------------------------
   if (!singelton.isRegistered<AuthenticatedHttpClient>()) {
@@ -419,6 +474,94 @@ Future<void> initializationDependencies() async {
   if (!singelton.isRegistered<AppIconCubit>()) {
     singelton.registerLazySingleton<AppIconCubit>(
       () => AppIconCubit(host: singelton<DesktopIconHost>()),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. Point of Sale & Sales History Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<SalesLocalDataSource>()) {
+    singelton.registerSingleton<SalesLocalDataSource>(
+      SalesLocalDataSourceImpl(prefs: prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<SalesRepository>()) {
+    singelton.registerSingleton<SalesRepository>(
+      SalesRepositoryImpl(localDataSource: singelton<SalesLocalDataSource>()),
+    );
+  }
+
+  if (!singelton.isRegistered<CompleteSaleUseCase>()) {
+    singelton.registerSingleton<CompleteSaleUseCase>(
+      CompleteSaleUseCase(
+        salesRepository: singelton<SalesRepository>(),
+        itemsService: singelton<ItemsService>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<GetAllSalesUseCase>()) {
+    singelton.registerSingleton<GetAllSalesUseCase>(
+      GetAllSalesUseCase(singelton<SalesRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<PosCubit>()) {
+    singelton.registerFactory<PosCubit>(
+      () => PosCubit(
+        itemsService: singelton<ItemsService>(),
+        completeSaleUseCase: singelton<CompleteSaleUseCase>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<SalesHistoryCubit>()) {
+    singelton.registerFactory<SalesHistoryCubit>(
+      () => SalesHistoryCubit(
+        getAllSalesUseCase: singelton<GetAllSalesUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 11. Purchase Invoices Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<PurchaseInvoicesLocalDataSource>()) {
+    singelton.registerSingleton<PurchaseInvoicesLocalDataSource>(
+      PurchaseInvoicesLocalDataSourceImpl(prefs: prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<PurchaseInvoicesRepository>()) {
+    singelton.registerSingleton<PurchaseInvoicesRepository>(
+      PurchaseInvoicesRepositoryImpl(
+        localDataSource: singelton<PurchaseInvoicesLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<GetAllPurchaseInvoicesUseCase>()) {
+    singelton.registerSingleton<GetAllPurchaseInvoicesUseCase>(
+      GetAllPurchaseInvoicesUseCase(singelton<PurchaseInvoicesRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<CreatePurchaseInvoiceUseCase>()) {
+    singelton.registerSingleton<CreatePurchaseInvoiceUseCase>(
+      CreatePurchaseInvoiceUseCase(
+        repository: singelton<PurchaseInvoicesRepository>(),
+        itemsService: singelton<ItemsService>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<PurchaseInvoicesCubit>()) {
+    singelton.registerFactory<PurchaseInvoicesCubit>(
+      () => PurchaseInvoicesCubit(
+        getAllPurchaseInvoices: singelton<GetAllPurchaseInvoicesUseCase>(),
+        createPurchaseInvoice: singelton<CreatePurchaseInvoiceUseCase>(),
+      ),
     );
   }
 }

@@ -616,4 +616,538 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get noNewNotificationsSubtitle =>
       'أنت على اطلاع بكل جديد. ستظهر هنا تنبيهات المتجر والتحديثات المهمة.';
+
+  @override
+  String get warehousesManagementTitle => 'إدارة المستودعات';
+
+  @override
+  String get addWarehouse => 'إضافة مستودع';
+
+  @override
+  String get editWarehouse => 'تعديل المستودع';
+
+  @override
+  String get deleteWarehouse => 'حذف المستودع';
+
+  @override
+  String get warehouseName => 'اسم المستودع *';
+
+  @override
+  String get warehouseNameHint =>
+      'مثال: المستودع الرئيسي، مستودع الفرع، صالة العرض';
+
+  @override
+  String get warehouseNameRequired => 'يرجى إدخال اسم المستودع';
+
+  @override
+  String get warehouseCode => 'رمز المستودع (اختياري)';
+
+  @override
+  String get warehouseCodeHint => 'مثال: WH-001';
+
+  @override
+  String get warehouseCodeDuplicate => 'يوجد مستودع آخر بنفس الرمز بالفعل';
+
+  @override
+  String get warehouseTypeLabel => 'نوع المستودع';
+
+  @override
+  String get warehouseTypeMain => 'رئيسي';
+
+  @override
+  String get warehouseTypeBranch => 'فرعي';
+
+  @override
+  String get warehouseTypePos => 'نقطة بيع';
+
+  @override
+  String get warehouseTypeStorage => 'تخزين';
+
+  @override
+  String get warehouseAddress => 'الموقع / العنوان';
+
+  @override
+  String get warehouseAddressHint => 'الشارع، الحي، الطابق أو الممر';
+
+  @override
+  String get warehouseManager => 'مسؤول المستودع';
+
+  @override
+  String get warehouseManagerHint => 'اسم الموظف المسؤول';
+
+  @override
+  String get warehousePhone => 'رقم التواصل';
+
+  @override
+  String get warehousePhoneHint => 'مثال: 0501234567';
+
+  @override
+  String get warehouseNotes => 'ملاحظات (اختياري)';
+
+  @override
+  String get warehouseNotesHint => 'تفاصيل إضافية أو تعليمات التشغيل';
+
+  @override
+  String get warehouseIsDefault => 'تعيين كمستودع افتراضي';
+
+  @override
+  String get warehouseIsDefaultSubtitle =>
+      'يُستخدم كموقع أساسي للمبيعات والمخزون';
+
+  @override
+  String get warehouseIsActive => 'نشط';
+
+  @override
+  String get warehouseActiveStatus => 'نشط';
+
+  @override
+  String get warehouseInactiveStatus => 'غير نشط';
+
+  @override
+  String get warehouseDefaultBadge => 'افتراضي';
+
+  @override
+  String get setAsDefaultWarehouse => 'تعيين كافتراضي';
+
+  @override
+  String get searchWarehousesHint =>
+      'ابحث عن مستودع بالاسم أو الرمز أو المسؤول أو العنوان...';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get totalWarehouses => 'إجمالي المستودعات';
+
+  @override
+  String get activeWarehouses => 'المستودعات النشطة';
+
+  @override
+  String get defaultWarehouseLabel => 'المستودع الافتراضي';
+
+  @override
+  String get noWarehousesTitle => 'لا توجد مستودعات معرّفة بعد';
+
+  @override
+  String get noWarehousesSubtitle =>
+      'عرّف مستودعاتك الرئيسية والفرعية لتنظيم مواقع المخزون';
+
+  @override
+  String get noMatchingWarehouses => 'لا توجد مستودعات مطابقة للبحث';
+
+  @override
+  String get confirmDeleteWarehouseTitle => 'تأكيد حذف المستودع';
+
+  @override
+  String get confirmDeleteWarehouseMessage =>
+      'هل أنت متأكد من رغبتك في حذف هذا المستودع؟';
+
+  @override
+  String get warehouseSavedSuccess => 'تم حفظ المستودع بنجاح';
+
+  @override
+  String get warehouseUpdatedSuccess => 'تم تحديث بيانات المستودع بنجاح';
+
+  @override
+  String get warehouseDeletedSuccess => 'تم حذف المستودع بنجاح';
+
+  @override
+  String get warehouseDefaultUpdated => 'تم تحديث المستودع الافتراضي';
+
+  @override
+  String get warehouseActionFailed =>
+      'تعذّر تنفيذ العملية. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get warehouseAdminRequiredTitle => 'صلاحيات غير كافية';
+
+  @override
+  String get warehouseAdminRequiredMessage =>
+      'تتطلب هذه العملية صلاحيات مسؤول النظام (Admin) أو صلاحية إدارة المستودعات لإضافة أو تعديل أو حذف المستودعات.';
+
+  @override
+  String get warehouseDetailsTitle => 'تفاصيل المستودع';
+
+  @override
+  String get warehouseStatisticsTitle => 'إحصائيات المخزون';
+
+  @override
+  String get warehouseItemsSectionTitle => 'العناصر في هذا المستودع';
+
+  @override
+  String get warehouseTotalItems => 'إجمالي الأصناف';
+
+  @override
+  String get warehouseTotalQuantity => 'إجمالي الكميات';
+
+  @override
+  String get warehouseRetailValue => 'قيمة المبيعات';
+
+  @override
+  String get warehouseCostValue => 'قيمة التكلفة';
+
+  @override
+  String get warehouseEstimatedProfit => 'الربح المتوقع';
+
+  @override
+  String get warehouseStockHealth => 'حالة المخزون';
+
+  @override
+  String get warehouseInStock => 'متوفر';
+
+  @override
+  String get warehouseLowStock => 'مخزون منخفض';
+
+  @override
+  String get warehouseOutOfStock => 'نفد المخزون';
+
+  @override
+  String get warehouseSearchItemsHint =>
+      'ابحث عن عنصر بالاسم أو العلامة أو الباركود...';
+
+  @override
+  String get warehouseNoItemsTitle => 'لا توجد عناصر في هذا المستودع بعد';
+
+  @override
+  String get warehouseNoItemsSubtitle =>
+      'قم بتعيين عناصر لهذا المستودع لمتابعة الكميات وقيمة المخزون هنا';
+
+  @override
+  String get warehouseAssignItems => 'تعيين عناصر';
+
+  @override
+  String get warehouseAssignItemsTitle => 'تعيين عناصر إلى المستودع';
+
+  @override
+  String get warehouseAssignItemsEmpty =>
+      'جميع عناصر الكتالوج معيّنة بالفعل لهذا المستودع';
+
+  @override
+  String get warehouseAssignItemsSuccess => 'تم تعيين العناصر للمستودع بنجاح';
+
+  @override
+  String get warehouseRemoveFromWarehouse => 'إزالة من المستودع';
+
+  @override
+  String get warehouseUnitPriceLabel => 'سعر الوحدة';
+
+  @override
+  String get warehouseStockValueLabel => 'قيمة المخزون';
+
+  @override
+  String get warehouseQuantityLabel => 'الكمية';
+
+  @override
+  String get posTitle => 'نقطة البيع';
+
+  @override
+  String get posSubtitle =>
+      'بيع العناصر ومسح الباركود وإصدار فواتير المبيعات الضريبية المبسطة';
+
+  @override
+  String get posSearchHint => 'ابحث بالاسم أو العلامة أو امسح الباركود...';
+
+  @override
+  String get posAllItems => 'الكل';
+
+  @override
+  String get posInStockOnly => 'المتوفر فقط';
+
+  @override
+  String get posCartTitle => 'سلة البيع الحالية';
+
+  @override
+  String get posEmptyCartTitle => 'السلة فارغة';
+
+  @override
+  String get posEmptyCartSubtitle =>
+      'اختر العناصر من الكتالوج أو امسح الباركود لبدء عملية البيع';
+
+  @override
+  String get posClearCart => 'تفريغ السلة';
+
+  @override
+  String get posClearCartConfirmTitle => 'تفريغ السلة؟';
+
+  @override
+  String get posClearCartConfirmMessage =>
+      'هل تريد إزالة جميع العناصر من عملية البيع الحالية؟';
+
+  @override
+  String get posSubtotal => 'المجموع الفرعي';
+
+  @override
+  String get posDiscount => 'الخصم';
+
+  @override
+  String get posDiscountHint => '0.00';
+
+  @override
+  String get posTax => 'الضريبة';
+
+  @override
+  String get posGrandTotal => 'الإجمالي';
+
+  @override
+  String get posCheckout => 'إتمام البيع';
+
+  @override
+  String get posCheckoutTitle => 'الدفع النقدي';
+
+  @override
+  String get posPaymentMethod => 'طريقة الدفع';
+
+  @override
+  String get posPaymentCash => 'نقداً';
+
+  @override
+  String get posAmountReceived => 'المبلغ المستلم';
+
+  @override
+  String get posExactAmount => 'المبلغ الدقيق';
+
+  @override
+  String get posChangeDue => 'الباقي للعميل';
+
+  @override
+  String get posAmountShort => 'المبلغ المتبقي';
+
+  @override
+  String get posCustomerNameOptional => 'اسم العميل (اختياري)';
+
+  @override
+  String get posNotesOptional => 'ملاحظات (اختياري)';
+
+  @override
+  String get posCompleteSale => 'تأكيد البيع';
+
+  @override
+  String get posSaleCompletedSuccess => 'تمت عملية البيع بنجاح';
+
+  @override
+  String get posOutOfStockMessage => 'هذا العنصر غير متوفر في المخزون';
+
+  @override
+  String get posStockLimitReached => 'تم الوصول للحد الأقصى للكمية المتوفرة';
+
+  @override
+  String get posBarcodeNotFound => 'لم يتم العثور على عنصر بهذا الباركود';
+
+  @override
+  String get posInsufficientPayment =>
+      'يجب أن يغطي المبلغ المستلم إجمالي الفاتورة';
+
+  @override
+  String get posStockChangedError =>
+      'الكمية المتوفرة في المخزون غير كافية لأحد العناصر';
+
+  @override
+  String get posSaleFailedError =>
+      'تعذر إتمام عملية البيع. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get posNoCatalogItemsTitle => 'لا توجد عناصر في الكتالوج';
+
+  @override
+  String get posNoCatalogItemsSubtitle =>
+      'أضف عناصر إلى المخزون أولاً لتتمكن من البيع';
+
+  @override
+  String get posNoMatchingItems => 'لا توجد عناصر مطابقة للبحث';
+
+  @override
+  String get posItemsCountLabel => 'العناصر';
+
+  @override
+  String get posStockLeft => 'متوفر';
+
+  @override
+  String get posReceiptTitle => 'فاتورة مبيعات التجزئة المبسطة';
+
+  @override
+  String get posReceiptNumber => 'رقم الفاتورة';
+
+  @override
+  String get posReceiptDate => 'التاريخ';
+
+  @override
+  String get posReceiptCashier => 'المشغّل';
+
+  @override
+  String get posReceiptCustomer => 'العميل';
+
+  @override
+  String get posReceiptTaxNumber => 'الرقم الضريبي';
+
+  @override
+  String get posReceiptCrNumber => 'السجل التجاري';
+
+  @override
+  String get posReceiptNewSale => 'عملية بيع جديدة';
+
+  @override
+  String get salesHistoryTitle => 'المبيعات والمعاملات';
+
+  @override
+  String get salesHistorySubtitle =>
+      'استعراض عمليات البيع المكتملة وفواتير المبيعات';
+
+  @override
+  String get salesHistorySearchHint =>
+      'ابحث برقم الفاتورة أو اسم العميل أو العنصر...';
+
+  @override
+  String get salesHistoryOpenPos => 'عملية بيع جديدة';
+
+  @override
+  String get salesHistoryTotalSales => 'عمليات البيع';
+
+  @override
+  String get salesHistoryTotalRevenue => 'إجمالي المبيعات';
+
+  @override
+  String get salesHistoryItemsSold => 'الوحدات المباعة';
+
+  @override
+  String get salesHistoryEmptyTitle => 'لا توجد عمليات بيع بعد';
+
+  @override
+  String get salesHistoryEmptySubtitle =>
+      'ستظهر عمليات البيع المكتملة من نقطة البيع هنا';
+
+  @override
+  String get salesHistoryNoMatches => 'لا توجد مبيعات مطابقة للبحث';
+
+  @override
+  String get salesHistoryViewReceipt => 'عرض الفاتورة';
+
+  @override
+  String get purchaseInvoicesTitle => 'فواتير الشراء';
+
+  @override
+  String get purchaseInvoicesSubtitle =>
+      'استلام المخزون من الموردين وإدخاله إلى المستودعات';
+
+  @override
+  String get purchaseNewInvoice => 'فاتورة شراء جديدة';
+
+  @override
+  String get purchaseSearchHint =>
+      'ابحث برقم الفاتورة أو المورد أو المستودع أو العنصر...';
+
+  @override
+  String get purchaseTotalInvoices => 'فواتير الشراء';
+
+  @override
+  String get purchaseTotalSpent => 'إجمالي المشتريات';
+
+  @override
+  String get purchaseTotalUnits => 'الوحدات المستلمة';
+
+  @override
+  String get purchaseEmptyTitle => 'لا توجد فواتير شراء بعد';
+
+  @override
+  String get purchaseEmptySubtitle =>
+      'أنشئ فاتورة شراء لاستلام البضاعة من الموردين وتحديث كميات وتكلفة العناصر';
+
+  @override
+  String get purchaseNoMatches => 'لا توجد فواتير شراء مطابقة للبحث';
+
+  @override
+  String get purchaseViewDetails => 'عرض الفاتورة';
+
+  @override
+  String get purchaseSupplierSectionTitle => 'بيانات المورد والمستودع';
+
+  @override
+  String get purchaseSupplierName => 'اسم المورد';
+
+  @override
+  String get purchaseSupplierNameRequired => 'يرجى إدخال اسم المورد';
+
+  @override
+  String get purchaseSupplierPhone => 'هاتف المورد (اختياري)';
+
+  @override
+  String get purchaseSupplierInvoiceNumber => 'رقم فاتورة المورد (اختياري)';
+
+  @override
+  String get purchaseTargetWarehouse => 'المستودع المستلم';
+
+  @override
+  String get purchaseWarehouseRequired => 'يرجى اختيار المستودع المستلم';
+
+  @override
+  String get purchaseNoWarehousesWarning =>
+      'لا توجد مستودعات نشطة. يرجى إضافة مستودع أولاً لاستلام المخزون.';
+
+  @override
+  String get purchasePaymentStatus => 'حالة الدفع';
+
+  @override
+  String get purchaseStatusPaid => 'مدفوعة';
+
+  @override
+  String get purchaseStatusUnpaid => 'غير مدفوعة';
+
+  @override
+  String get purchaseStatusPartial => 'مدفوعة جزئياً';
+
+  @override
+  String get purchaseItemsSectionTitle => 'العناصر المشتراة';
+
+  @override
+  String get purchaseAddItemButton => 'إضافة عنصر';
+
+  @override
+  String get purchaseSelectItemTitle => 'اختر عنصراً من الكتالوج';
+
+  @override
+  String get purchaseNoCatalogItems =>
+      'لا توجد عناصر في الكتالوج. أضف عناصر إلى الكتالوج أولاً.';
+
+  @override
+  String get purchaseNoLinesYet =>
+      'لم تتم إضافة عناصر بعد. اضغط «إضافة عنصر» لاختيار المنتجات في هذه الفاتورة.';
+
+  @override
+  String get purchaseQuantityLabel => 'الكمية';
+
+  @override
+  String get purchaseUnitCostLabel => 'تكلفة الوحدة';
+
+  @override
+  String get purchaseSellPriceLabel => 'سعر البيع (اختياري)';
+
+  @override
+  String get purchaseLineTotalLabel => 'الإجمالي';
+
+  @override
+  String get purchaseApplyTax => 'تطبيق الضريبة';
+
+  @override
+  String get purchaseSaveInvoice => 'حفظ فاتورة الشراء';
+
+  @override
+  String get purchaseSavedSuccess =>
+      'تم حفظ فاتورة الشراء وتحديث المخزون بنجاح';
+
+  @override
+  String get purchaseMissingItemsError =>
+      'يرجى إضافة عنصر واحد على الأقل بكمية أكبر من صفر';
+
+  @override
+  String get purchaseInvalidLineError =>
+      'يرجى إدخال كمية وتكلفة صحيحة لجميع العناصر';
+
+  @override
+  String get purchaseSaveFailedError =>
+      'تعذر حفظ فاتورة الشراء. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get purchaseInvoiceNumberLabel => 'رقم الفاتورة';
+
+  @override
+  String get purchaseDetailsTitle => 'تفاصيل فاتورة الشراء';
 }

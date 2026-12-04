@@ -87,3 +87,34 @@ _Avoid_: Protected page, locked url
 A workstation-local visual icon chosen by an Admin operator to represent the installed Windows client across the operating system, independent of the Store Profile.
 _Avoid_: Store logo, brand avatar, shortcut skin
 
+## Inventory & Stock Movements
+
+**Stock Movement (`حركة مخزون`)**:
+An auditable business operation that increases, decreases, or relocates item stock quantities. Item quantities are derived from documented stock movements rather than arbitrary direct edits on the item catalog form.
+_Avoid_: Manual stock override, raw qty tweak
+
+**Purchase Invoice (`فاتورة شراء`)**:
+A supplier procurement document recording items received into a target warehouse, including supplier details, line quantities, unit purchase cost, and optional selling price updates. Completing a Purchase Invoice increases stock quantity and updates item purchase cost.
+_Avoid_: Restock form, buy order, supplier bill
+
+**Opening Stock (`رصيد افتتاحي / بضاعة أول المدة`)**:
+A one-time initial inventory entry capturing existing on-hand stock quantities when onboarding a store without a supplier purchase invoice.
+_Avoid_: Seed quantity, fake purchase
+
+**Sales Return (`مرتجع مبيعات`)**:
+A stock-in operation recording items returned by a customer against a previous Retail Tax Receipt.
+_Avoid_: Refund hack, manual re-add
+
+**Purchase Return (`مرتجع مشتريات`)**:
+A stock-out operation recording defective or excess items returned to a supplier against a previous Purchase Invoice.
+_Avoid_: Supplier refund, negative purchase
+
+**Stock Adjustment (`تسوية جردية`)**:
+An Admin-authorized inventory reconciliation (surplus, shortage, damage, or write-off) with a mandatory documented reason.
+_Avoid_: Quick edit, quantity fix
+
+**Warehouse Transfer (`تحويل بين المستودعات`)**:
+A stock-neutral relocation of item units from one store warehouse to another without changing total store inventory.
+_Avoid_: Move item, warehouse swap
+
+

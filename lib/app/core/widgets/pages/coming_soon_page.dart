@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 
@@ -22,6 +23,9 @@ enum ComingSoonFeature {
 /// A reusable Coming Soon view designed for desktop, tablet, and mobile.
 /// Can be embedded into existing tabs/views or rendered inside [ComingSoonPage].
 class ComingSoonView extends StatelessWidget {
+  static final Future<PackageInfo> _packageInfoFuture =
+      PackageInfo.fromPlatform();
+
   final ComingSoonFeature feature;
   final String? title;
   final String? subtitle;
@@ -198,7 +202,6 @@ class ComingSoonView extends StatelessWidget {
 
     final resolvedTitle = title ?? _resolveDefaultTitle(isArabic);
     final resolvedSubtitle = subtitle ?? _resolveDefaultSubtitle(isArabic);
-    final resolvedBadge = badgeText ?? _resolveDefaultBadge(isArabic);
     final resolvedIcon = icon ?? _resolveDefaultIcon();
     final resolvedEstimated = estimatedRelease ?? _resolveDefaultEstimated(isArabic);
     final resolvedPreviewPoints = previewPoints ?? _resolveDefaultPreviewPoints(isArabic);
@@ -237,11 +240,27 @@ class ComingSoonView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Top Status Badge
-                _buildStatusBadge(theme, resolvedBadge, isDark),
+                if (badgeText != null || feature == ComingSoonFeature.general)
+                  _buildStatusBadge(
+                    theme,
+                    badgeText ?? _resolveDefaultBadge(isArabic),
+                    isDark,
+                  )
+                else
+                  FutureBuilder<PackageInfo>(
+                    future: _packageInfoFuture,
+                    builder: (context, snapshot) {
+                      final version = snapshot.data?.version;
+                      final badge = (version != null && version.isNotEmpty)
+                          ? (isArabic ? 'تحديث v$version' : 'Update v$version')
+                          : _resolveDefaultBadge(isArabic);
+                      return _buildStatusBadge(theme, badge, isDark);
+                    },
+                  ),
                 const SizedBox(height: BkSpace.lg),
 
-                // Glowing Icon Container
-                _buildIconContainer(theme, resolvedIcon, isDark),
+                // Feature Icon
+                _buildIconContainer(context, theme, resolvedIcon),
                 const SizedBox(height: BkSpace.lg),
 
                 // Title
@@ -372,12 +391,7 @@ class ComingSoonView extends StatelessWidget {
   }
 
   String _resolveDefaultBadge(bool isArabic) {
-    switch (feature) {
-      case ComingSoonFeature.general:
-        return isArabic ? 'قيد التطوير' : 'In Development';
-      default:
-        return isArabic ? 'تحديث v3.5.0' : 'Update v3.5.0';
-    }
+    return isArabic ? 'قيد التطوير' : 'In Development';
   }
 
   IconData _resolveDefaultIcon() {
@@ -615,12 +629,15 @@ class ComingSoonView extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            badge,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: isDark ? AppTheme.darkOrangeAccent : AppTheme.deepOrange,
+          Flexible(
+            child: Text(
+              badge,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: isDark ? AppTheme.darkOrangeAccent : AppTheme.deepOrange,
+              ),
             ),
           ),
         ],
@@ -628,36 +645,23 @@ class ComingSoonView extends StatelessWidget {
     );
   }
 
-  Widget _buildIconContainer(ThemeData theme, IconData iconData, bool isDark) {
+  Widget _buildIconContainer(
+    BuildContext context,
+    ThemeData theme,
+    IconData iconData,
+  ) {
+    final tokens = BkThemeTokens.of(context);
     return Container(
-      width: 88,
-      height: 88,
+      width: 64,
+      height: 64,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [
-            theme.colorScheme.primary.withValues(alpha: isDark ? 0.25 : 0.12),
-            AppTheme.brightBlue.withValues(alpha: isDark ? 0.15 : 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.28),
-          width: 2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.primary.withValues(alpha: 0.12),
-            blurRadius: 16,
-            spreadRadius: 2,
-          ),
-        ],
+        color: tokens['surfaceAlt']!,
       ),
       child: Center(
         child: Icon(
           iconData,
-          size: 42,
+          size: BkIconSize.large,
           color: theme.colorScheme.primary,
         ),
       ),
@@ -686,12 +690,17 @@ class ComingSoonView extends StatelessWidget {
             color: isDark ? AppTheme.darkPrimaryAction : AppTheme.information,
           ),
           const SizedBox(width: 6),
-          Text(
-            '${isArabic ? 'الموعد المتوقع:' : 'Estimated:'} $estimated',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: isDark ? AppTheme.darkPrimaryAction : AppTheme.information,
+          Flexible(
+            child: Text(
+              '${isArabic ? 'الموعد المتوقع:' : 'Estimated:'} $estimated',
+              softWrap: true,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: isDark
+                    ? AppTheme.darkPrimaryAction
+                    : AppTheme.information,
+              ),
             ),
           ),
         ],
@@ -724,11 +733,13 @@ class ComingSoonView extends StatelessWidget {
                 color: AppTheme.warmOrange,
               ),
               const SizedBox(width: 6),
-              Text(
-                isArabic ? 'ماذا تتوقع في هذا التحديث؟' : 'What to expect:',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurface,
+              Expanded(
+                child: Text(
+                  isArabic ? 'ماذا تتوقع في هذا التحديث؟' : 'What to expect:',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],
@@ -776,7 +787,7 @@ class ComingSoonView extends StatelessWidget {
 
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton.icon(
+      child: ElevatedButton(
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.colorScheme.primary,
           foregroundColor: theme.colorScheme.onPrimary,
@@ -794,13 +805,23 @@ class ComingSoonView extends StatelessWidget {
                 context.go('/home');
               }
             },
-        icon: Icon(
-          isArabic ? Icons.arrow_forward_rounded : Icons.arrow_back_rounded,
-          size: 18,
-        ),
-        label: Text(
-          isArabic ? 'العودة للرئيسية' : 'Back to Dashboard',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                isArabic ? 'العودة للرئيسية' : 'Back to Dashboard',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.arrow_forward_rounded, size: 18),
+          ],
         ),
       ),
     );

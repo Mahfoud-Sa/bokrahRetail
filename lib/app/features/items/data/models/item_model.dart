@@ -31,6 +31,7 @@ class ItemModel extends ItemEntity {
     super.qrCode,
     super.departmentId,
     super.categoryId,
+    super.warehouseId,
     super.createdAt,
   });
 
@@ -67,6 +68,7 @@ class ItemModel extends ItemEntity {
       'qrCode': qrCode,
       'departmentId': departmentId,
       'categoryId': categoryId,
+      'warehouseId': warehouseId,
       'createdAt': createdAt.toIso8601String(),
     };
   }
@@ -118,6 +120,7 @@ class ItemModel extends ItemEntity {
       map['departmentId'] ?? map['department_id'],
     );
     final catId = parseOptionalInt(map['categoryId'] ?? map['category_id']);
+    final whId = parseOptionalInt(map['warehouseId'] ?? map['warehouse_id']);
     final rawColors = map['colors'];
     final parsedColors = rawColors is List
         ? rawColors
@@ -158,6 +161,7 @@ class ItemModel extends ItemEntity {
       qrCode: map['qrCode'],
       departmentId: deptId,
       categoryId: catId,
+      warehouseId: whId,
       createdAt: map['createdAt'] != null
           ? DateTime.tryParse(map['createdAt']) ?? DateTime.now()
           : DateTime.now(),
@@ -195,6 +199,7 @@ class ItemModel extends ItemEntity {
       qrCode: entity.qrCode,
       departmentId: entity.departmentId,
       categoryId: entity.categoryId,
+      warehouseId: entity.warehouseId,
       createdAt: entity.createdAt,
     );
   }

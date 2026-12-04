@@ -39,6 +39,13 @@ import 'package:bokrah_retailer/app/features/autoUpdate/presentation/app_update_
 import 'package:bokrah_retailer/app/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/pages/settings_page.dart';
 import 'package:bokrah_retailer/app/features/units/presentation/pages/units_page.dart';
+import 'package:bokrah_retailer/app/features/warehouses/domain/entities/warehouse_entity.dart';
+import 'package:bokrah_retailer/app/features/warehouses/presentation/pages/warehouse_details_page.dart';
+import 'package:bokrah_retailer/app/features/warehouses/presentation/pages/warehouses_page.dart';
+import 'package:bokrah_retailer/app/features/sales/presentation/pages/pos_page.dart';
+import 'package:bokrah_retailer/app/features/sales/presentation/pages/sales_history_page.dart';
+import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purchase_invoices_page.dart';
+import 'package:bokrah_retailer/app/features/purchases/presentation/pages/create_purchase_invoice_page.dart';
 import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// Reactive [Listenable] bridge that translates multiple asynchronous BLoC/Cubit
@@ -498,7 +505,14 @@ class AppRoutes {
         GoRoute(
           path: '/warehouses',
           builder: (context, state) {
-            return const ComingSoonPage.warehouses();
+            return const WarehousesPage();
+          },
+        ),
+        GoRoute(
+          path: '/warehouse-details',
+          builder: (context, state) {
+            final warehouse = state.extra as WarehouseEntity;
+            return WarehouseDetailsPage(warehouse: warehouse);
           },
         ),
         GoRoute(
@@ -615,6 +629,30 @@ class AppRoutes {
           path: '/sync',
           builder: (context, state) {
             return const SyncStatusPage();
+          },
+        ),
+        GoRoute(
+          path: '/pos',
+          builder: (context, state) {
+            return const PosPage();
+          },
+        ),
+        GoRoute(
+          path: '/sales',
+          builder: (context, state) {
+            return const SalesHistoryPage();
+          },
+        ),
+        GoRoute(
+          path: '/purchases',
+          builder: (context, state) {
+            return const PurchaseInvoicesPage();
+          },
+        ),
+        GoRoute(
+          path: '/purchases/new',
+          builder: (context, state) {
+            return const CreatePurchaseInvoicePage();
           },
         ),
         GoRoute(

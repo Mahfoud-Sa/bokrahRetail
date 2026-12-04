@@ -27,6 +27,10 @@ import 'package:bokrah_retailer/app/features/barcoders/presentation/pages/barcod
 import 'package:bokrah_retailer/app/features/departments/presentation/pages/departments_page.dart';
 import 'package:bokrah_retailer/app/features/categories/presentation/pages/categories_page.dart';
 import 'package:bokrah_retailer/app/features/companies/presentation/pages/companies_page.dart';
+import 'package:bokrah_retailer/app/features/warehouses/presentation/pages/warehouses_page.dart';
+import 'package:bokrah_retailer/app/features/sales/presentation/pages/pos_page.dart';
+import 'package:bokrah_retailer/app/features/sales/presentation/pages/sales_history_page.dart';
+import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purchase_invoices_page.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_state.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
@@ -302,8 +306,9 @@ class _HomePageState extends State<HomePage> {
       // 0: Accounting Dashboard
       ComingSoonView.dashboard(onBack: () => setState(() => selectedIndex = 0)),
       // 1: Transactions & Sales
-      ComingSoonView.transactions(
-        onBack: () => setState(() => selectedIndex = 0),
+      SalesHistoryPage(
+        showAppBar: false,
+        onOpenPos: () => setState(() => selectedIndex = 17),
       ),
       // 2: Journal Entries
       ComingSoonView.journalEntries(
@@ -324,9 +329,7 @@ class _HomePageState extends State<HomePage> {
       // 7: Departments
       const DepartmentsPage(showAppBar: false),
       // 8: Warehouses
-      ComingSoonView.warehouses(
-        onBack: () => setState(() => selectedIndex = 0),
-      ),
+      const WarehousesPage(showAppBar: false),
       // 9: Units
       ComingSoonView.units(onBack: () => setState(() => selectedIndex = 0)),
       // 10: Barcodes
@@ -367,6 +370,13 @@ class _HomePageState extends State<HomePage> {
       const CompaniesPage(showAppBar: false),
       // 16: Settings & Appearance
       const SettingsPage(embedded: true),
+      // 17: Point of Sale (POS)
+      PosPage(
+        showAppBar: false,
+        onOpenSalesHistory: () => setState(() => selectedIndex = 1),
+      ),
+      // 18: Purchase Invoices
+      const PurchaseInvoicesPage(showAppBar: false),
     ];
 
     SessionState? sessionState;
@@ -466,6 +476,28 @@ class _HomePageState extends State<HomePage> {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
+                SidebarItem(
+                  icon: Icons.point_of_sale_outlined,
+                  label: AppLocalizations.of(context)!.posTitle,
+                  isSelected: selectedIndex == 17,
+                  onTap: () {
+                    setState(() => selectedIndex = 17);
+                    if (isMobile) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+                SidebarItem(
+                  icon: Icons.local_shipping_outlined,
+                  label: AppLocalizations.of(context)!.purchaseInvoicesTitle,
+                  isSelected: selectedIndex == 18,
+                  onTap: () {
+                    setState(() => selectedIndex = 18);
+                    if (isMobile) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
                 // 1. Accounting & Finance
                 if (canAccessAccounting) ...[
                   Padding(
