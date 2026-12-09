@@ -71,7 +71,7 @@ class CompleteSaleParams {
     this.taxRate = 0.0,
     required this.amountReceived,
     this.paymentMethod = SalePaymentMethod.cash,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.cashierName,
     this.customerName,
     this.notes,
@@ -233,7 +233,7 @@ class CompleteSaleUseCase {
       amountReceived: roundedReceived,
       changeDue: changeDue < 0 ? 0.0 : changeDue,
       currencyCode: params.currencyCode.trim().isEmpty
-          ? 'JOD'
+          ? 'YER'
           : params.currencyCode.trim(),
       cashierName: params.cashierName?.trim().isEmpty == true
           ? null

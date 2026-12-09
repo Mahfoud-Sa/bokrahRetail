@@ -109,7 +109,7 @@ class PurchaseInvoiceEntity extends Equatable {
     this.taxAmount = 0.0,
     required this.total,
     this.paymentStatus = PurchasePaymentStatus.paid,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.createdBy,
     this.notes,
   });

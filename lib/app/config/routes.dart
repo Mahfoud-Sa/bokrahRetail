@@ -46,6 +46,7 @@ import 'package:bokrah_retailer/app/features/sales/presentation/pages/pos_page.d
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purchase_invoices_page.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/pages/create_purchase_invoice_page.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/pages/currencies_page.dart';
 import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// Reactive [Listenable] bridge that translates multiple asynchronous BLoC/Cubit
@@ -653,6 +654,12 @@ class AppRoutes {
           path: '/purchases/new',
           builder: (context, state) {
             return const CreatePurchaseInvoicePage();
+          },
+        ),
+        GoRoute(
+          path: '/currencies',
+          builder: (context, state) {
+            return const CurrenciesPage();
           },
         ),
         GoRoute(

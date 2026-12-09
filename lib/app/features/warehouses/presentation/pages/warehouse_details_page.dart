@@ -1,5 +1,6 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
@@ -79,6 +80,9 @@ class _WarehouseDetailsPageState extends State<WarehouseDetailsPage> {
   }
 
   String _resolveCurrency(BuildContext context) {
+    try {
+      return context.watch<CurrencyCubit>().state.primaryCurrency.code;
+    } catch (_) {}
     try {
       final storeState = context.watch<StoreCubit>().state;
       if (storeState is StoreLoaded && storeState.store.currency.isNotEmpty) {

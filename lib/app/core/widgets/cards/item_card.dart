@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/currency_context_extension.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/core/widgets/badges/item_status_badge.dart';
 import 'package:bokrah_retailer/app/core/widgets/inputs/item_colors_section.dart';
@@ -19,6 +20,7 @@ class ItemCard extends StatelessWidget {
   final bool showPricing;
   final bool showBadges;
   final EdgeInsetsGeometry? margin;
+  final String? currencySymbol;
 
   const ItemCard({
     super.key,
@@ -33,7 +35,15 @@ class ItemCard extends StatelessWidget {
     this.showPricing = true,
     this.showBadges = true,
     this.margin,
+    this.currencySymbol,
   });
+
+  String _resolveCurrencySymbol(BuildContext context) {
+    if (currencySymbol != null && currencySymbol!.isNotEmpty) {
+      return currencySymbol!;
+    }
+    return context.primaryCurrencySymbol;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +306,7 @@ class ItemCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'شراء: ${item.purchasePrice.toStringAsFixed(2)} ر.س',
+                          'شراء: ${item.purchasePrice.toStringAsFixed(2)} ${_resolveCurrencySymbol(context)}',
                           style: TextStyle(
                             fontSize: 11,
                             color: Colors.grey[700],
@@ -317,7 +327,7 @@ class ItemCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 2),
                         Text(
-                          'بيع: ${item.sellPrice.toStringAsFixed(2)} ر.س',
+                          'بيع: ${item.sellPrice.toStringAsFixed(2)} ${_resolveCurrencySymbol(context)}',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,

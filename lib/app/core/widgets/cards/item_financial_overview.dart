@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/currency_context_extension.dart';
 
 /// A card displaying pricing details, purchase/sell prices, profit margin,
 /// and available stock quantity in base units.
@@ -9,6 +10,7 @@ class ItemFinancialOverview extends StatelessWidget {
   final double profitMargin;
   final num quantity;
   final String? baseUnitName;
+  final String? currencySymbol;
 
   const ItemFinancialOverview({
     super.key,
@@ -17,10 +19,19 @@ class ItemFinancialOverview extends StatelessWidget {
     required this.profitMargin,
     required this.quantity,
     this.baseUnitName,
+    this.currencySymbol,
   });
+
+  String _resolveSymbol(BuildContext context) {
+    if (currencySymbol != null && currencySymbol!.isNotEmpty) {
+      return currencySymbol!;
+    }
+    return context.primaryCurrencySymbol;
+  }
 
   @override
   Widget build(BuildContext context) {
+    final symbol = _resolveSymbol(context);
     return Card(
       elevation: 0,
       color: Colors.grey[50],
@@ -47,17 +58,17 @@ class ItemFinancialOverview extends StatelessWidget {
               children: [
                 _buildStatColumn(
                   'سعر الشراء',
-                  '${purchasePrice.toStringAsFixed(2)} ر.س',
+                  '${purchasePrice.toStringAsFixed(2)} $symbol',
                   AppTheme.warmOrange,
                 ),
                 _buildStatColumn(
                   'سعر البيع',
-                  '${sellPrice.toStringAsFixed(2)} ر.س',
+                  '${sellPrice.toStringAsFixed(2)} $symbol',
                   AppTheme.success,
                 ),
                 _buildStatColumn(
                   'هامش الربح',
-                  '${profitMargin.toStringAsFixed(2)} ر.س',
+                  '${profitMargin.toStringAsFixed(2)} $symbol',
                   profitMargin >= 0 ? AppTheme.success : AppTheme.error,
                 ),
                 _buildStatColumn(

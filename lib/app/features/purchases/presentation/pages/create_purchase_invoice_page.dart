@@ -1,6 +1,9 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/features/currencies/domain/entities/currency_entity.dart';
+import 'package:bokrah_retailer/app/features/currencies/domain/usecases/currency_converter.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
@@ -90,7 +93,8 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
   PurchasePaymentStatus _paymentStatus = PurchasePaymentStatus.paid;
   bool _applyTax = true;
   double _taxRate = 15.0;
-  String _currencyCode = 'JOD';
+  String _currencyCode = 'YER';
+  List<CurrencyEntity> _currencies = CurrencyEntity.defaultCurrencies;
   bool _isLoading = true;
   bool _isSaving = false;
 
@@ -124,11 +128,19 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
 
   Future<void> _loadInitialData() async {
     try {
+      final currencyState = context.read<CurrencyCubit>().state;
+      _currencies = currencyState.currencies;
+      _currencyCode = currencyState.primaryCurrency.code;
+    } catch (_) {}
+
+    try {
       final storeState = context.read<StoreCubit>().state;
       if (storeState is StoreLoaded && storeState.hasStore) {
         _applyTax = storeState.activeStore.isTaxEnabled;
         _taxRate = storeState.activeStore.taxRate;
-        _currencyCode = storeState.activeStore.currencyCode;
+        if (_currencies.any((c) => c.code == storeState.activeStore.currencyCode)) {
+          _currencyCode = storeState.activeStore.currencyCode;
+        }
       }
     } catch (_) {}
 
@@ -501,6 +513,71 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
                                             },
                                           ),
                                     ),
+                                    SizedBox(
+                                      width: 240,
+                                      child: Builder(
+                                        builder: (ctx) {
+                                          final isArabic =
+                                              Localizations.localeOf(
+                                                ctx,
+                                              ).languageCode ==
+                                              'ar';
+                                          final active = _currencies
+                                              .where((c) => c.isActive)
+                                              .toList();
+                                          final options = active.isNotEmpty
+                                              ? active
+                                              : CurrencyEntity
+                                                    .defaultCurrencies;
+                                          final selectedValue =
+                                              options.any(
+                                                (c) => c.code == _currencyCode,
+                                              )
+                                              ? _currencyCode
+                                              : options.first.code;
+
+                                          return DropdownButtonFormField<
+                                            String
+                                          >(
+                                            initialValue: selectedValue,
+                                            isExpanded: true,
+                                            decoration: InputDecoration(
+                                              labelText:
+                                                  l10n.currencySelectLabel,
+                                              prefixIcon: const Icon(
+                                                Icons
+                                                    .currency_exchange_rounded,
+                                              ),
+                                              border: OutlineInputBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      BkRadius.sm,
+                                                    ),
+                                              ),
+                                            ),
+                                            items: options
+                                                .map(
+                                                  (c) => DropdownMenuItem(
+                                                    value: c.code,
+                                                    child: Text(
+                                                      '${c.localizedName(isArabic)} (${c.code})',
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
+                                                )
+                                                .toList(),
+                                            onChanged: (v) {
+                                              if (v != null) {
+                                                setState(
+                                                  () => _currencyCode = v,
+                                                );
+                                              }
+                                            },
+                                          );
+                                        },
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ],
@@ -824,16 +901,53 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
                                             fontWeight: FontWeight.bold,
                                           ),
                                     ),
-                                    Text(
-                                      '${totals.total.toStringAsFixed(2)} $_currencyCode',
-                                      style: theme.textTheme.headlineSmall
-                                          ?.copyWith(
-                                            color: theme.colorScheme.primary,
-                                            fontWeight: FontWeight.w800,
+                                      Text(
+                                        '${totals.total.toStringAsFixed(2)} $_currencyCode',
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(
+                                              color: theme.colorScheme.primary,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                  Builder(
+                                    builder: (ctx) {
+                                      final primary =
+                                          CurrencyConverter.resolvePrimary(
+                                            _currencies,
+                                          );
+                                      if (primary.code.toUpperCase() ==
+                                          _currencyCode.toUpperCase()) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      final equivalent =
+                                          CurrencyConverter.convertByCode(
+                                            amount: totals.total,
+                                            fromCode: _currencyCode,
+                                            toCode: primary.code,
+                                            currencies: _currencies,
+                                          );
+                                      return Padding(
+                                        padding: const EdgeInsetsDirectional.only(
+                                          top: 4,
+                                        ),
+                                        child: Align(
+                                          alignment:
+                                              AlignmentDirectional.centerEnd,
+                                          child: Text(
+                                            '${l10n.currencyEquivalentLabel}: ${equivalent.toStringAsFixed(primary.decimalDigits)} ${primary.code}',
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: theme
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
                                           ),
-                                    ),
-                                  ],
-                                ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 const SizedBox(height: BkSpace.md),
                                 Align(
                                   alignment: AlignmentDirectional.centerEnd,

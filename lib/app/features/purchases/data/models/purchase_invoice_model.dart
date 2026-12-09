@@ -63,7 +63,7 @@ class PurchaseInvoiceModel extends PurchaseInvoiceEntity {
     super.taxAmount = 0.0,
     required super.total,
     super.paymentStatus = PurchasePaymentStatus.paid,
-    super.currencyCode = 'JOD',
+    super.currencyCode = 'YER',
     super.createdBy,
     super.notes,
   });
@@ -126,7 +126,7 @@ class PurchaseInvoiceModel extends PurchaseInvoiceEntity {
       paymentStatus: PurchasePaymentStatus.fromString(
         map['paymentStatus']?.toString(),
       ),
-      currencyCode: map['currencyCode']?.toString() ?? 'JOD',
+      currencyCode: map['currencyCode']?.toString() ?? 'YER',
       createdBy: map['createdBy']?.toString(),
       notes: map['notes']?.toString(),
     );

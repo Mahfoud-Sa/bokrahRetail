@@ -38,7 +38,7 @@ class PurchaseInvoicesLoaded extends PurchaseInvoicesState {
       invoices.fold<int>(0, (sum, inv) => sum + inv.totalUnitsCount);
 
   String get displayCurrency =>
-      invoices.isNotEmpty ? invoices.first.currencyCode : 'JOD';
+      invoices.isNotEmpty ? invoices.first.currencyCode : 'YER';
 
   PurchaseInvoicesLoaded copyWith({
     List<PurchaseInvoiceEntity>? invoices,

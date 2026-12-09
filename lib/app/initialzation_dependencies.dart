@@ -80,6 +80,11 @@ import 'features/purchases/data/repositories/purchase_invoices_repository_impl.d
 import 'features/purchases/domain/repositories/purchase_invoices_repository.dart';
 import 'features/purchases/domain/usecases/purchase_invoice_usecases.dart';
 import 'features/purchases/presentation/cubits/purchase_invoices_cubit.dart';
+import 'features/currencies/data/datasources/currency_local_datasource.dart';
+import 'features/currencies/data/repositories/currency_repository_impl.dart';
+import 'features/currencies/domain/repositories/currency_repository.dart';
+import 'features/currencies/domain/usecases/currency_usecases.dart';
+import 'features/currencies/presentation/cubits/currency_cubit.dart';
 
 /// Global service locator instance (GetIt).
 ///
@@ -561,6 +566,38 @@ Future<void> initializationDependencies() async {
       () => PurchaseInvoicesCubit(
         getAllPurchaseInvoices: singelton<GetAllPurchaseInvoicesUseCase>(),
         createPurchaseInvoice: singelton<CreatePurchaseInvoiceUseCase>(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 12. Currencies & Exchange Rates Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<CurrencyLocalDataSource>()) {
+    singelton.registerSingleton<CurrencyLocalDataSource>(
+      CurrencyLocalDataSourceImpl(sharedPreferences: prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<CurrencyRepository>()) {
+    singelton.registerSingleton<CurrencyRepository>(
+      CurrencyRepositoryImpl(
+        localDataSource: singelton<CurrencyLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<CurrencyCubit>()) {
+    final repo = singelton<CurrencyRepository>();
+    singelton.registerLazySingleton<CurrencyCubit>(
+      () => CurrencyCubit(
+        getAllCurrenciesUseCase: GetAllCurrenciesUseCase(repo),
+        saveCurrencyUseCase: SaveCurrencyUseCase(repo),
+        updateCurrencyUseCase: UpdateCurrencyUseCase(repo),
+        deleteCurrencyUseCase: DeleteCurrencyUseCase(repo),
+        setPrimaryCurrencyUseCase: SetPrimaryCurrencyUseCase(repo),
+        updateExchangeRateUseCase: UpdateExchangeRateUseCase(repo),
+        resetCurrenciesUseCase: ResetCurrenciesUseCase(repo),
       ),
     );
   }

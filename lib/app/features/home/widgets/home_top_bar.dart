@@ -47,7 +47,7 @@ class HomePageMeta {
     final section = switch (index) {
       >= 0 && <= 5 => accounting,
       (>= 6 && <= 10) || 14 || 15 => inventory,
-      (>= 11 && <= 13) || 16 => system,
+      (>= 11 && <= 13) || 16 || 19 => system,
       _ => accounting,
     };
 
@@ -77,6 +77,7 @@ class HomePageMeta {
         14 => 'شجرة الفئات',
         15 => 'إدارة الشركات والعلامات',
         16 => l10n?.settingsPageTitle ?? 'الإعدادات والمظهر',
+        19 => l10n?.currenciesTitle ?? 'العملات',
         _ => l10n?.appName ?? 'بكرة للمحاسبة',
       };
     }
@@ -98,6 +99,7 @@ class HomePageMeta {
       14 => 'Category Tree',
       15 => 'Companies & Brands',
       16 => l10n?.settingsPageTitle ?? 'Settings & Appearance',
+      19 => l10n?.currenciesTitle ?? 'Currencies',
       _ => l10n?.appName ?? 'Bokrah Accounting',
     };
   }
@@ -121,6 +123,7 @@ class HomePageMeta {
       14 => Icons.account_tree_rounded,
       15 => Icons.business_outlined,
       16 => Icons.tune_rounded,
+      19 => Icons.currency_exchange_rounded,
       _ => Icons.circle_outlined,
     };
   }

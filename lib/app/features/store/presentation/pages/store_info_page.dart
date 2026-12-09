@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
 import '../../data/models/store_entity.dart';
 import '../../data/services/store_service.dart';
 import '../../../../initialzation_dependencies.dart';
@@ -92,7 +93,7 @@ class _StoreInfoViewState extends State<_StoreInfoView>
   late TextEditingController _closingTimeController;
 
   bool _isTaxEnabled = true;
-  String _selectedCurrency = 'SAR';
+  String _selectedCurrency = 'YER';
   bool _isInitialized = false;
 
   @override
@@ -113,7 +114,7 @@ class _StoreInfoViewState extends State<_StoreInfoView>
     _crController = TextEditingController();
     _taxNumberController = TextEditingController();
     _taxRateController = TextEditingController();
-    _currencyController = TextEditingController(text: 'SAR');
+    _currencyController = TextEditingController(text: 'YER');
     _warrantyPolicyController = TextEditingController();
     _returnPolicyController = TextEditingController();
 
@@ -153,7 +154,7 @@ class _StoreInfoViewState extends State<_StoreInfoView>
     _taxNumberController.text = s.taxNumber;
     _taxRateController.text = s.taxRate.toStringAsFixed(1);
     _currencyController.text = s.currency;
-    _selectedCurrency = s.currency.isNotEmpty ? s.currency : 'SAR';
+    _selectedCurrency = s.currency.isNotEmpty ? s.currency : 'YER';
     _isTaxEnabled = s.isTaxEnabled;
     _warrantyPolicyController.text = s.warrantyPolicy;
     _returnPolicyController.text = s.returnPolicy;
@@ -277,9 +278,18 @@ class _StoreInfoViewState extends State<_StoreInfoView>
     }
 
     final cubit = context.read<StoreCubit>();
+    CurrencyCubit? currencyCubit;
+    try {
+      currencyCubit = context.read<CurrencyCubit>();
+    } catch (_) {}
     final messenger = ScaffoldMessenger.of(context);
     final entityToSave = _buildCurrentEntity(current);
     final success = await cubit.updateStore(entityToSave);
+    if (success &&
+        currencyCubit != null &&
+        currencyCubit.state.findByCode(entityToSave.currency) != null) {
+      await currencyCubit.setPrimaryCurrency(entityToSave.currency);
+    }
     if (!mounted) return;
     if (success) {
       messenger.showSnackBar(
@@ -880,6 +890,7 @@ class _StoreInfoViewState extends State<_StoreInfoView>
                                 prefixIcon: const Icon(Icons.currency_exchange),
                               ),
                               items: const [
+                                DropdownMenuItem(value: 'YER', child: Text('ريال يمني (YER)')),
                                 DropdownMenuItem(value: 'SAR', child: Text('ريال سعودي (SAR)')),
                                 DropdownMenuItem(value: 'JOD', child: Text('دينار أردني (JOD)')),
                                 DropdownMenuItem(value: 'AED', child: Text('درهم إماراتي (AED)')),

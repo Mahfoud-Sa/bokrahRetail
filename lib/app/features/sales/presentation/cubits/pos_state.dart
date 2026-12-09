@@ -37,7 +37,7 @@ class PosLoaded extends PosState {
     this.discount = 0.0,
     this.isTaxEnabled = true,
     this.taxRate = 0.0,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.isSubmitting = false,
   });
 

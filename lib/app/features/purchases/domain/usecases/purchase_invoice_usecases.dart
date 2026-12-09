@@ -67,7 +67,7 @@ class CreatePurchaseInvoiceParams {
     this.isTaxEnabled = true,
     this.taxRate = 0.0,
     this.paymentStatus = PurchasePaymentStatus.paid,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.createdBy,
     this.notes,
     this.timestamp,
@@ -236,7 +236,7 @@ class CreatePurchaseInvoiceUseCase {
       total: totals.total,
       paymentStatus: params.paymentStatus,
       currencyCode: params.currencyCode.trim().isEmpty
-          ? 'JOD'
+          ? 'YER'
           : params.currencyCode.trim(),
       createdBy: params.createdBy?.trim().isEmpty == true
           ? null

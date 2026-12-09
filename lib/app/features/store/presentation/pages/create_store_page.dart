@@ -92,7 +92,7 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
   final _subtitleController = TextEditingController();
   final _businessTypeController = TextEditingController();
   final _descriptionController = TextEditingController();
-  String _selectedCurrencyCode = 'JOD';
+  String _selectedCurrencyCode = 'YER';
 
   final _addressController = TextEditingController();
   final _googleMapsUrlController = TextEditingController();
@@ -620,12 +620,13 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
                                         : 'Primary Currency Code *',
                                     prefixIcon: const Icon(Icons.currency_exchange),
                                     helperText: isArabic
-                                        ? 'العملة الافتراضية: JOD (دينار أردني)'
-                                        : 'Default: JOD (Jordanian Dinar)',
+                                        ? 'العملة الافتراضية: YER (ريال يمني)'
+                                        : 'Default: YER (Yemeni Riyal)',
                                   ),
                                   items: const [
-                                    DropdownMenuItem(value: 'JOD', child: Text('دينار أردني (JOD)')),
+                                    DropdownMenuItem(value: 'YER', child: Text('ريال يمني (YER)')),
                                     DropdownMenuItem(value: 'SAR', child: Text('ريال سعودي (SAR)')),
+                                    DropdownMenuItem(value: 'JOD', child: Text('دينار أردني (JOD)')),
                                     DropdownMenuItem(value: 'AED', child: Text('درهم إماراتي (AED)')),
                                     DropdownMenuItem(value: 'USD', child: Text('دولار أمريكي (USD)')),
                                   ],

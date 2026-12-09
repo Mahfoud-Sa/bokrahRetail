@@ -31,6 +31,7 @@ import 'package:bokrah_retailer/app/features/warehouses/presentation/pages/wareh
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/pos_page.dart';
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purchase_invoices_page.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/pages/currencies_page.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_state.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
@@ -377,6 +378,8 @@ class _HomePageState extends State<HomePage> {
       ),
       // 18: Purchase Invoices
       const PurchaseInvoicesPage(showAppBar: false),
+      // 19: Currencies & Exchange Rates
+      const CurrenciesPage(showAppBar: false),
     ];
 
     SessionState? sessionState;
@@ -724,7 +727,8 @@ class _HomePageState extends State<HomePage> {
                   label: isArabic ? "الإعدادات والمستخدمين" : "Settings",
                   isSelected:
                       (selectedIndex >= 11 && selectedIndex <= 13) ||
-                      selectedIndex == 16,
+                      selectedIndex == 16 ||
+                      selectedIndex == 19,
                   hasArrow: true,
                   isExpanded: isSettingsExpanded,
                   onTap: () =>
@@ -737,6 +741,17 @@ class _HomePageState extends State<HomePage> {
                     isSelected: selectedIndex == 16,
                     onTap: () {
                       setState(() => selectedIndex = 16);
+                      if (isMobile) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
+                  SidebarItem(
+                    icon: Icons.currency_exchange_rounded,
+                    label: AppLocalizations.of(context)!.currenciesTitle,
+                    isSelected: selectedIndex == 19,
+                    onTap: () {
+                      setState(() => selectedIndex = 19);
                       if (isMobile) {
                         Navigator.of(context).pop();
                       }

@@ -1,6 +1,8 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/features/currencies/domain/entities/currency_entity.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/features/sales/domain/usecases/sale_usecases.dart';
 import 'package:bokrah_retailer/app/features/sales/presentation/cubits/pos_cubit.dart';
@@ -43,12 +45,14 @@ class PosPage extends StatelessWidget {
       );
     }
 
+    final primaryCurrency = _readPrimaryCurrencyCode(context, store);
+
     return BlocProvider<PosCubit>(
       create: (_) => singelton<PosCubit>()
         ..loadCatalog(
           isTaxEnabled: store?.isTaxEnabled ?? true,
           taxRate: store?.taxRate ?? 15.0,
-          currencyCode: store?.currencyCode ?? 'JOD',
+          currencyCode: primaryCurrency,
         ),
       child: _PosView(
         showAppBar: showAppBar,
@@ -65,6 +69,17 @@ class PosPage extends StatelessWidget {
       }
     } catch (_) {}
     return null;
+  }
+
+  static String _readPrimaryCurrencyCode(
+    BuildContext context,
+    StoreEntity? store,
+  ) {
+    try {
+      return context.read<CurrencyCubit>().state.primaryCurrency.code;
+    } catch (_) {
+      return store?.currencyCode ?? 'YER';
+    }
   }
 }
 
@@ -95,6 +110,14 @@ class _PosViewState extends State<_PosView> {
       }
     } catch (_) {}
     return null;
+  }
+
+  List<CurrencyEntity> _readCurrencies() {
+    try {
+      return context.read<CurrencyCubit>().state.currencies;
+    } catch (_) {
+      return CurrencyEntity.defaultCurrencies;
+    }
   }
 
   String? _readCashierName() {
@@ -193,6 +216,7 @@ class _PosViewState extends State<_PosView> {
       builder: (_) => PosCheckoutDialog(
         totals: state.totals,
         currencyCode: state.currencyCode,
+        currencies: _readCurrencies(),
       ),
     );
     if (checkoutInput == null || !mounted) return;
@@ -275,7 +299,10 @@ class _PosViewState extends State<_PosView> {
                 context.read<PosCubit>().loadCatalog(
                   isTaxEnabled: store?.isTaxEnabled,
                   taxRate: store?.taxRate,
-                  currencyCode: store?.currencyCode,
+                  currencyCode: PosPage._readPrimaryCurrencyCode(
+                    context,
+                    store,
+                  ),
                 );
               },
               icon: const Icon(Icons.refresh_rounded),

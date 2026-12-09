@@ -9,7 +9,7 @@ export 'store_phone_number.dart';
 /// - `phoneNumber`: Optional, valid phone, max 30 chars
 /// - `email`: Optional, valid email, max 256 chars
 /// - `address`: Optional, max 500 chars
-/// - `currencyCode`: Optional, default "JOD", 3-10 chars
+/// - `currencyCode`: Optional, default "YER", 3-10 chars
 /// - `isActive`: Optional, default true
 class CreateStoreRequest {
   final String? name;
@@ -48,7 +48,7 @@ class CreateStoreRequest {
     this.phone,
     this.phoneNumbers,
     this.email,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.isActive = true,
     this.googleMapsUrl,
     this.latitude,
@@ -157,7 +157,7 @@ class CreateStoreRequest {
       phone: directPhone,
       phoneNumbers: phones,
       email: json['email'] as String?,
-      currencyCode: json['currencyCode'] as String? ?? 'JOD',
+      currencyCode: json['currencyCode'] as String? ?? 'YER',
       isActive: json['isActive'] is bool ? json['isActive'] as bool : true,
       googleMapsUrl: json['googleMapsUrl'] as String?,
       latitude: json['latitude'] != null
@@ -266,7 +266,7 @@ class StoreResponseDto {
     this.phoneNumber,
     this.email,
     this.address,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.isActive = true,
     required this.createdAtUtc,
     this.updatedAtUtc,
@@ -334,7 +334,7 @@ class StoreResponseDto {
       phoneNumber: phoneVal,
       email: json['email'] as String?,
       address: json['address'] as String?,
-      currencyCode: json['currencyCode'] as String? ?? 'JOD',
+      currencyCode: json['currencyCode'] as String? ?? 'YER',
       isActive: json['isActive'] is bool ? json['isActive'] as bool : true,
       createdAtUtc: createdUtcVal,
       updatedAtUtc: updatedUtcVal,

@@ -657,7 +657,7 @@ class MockStoreApiService implements StoreApiService {
       phoneNumber: '+962790000000',
       email: 'contact@bokrah.com',
       address: 'Amman, Jordan',
-      currencyCode: 'JOD',
+      currencyCode: 'YER',
       isActive: true,
       createdAtUtc: '2026-11-08T14:30:00Z',
       currentUserRole: 'Owner',

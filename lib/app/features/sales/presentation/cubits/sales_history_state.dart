@@ -33,7 +33,7 @@ class SalesHistoryLoaded extends SalesHistoryState {
       sales.fold<int>(0, (sum, sale) => sum + sale.totalItemsCount);
 
   String get displayCurrency =>
-      sales.isNotEmpty ? sales.first.currencyCode : 'JOD';
+      sales.isNotEmpty ? sales.first.currencyCode : 'YER';
 
   SalesHistoryLoaded copyWith({List<SaleEntity>? sales, String? searchQuery}) {
     return SalesHistoryLoaded(

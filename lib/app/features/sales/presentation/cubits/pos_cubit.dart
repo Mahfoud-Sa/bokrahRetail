@@ -59,7 +59,7 @@ class PosCubit extends Cubit<PosState> {
           discount: previous?.discount ?? 0.0,
           isTaxEnabled: isTaxEnabled ?? previous?.isTaxEnabled ?? true,
           taxRate: taxRate ?? previous?.taxRate ?? 0.0,
-          currencyCode: currencyCode ?? previous?.currencyCode ?? 'JOD',
+          currencyCode: currencyCode ?? previous?.currencyCode ?? 'YER',
         ),
       );
     } catch (e) {

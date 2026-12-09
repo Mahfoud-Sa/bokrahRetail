@@ -72,7 +72,7 @@ class SaleEntity extends Equatable {
     this.paymentMethod = SalePaymentMethod.cash,
     required this.amountReceived,
     required this.changeDue,
-    this.currencyCode = 'JOD',
+    this.currencyCode = 'YER',
     this.cashierName,
     this.customerName,
     this.notes,

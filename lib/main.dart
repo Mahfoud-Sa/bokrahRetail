@@ -12,6 +12,7 @@ import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settin
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_state.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_rbac_cubit.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/roles_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
@@ -74,6 +75,11 @@ Future<void> main() async {
 
         // Store Data Synchronization
         BlocProvider(create: (context) => singelton<SyncCubit>()),
+
+        // Currencies & Exchange Rates (YER primary, SAR secondary)
+        BlocProvider(
+          create: (context) => singelton<CurrencyCubit>()..loadCurrencies(),
+        ),
       ],
       child: BokrahRetail(packageInfo: packageInfo),
     ),

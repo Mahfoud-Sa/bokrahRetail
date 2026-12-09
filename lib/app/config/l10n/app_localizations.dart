@@ -526,6 +526,39 @@ abstract class AppLocalizations {
   String get purchaseSaveFailedError;
   String get purchaseInvoiceNumberLabel;
   String get purchaseDetailsTitle;
+  String get currenciesTitle;
+  String get currenciesSubtitle;
+  String get currencyPrimaryLabel;
+  String get currencySecondaryLabel;
+  String get currencyActiveLabel;
+  String get currencyInactiveLabel;
+  String get currencyExchangeRateLabel;
+  String get currencySetPrimary;
+  String get currencyEditRate;
+  String get currencyAddButton;
+  String get currencyAddTitle;
+  String get currencyCodeLabel;
+  String get currencyNameArLabel;
+  String get currencyNameEnLabel;
+  String get currencySymbolArLabel;
+  String get currencySymbolEnLabel;
+  String get currencyRateToBaseLabel;
+  String get currencyConverterTitle;
+  String get currencyAmountLabel;
+  String get currencyFromLabel;
+  String get currencyToLabel;
+  String get currencyConvertedResult;
+  String get currencyResetDefaults;
+  String get currencySavedSuccess;
+  String get currencyRateUpdatedSuccess;
+  String get currencyPrimaryUpdatedSuccess;
+  String get currencyInvalidRateError;
+  String get currencyInvalidCodeError;
+  String get currencySelectLabel;
+  String get currencyEquivalentLabel;
+  String get currencyMainBadge;
+  String get currencyDeleteConfirm;
+  String get currencyActiveCountLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

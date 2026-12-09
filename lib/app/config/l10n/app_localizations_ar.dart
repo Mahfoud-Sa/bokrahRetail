@@ -1150,4 +1150,106 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get purchaseDetailsTitle => 'تفاصيل فاتورة الشراء';
+
+  @override
+  String get currenciesTitle => 'العملات';
+
+  @override
+  String get currenciesSubtitle =>
+      'إدارة العملات الأساسية وأسعار الصرف (الريال اليمني والسعودي)';
+
+  @override
+  String get currencyPrimaryLabel => 'العملة الأساسية';
+
+  @override
+  String get currencySecondaryLabel => 'عملة ثانوية';
+
+  @override
+  String get currencyActiveLabel => 'مفعّلة';
+
+  @override
+  String get currencyInactiveLabel => 'غير مفعّلة';
+
+  @override
+  String get currencyExchangeRateLabel => 'سعر الصرف';
+
+  @override
+  String get currencySetPrimary => 'تعيين كعملة أساسية';
+
+  @override
+  String get currencyEditRate => 'تعديل سعر الصرف';
+
+  @override
+  String get currencyAddButton => 'إضافة عملة';
+
+  @override
+  String get currencyAddTitle => 'إضافة عملة جديدة';
+
+  @override
+  String get currencyCodeLabel => 'رمز العملة (ISO)';
+
+  @override
+  String get currencyNameArLabel => 'الاسم بالعربية';
+
+  @override
+  String get currencyNameEnLabel => 'الاسم بالإنجليزية';
+
+  @override
+  String get currencySymbolArLabel => 'الرمز بالعربية';
+
+  @override
+  String get currencySymbolEnLabel => 'الرمز بالإنجليزية';
+
+  @override
+  String get currencyRateToBaseLabel => 'سعر الصرف مقابل العملة الأساسية';
+
+  @override
+  String get currencyConverterTitle => 'محوّل العملات السريع';
+
+  @override
+  String get currencyAmountLabel => 'المبلغ';
+
+  @override
+  String get currencyFromLabel => 'من';
+
+  @override
+  String get currencyToLabel => 'إلى';
+
+  @override
+  String get currencyConvertedResult => 'النتيجة';
+
+  @override
+  String get currencyResetDefaults => 'استعادة الافتراضي';
+
+  @override
+  String get currencySavedSuccess => 'تم حفظ العملة بنجاح';
+
+  @override
+  String get currencyRateUpdatedSuccess => 'تم تحديث سعر الصرف بنجاح';
+
+  @override
+  String get currencyPrimaryUpdatedSuccess => 'تم تحديث العملة الأساسية بنجاح';
+
+  @override
+  String get currencyInvalidRateError =>
+      'يرجى إدخال سعر صرف صحيح أكبر من صفر';
+
+  @override
+  String get currencyInvalidCodeError =>
+      'يرجى إدخال رمز عملة صحيح (مثال: USD)';
+
+  @override
+  String get currencySelectLabel => 'العملة';
+
+  @override
+  String get currencyEquivalentLabel => 'يعادل';
+
+  @override
+  String get currencyMainBadge => 'عملة رئيسية';
+
+  @override
+  String get currencyDeleteConfirm => 'هل تريد حذف هذه العملة؟';
+
+  @override
+  String get currencyActiveCountLabel => 'العملات المفعّلة';
 }

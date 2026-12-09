@@ -1153,4 +1153,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purchaseDetailsTitle => 'Purchase Invoice Details';
+
+  @override
+  String get currenciesTitle => 'Currencies';
+
+  @override
+  String get currenciesSubtitle =>
+      'Manage main currencies and exchange rates (Yemeni & Saudi Riyal)';
+
+  @override
+  String get currencyPrimaryLabel => 'Primary Currency';
+
+  @override
+  String get currencySecondaryLabel => 'Secondary Currency';
+
+  @override
+  String get currencyActiveLabel => 'Active';
+
+  @override
+  String get currencyInactiveLabel => 'Inactive';
+
+  @override
+  String get currencyExchangeRateLabel => 'Exchange Rate';
+
+  @override
+  String get currencySetPrimary => 'Set as Primary';
+
+  @override
+  String get currencyEditRate => 'Edit Exchange Rate';
+
+  @override
+  String get currencyAddButton => 'Add Currency';
+
+  @override
+  String get currencyAddTitle => 'Add New Currency';
+
+  @override
+  String get currencyCodeLabel => 'Currency Code (ISO)';
+
+  @override
+  String get currencyNameArLabel => 'Arabic Name';
+
+  @override
+  String get currencyNameEnLabel => 'English Name';
+
+  @override
+  String get currencySymbolArLabel => 'Arabic Symbol';
+
+  @override
+  String get currencySymbolEnLabel => 'English Symbol';
+
+  @override
+  String get currencyRateToBaseLabel => 'Exchange Rate to Primary';
+
+  @override
+  String get currencyConverterTitle => 'Quick Currency Converter';
+
+  @override
+  String get currencyAmountLabel => 'Amount';
+
+  @override
+  String get currencyFromLabel => 'From';
+
+  @override
+  String get currencyToLabel => 'To';
+
+  @override
+  String get currencyConvertedResult => 'Converted Result';
+
+  @override
+  String get currencyResetDefaults => 'Reset Defaults';
+
+  @override
+  String get currencySavedSuccess => 'Currency saved successfully';
+
+  @override
+  String get currencyRateUpdatedSuccess => 'Exchange rate updated successfully';
+
+  @override
+  String get currencyPrimaryUpdatedSuccess =>
+      'Primary currency updated successfully';
+
+  @override
+  String get currencyInvalidRateError =>
+      'Please enter a valid exchange rate greater than 0';
+
+  @override
+  String get currencyInvalidCodeError =>
+      'Please enter a valid currency code (e.g. USD)';
+
+  @override
+  String get currencySelectLabel => 'Currency';
+
+  @override
+  String get currencyEquivalentLabel => 'Equivalent';
+
+  @override
+  String get currencyMainBadge => 'Main Currency';
+
+  @override
+  String get currencyDeleteConfirm => 'Delete this currency?';
+
+  @override
+  String get currencyActiveCountLabel => 'Active Currencies';
 }
