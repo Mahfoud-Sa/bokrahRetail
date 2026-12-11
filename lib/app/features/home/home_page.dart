@@ -37,6 +37,7 @@ import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purcha
 import 'package:bokrah_retailer/app/features/suppliers/presentation/pages/suppliers_page.dart';
 import 'package:bokrah_retailer/app/features/currencies/presentation/pages/currencies_page.dart';
 import 'package:bokrah_retailer/app/features/chart_of_accounts/presentation/pages/chart_of_accounts_page.dart';
+import 'package:bokrah_retailer/app/features/document_designer/presentation/pages/document_designer_page.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_state.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
@@ -323,7 +324,7 @@ class _HomePageState extends State<HomePage> {
 
     final pages = [
       // 0: Accounting Dashboard
-      ComingSoonView.dashboard(onBack: () => setState(() => selectedIndex = 0)),
+      const ComingSoonView.dashboard(showBackButton: false),
       // 1: Transactions & Sales
       SalesHistoryPage(
         showAppBar: false,
@@ -398,6 +399,14 @@ class _HomePageState extends State<HomePage> {
       const CurrenciesPage(showAppBar: false),
       // 20: Suppliers
       const SuppliersPage(showAppBar: false),
+      // 21: Document Designer & Templates
+      isGuest
+          ? GuestRestrictedView(
+              title: AppLocalizations.of(context)!.docDesignerTitle,
+              description: AppLocalizations.of(context)!.docDesignerSubtitle,
+              onBackToDashboard: () => setState(() => selectedIndex = 0),
+            )
+          : const DocumentDesignerPage(embedded: true),
     ];
 
     SessionState? sessionState;
@@ -757,7 +766,8 @@ class _HomePageState extends State<HomePage> {
                   isSelected:
                       (selectedIndex >= 11 && selectedIndex <= 13) ||
                       selectedIndex == 16 ||
-                      selectedIndex == 19,
+                      selectedIndex == 19 ||
+                      selectedIndex == 21,
                   hasArrow: true,
                   isExpanded: isSettingsExpanded,
                   onTap: () =>
@@ -770,6 +780,33 @@ class _HomePageState extends State<HomePage> {
                     isSelected: selectedIndex == 16,
                     onTap: () {
                       setState(() => selectedIndex = 16);
+                      if (isMobile) {
+                        Navigator.of(context).pop();
+                      }
+                    },
+                  ),
+                  SidebarItem(
+                    icon: Icons.design_services_outlined,
+                    label: AppLocalizations.of(context)!.docDesignerTitle,
+                    isSelected: selectedIndex == 21,
+                    trailing: isGuest
+                        ? const Icon(
+                            Icons.lock_outline,
+                            size: 15,
+                            color: Colors.white70,
+                          )
+                        : null,
+                    onTap: () {
+                      if (isGuest) {
+                        _showGuestPromptDialog(
+                          context: context,
+                          title: AppLocalizations.of(context)!.docDesignerTitle,
+                          message: AppLocalizations.of(
+                            context,
+                          )!.docDesignerReadOnlyNotice,
+                        );
+                      }
+                      setState(() => selectedIndex = 21);
                       if (isMobile) {
                         Navigator.of(context).pop();
                       }

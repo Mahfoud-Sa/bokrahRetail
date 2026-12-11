@@ -1822,4 +1822,172 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get coaErrGeneric => 'حدث خطأ غير متوقع أثناء تنفيذ العملية';
+
+  @override
+  String get onboardingSkipForNow => 'تخطي الآن';
+
+  @override
+  String get onboardingOptionalStepNotice =>
+      'هذه الخطوة اختيارية. يمكنك تصفح التطبيق الآن وإضافة بيانات متجرك لاحقاً من لوحة التحكم.';
+
+  @override
+  String get docDesignerTitle => 'مصمم المستندات والقوالب';
+
+  @override
+  String get docDesignerSubtitle =>
+      'تخصيص تصميم الفواتير وتركيب أسماء الأصناف وربط الطابعات لكل جهاز';
+
+  @override
+  String get docDesignerDocType => 'نوع المستند';
+
+  @override
+  String get docDesignerSalesInvoice => 'فاتورة مبيعات / إيصال ضريبي';
+
+  @override
+  String get docDesignerPurchaseInvoice => 'فاتورة شراء';
+
+  @override
+  String get docDesignerTemplate => 'القالب';
+
+  @override
+  String get docDesignerTemplateName => 'اسم القالب';
+
+  @override
+  String get docDesignerSaveTemplate => 'حفظ القالب';
+
+  @override
+  String get docDesignerSavedSuccess => 'تم حفظ القالب بنجاح';
+
+  @override
+  String get docDesignerDuplicate => 'نسخ القالب';
+
+  @override
+  String get docDesignerDuplicatePrompt => 'اسم القالب الجديد';
+
+  @override
+  String get docDesignerSetDefault => 'تعيين كافتراضي للمتجر';
+
+  @override
+  String get docDesignerDefaultBadge => 'افتراضي';
+
+  @override
+  String get docDesignerResetDefaults => 'استعادة الافتراضي';
+
+  @override
+  String get docDesignerDeleteTemplate => 'حذف القالب';
+
+  @override
+  String get docDesignerTabSections => 'الأقسام';
+
+  @override
+  String get docDesignerTabHeader => 'الترويسة';
+
+  @override
+  String get docDesignerTabProductName => 'اسم الصنف';
+
+  @override
+  String get docDesignerTabColumns => 'الأعمدة';
+
+  @override
+  String get docDesignerTabFinancial => 'الملخص المالي';
+
+  @override
+  String get docDesignerTabFooter => 'التذييل';
+
+  @override
+  String get docDesignerTabPrinter => 'الطابعة والجهاز';
+
+  @override
+  String get docDesignerLivePreview => 'المعاينة الحية';
+
+  @override
+  String get docDesignerPrint => 'طباعة';
+
+  @override
+  String get docDesignerExportPdf => 'تصدير PDF';
+
+  @override
+  String get docDesignerPdfExported => 'تم تصدير ملف PDF بنجاح';
+
+  @override
+  String get docDesignerReadOnlyNotice =>
+      'وضع العرض فقط: يلزم صلاحية مالك المتجر أو المسؤول لتعديل القوالب';
+
+  @override
+  String get docDesignerSeparator => 'الفاصل بين الحقول';
+
+  @override
+  String get docDesignerSelectedFields => 'الحقول المحددة (اسحب لإعادة الترتيب)';
+
+  @override
+  String get docDesignerAvailableFields => 'الحقول المتاحة للإضافة';
+
+  @override
+  String get docDesignerCompactLayout =>
+      'تخطيط مضغوط (مناسب للإيصالات الحرارية)';
+
+  @override
+  String get docDesignerCustomTitleAr => 'عنوان المستند المخصص (عربي)';
+
+  @override
+  String get docDesignerCustomTitleEn => 'عنوان المستند المخصص (إنجليزي)';
+
+  @override
+  String get docDesignerCustomHeaderNote => 'ملاحظة ترويسة مخصصة';
+
+  @override
+  String get docDesignerCustomFooterNote => 'ملاحظة تذييل مخصصة';
+
+  @override
+  String get docDesignerWorkstationBinding => 'ربط هذا الجهاز (محطة العمل)';
+
+  @override
+  String get docDesignerWorkstationBindingDesc =>
+      'اختر القالب وإعداد الطابعة اللذين يستخدمهما هذا الجهاز فقط لهذا النوع من المستندات';
+
+  @override
+  String get docDesignerPrinterProfile => 'ملف إعدادات الطابعة';
+
+  @override
+  String get docDesignerSystemPrinter => 'الطابعة المثبتة على النظام';
+
+  @override
+  String get docDesignerSystemDefaultPrinter => 'حوار الطباعة الافتراضي للنظام';
+
+  @override
+  String get docDesignerPaperSize => 'حجم الورق';
+
+  @override
+  String get docDesignerOrientation => 'اتجاه الصفحة';
+
+  @override
+  String get docDesignerPortrait => 'عمودي';
+
+  @override
+  String get docDesignerLandscape => 'أفقي';
+
+  @override
+  String get docDesignerCopies => 'عدد النسخ';
+
+  @override
+  String get docDesignerMargins => 'الهوامش (مم)';
+
+  @override
+  String get docDesignerSaveWorkstation => 'حفظ إعدادات الجهاز';
+
+  @override
+  String get docDesignerWorkstationSaved =>
+      'تم حفظ ربط القالب والطابعة لهذا الجهاز';
+
+  @override
+  String get docDesignerAlignStart => 'بداية';
+
+  @override
+  String get docDesignerAlignCenter => 'وسط';
+
+  @override
+  String get docDesignerAlignEnd => 'نهاية';
+
+  @override
+  String get docDesignerUnsavedChanges => 'توجد تغييرات غير محفوظة';
 }

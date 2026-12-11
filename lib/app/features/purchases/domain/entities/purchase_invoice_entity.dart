@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_conversion_snapshot.dart';
 import 'package:equatable/equatable.dart';
 
@@ -30,6 +31,7 @@ class PurchaseInvoiceLineEntity extends Equatable {
   final double? updatedSellPrice;
   final String? barcode;
   final UnitConversionSnapshot? unitSnapshot;
+  final LineItemProductSnapshot? productSnapshot;
 
   const PurchaseInvoiceLineEntity({
     required this.itemId,
@@ -39,6 +41,7 @@ class PurchaseInvoiceLineEntity extends Equatable {
     this.updatedSellPrice,
     this.barcode,
     this.unitSnapshot,
+    this.productSnapshot,
   });
 
   double get lineTotal => ((unitCost * quantity) * 100).roundToDouble() / 100;
@@ -76,6 +79,8 @@ class PurchaseInvoiceLineEntity extends Equatable {
     String? barcode,
     UnitConversionSnapshot? unitSnapshot,
     bool clearUnitSnapshot = false,
+    LineItemProductSnapshot? productSnapshot,
+    bool clearProductSnapshot = false,
   }) {
     return PurchaseInvoiceLineEntity(
       itemId: itemId ?? this.itemId,
@@ -89,6 +94,9 @@ class PurchaseInvoiceLineEntity extends Equatable {
       unitSnapshot: clearUnitSnapshot
           ? null
           : (unitSnapshot ?? this.unitSnapshot),
+      productSnapshot: clearProductSnapshot
+          ? null
+          : (productSnapshot ?? this.productSnapshot),
     );
   }
 
@@ -101,6 +109,7 @@ class PurchaseInvoiceLineEntity extends Equatable {
     updatedSellPrice,
     barcode,
     unitSnapshot,
+    productSnapshot,
   ];
 }
 

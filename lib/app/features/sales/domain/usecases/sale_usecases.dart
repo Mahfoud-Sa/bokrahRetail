@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/features/sales/domain/entities/cart_item_entity.dart';
@@ -212,17 +213,22 @@ class CompleteSaleUseCase {
       receiptNumber: receiptNumber,
       createdAt: now,
       items: params.cartItems
-          .map(
-            (entry) => SaleLineItemEntity(
-              itemId: entry.item.id ?? 0,
-              itemName: entry.item.name,
+          .map((entry) {
+            final freshItem = entry.item.id != null
+                ? itemsById[entry.item.id!]
+                : null;
+            final sourceItem = freshItem ?? entry.item;
+            return SaleLineItemEntity(
+              itemId: sourceItem.id ?? 0,
+              itemName: sourceItem.name,
               unitPrice: entry.unitPrice,
               quantity: entry.quantity,
-              barcode: entry.item.barcodes.isNotEmpty
-                  ? entry.item.barcodes.first
-                  : entry.item.qrCode,
-            ),
-          )
+              barcode: sourceItem.barcodes.isNotEmpty
+                  ? sourceItem.barcodes.first
+                  : sourceItem.qrCode,
+              productSnapshot: LineItemProductSnapshot.fromItem(sourceItem),
+            );
+          })
           .toList(growable: false),
       subtotal: totals.subtotal,
       discount: totals.discount,

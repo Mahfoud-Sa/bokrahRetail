@@ -65,20 +65,23 @@ class StoreCubit extends Cubit<StoreState> {
       final dtoList = await apiService!.getMyStores();
       final entities = dtoList.map((dto) => dto.toEntity()).toList();
 
-      if (entities.isNotEmpty) {
+      final hasAnyStore = entities.isNotEmpty;
+
+      if (hasAnyStore) {
         await service.cacheAccessibleStores(entities);
+        await service.setHasRegisteredStore(true);
       }
 
       final currentActiveId = await service.getActiveStoreId();
       StoreEntity selectedStore;
-      int selectedId;
+      int? selectedId;
 
       if (currentActiveId != null &&
           entities.any((s) => int.tryParse(s.id) == currentActiveId)) {
         selectedStore =
             entities.firstWhere((s) => int.tryParse(s.id) == currentActiveId);
         selectedId = currentActiveId;
-      } else if (entities.isNotEmpty) {
+      } else if (hasAnyStore) {
         selectedStore = entities.first;
         selectedId = int.tryParse(selectedStore.id) ?? 1;
         await service.setActiveStoreId(selectedId);
@@ -86,16 +89,18 @@ class StoreCubit extends Cubit<StoreState> {
         selectedStore = currentState is StoreLoaded
             ? currentState.store
             : await service.getStoreInfo();
-        selectedId = int.tryParse(selectedStore.id) ?? 1;
+        selectedId = currentActiveId;
       }
 
-      await service.updateStoreInfo(selectedStore);
+      if (hasAnyStore) {
+        await service.updateStoreInfo(selectedStore);
+      }
 
       if (state is StoreLoaded) {
         final st = state as StoreLoaded;
         emit(st.copyWith(
           store: selectedStore,
-          hasStore: true,
+          hasStore: hasAnyStore,
           activeStoreId: selectedId,
           accessibleStores: entities,
           isLoadingStores: false,
@@ -103,7 +108,7 @@ class StoreCubit extends Cubit<StoreState> {
       } else {
         emit(StoreLoaded(
           store: selectedStore,
-          hasStore: true,
+          hasStore: hasAnyStore,
           activeStoreId: selectedId,
           accessibleStores: entities,
           isLoadingStores: false,

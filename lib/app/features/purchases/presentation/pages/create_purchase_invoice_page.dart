@@ -4,6 +4,7 @@ import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 import 'package:bokrah_retailer/app/features/currencies/domain/entities/currency_entity.dart';
 import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
@@ -206,6 +207,7 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
           ? selectedItem.barcodes.first
           : selectedItem.qrCode,
       unitSnapshot: row.createUnitSnapshot(),
+      productSnapshot: LineItemProductSnapshot.fromItem(selectedItem),
     );
   }
 

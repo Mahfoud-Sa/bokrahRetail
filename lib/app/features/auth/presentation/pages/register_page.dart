@@ -23,8 +23,8 @@ import '../../../store/data/services/store_service.dart';
 /// Store Registration Page - Step 1: Create Owner Account
 ///
 /// Collects owner credentials (name, email, phone, password), authenticates
-/// the owner, and seamlessly transitions to Step 2 (/store-info)
-/// to configure store details and settings.
+/// the owner, and optionally transitions to Step 2 (/create-store)
+/// to register store details, or skips straight to the dashboard.
 class RegisterPage extends StatelessWidget {
   final AuthService? authService;
 
@@ -261,7 +261,7 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
       if (mounted) {
         try {
           if (_proceedToStoreInfo) {
-            context.go('/store-info');
+            context.go('/create-store');
           } else {
             context.go('/store/dashboard');
           }
@@ -296,7 +296,7 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
         if (state.status == AuthStatus.authenticated) {
           try {
             if (_proceedToStoreInfo) {
-              context.go('/store-info');
+              context.go('/create-store');
             } else {
               context.go('/store/dashboard');
             }

@@ -33,8 +33,9 @@ class CreateStoreCubit extends Cubit<CreateStoreState> {
       final response = await apiService.createStore(request);
 
       if (storeCubit != null) {
-        await storeCubit!.updateStore(response.toEntity(), markRegistered: true);
-        storeCubit!.setHasStore(true);
+        final ownerKey =
+            response.ownerUserId > 0 ? response.ownerUserId.toString() : null;
+        await storeCubit!.markStoreRegistered(response.toEntity(), ownerKey);
       }
 
       emit(state.copyWith(

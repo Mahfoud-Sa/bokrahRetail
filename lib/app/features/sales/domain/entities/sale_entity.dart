@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:equatable/equatable.dart';
 
 /// Supported payment methods for Point of Sale transactions.
@@ -25,6 +26,7 @@ class SaleLineItemEntity extends Equatable {
   final double unitPrice;
   final int quantity;
   final String? barcode;
+  final LineItemProductSnapshot? productSnapshot;
 
   const SaleLineItemEntity({
     required this.itemId,
@@ -32,12 +34,20 @@ class SaleLineItemEntity extends Equatable {
     required this.unitPrice,
     required this.quantity,
     this.barcode,
+    this.productSnapshot,
   });
 
   double get lineTotal => ((unitPrice * quantity) * 100).roundToDouble() / 100;
 
   @override
-  List<Object?> get props => [itemId, itemName, unitPrice, quantity, barcode];
+  List<Object?> get props => [
+    itemId,
+    itemName,
+    unitPrice,
+    quantity,
+    barcode,
+    productSnapshot,
+  ];
 }
 
 /// Immutable completed retail sale / simplified tax receipt record.

@@ -21,6 +21,18 @@ import 'features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'features/settings/data/services/desktop_icon_host.dart';
 import 'features/settings/presentation/cubits/app_icon_cubit.dart';
 
+// Document Designer & Template Management Dependencies
+import 'features/document_designer/data/datasources/document_template_local_datasource.dart';
+import 'features/document_designer/data/datasources/workstation_printer_local_datasource.dart';
+import 'features/document_designer/data/repositories/document_template_repository_impl.dart';
+import 'features/document_designer/data/repositories/workstation_printer_repository_impl.dart';
+import 'features/document_designer/data/services/pdf_document_renderer.dart';
+import 'features/document_designer/data/services/windows_print_service.dart';
+import 'features/document_designer/domain/repositories/document_template_repository.dart';
+import 'features/document_designer/domain/repositories/workstation_printer_repository.dart';
+import 'features/document_designer/domain/services/document_resolution_service.dart';
+import 'features/document_designer/presentation/cubits/document_designer_cubit.dart';
+
 // Users, Roles & Session Dependencies
 import 'features/users/data/services/profile_service.dart';
 import 'features/users/data/services/roles_service.dart';
@@ -724,6 +736,66 @@ Future<void> initializationDependencies() async {
         deleteAccount: DeleteAccountUseCase(repo),
         toggleAccountActive: ToggleAccountActiveUseCase(repo),
         reparentAccount: ReparentAccountUseCase(repo),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 15. Document Designer & Template Management Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<DocumentTemplateLocalDataSource>()) {
+    singelton.registerSingleton<DocumentTemplateLocalDataSource>(
+      DocumentTemplateLocalDataSource(prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<WorkstationPrinterLocalDataSource>()) {
+    singelton.registerSingleton<WorkstationPrinterLocalDataSource>(
+      WorkstationPrinterLocalDataSource(prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<DocumentTemplateRepository>()) {
+    singelton.registerSingleton<DocumentTemplateRepository>(
+      DocumentTemplateRepositoryImpl(
+        singelton<DocumentTemplateLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<WorkstationPrinterRepository>()) {
+    singelton.registerSingleton<WorkstationPrinterRepository>(
+      WorkstationPrinterRepositoryImpl(
+        singelton<WorkstationPrinterLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<DocumentResolutionService>()) {
+    singelton.registerSingleton<DocumentResolutionService>(
+      DocumentResolutionService(
+        templateRepository: singelton<DocumentTemplateRepository>(),
+        printerRepository: singelton<WorkstationPrinterRepository>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<PdfDocumentRenderer>()) {
+    singelton.registerSingleton<PdfDocumentRenderer>(PdfDocumentRenderer());
+  }
+
+  if (!singelton.isRegistered<WindowsPrintService>()) {
+    singelton.registerSingleton<WindowsPrintService>(
+      WindowsPrintService(singelton<PdfDocumentRenderer>()),
+    );
+  }
+
+  if (!singelton.isRegistered<DocumentDesignerCubit>()) {
+    singelton.registerFactory<DocumentDesignerCubit>(
+      () => DocumentDesignerCubit(
+        templateRepository: singelton<DocumentTemplateRepository>(),
+        printerRepository: singelton<WorkstationPrinterRepository>(),
+        loadOsPrinters: singelton<WindowsPrintService>().listAvailablePrinters,
       ),
     );
   }

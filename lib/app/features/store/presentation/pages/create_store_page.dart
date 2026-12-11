@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:bokrah_design_system/bokrah_design_system.dart';
+import '../../../../config/l10n/app_localizations.dart';
 import '../../../../config/theme.dart';
 import '../../../../initialzation_dependencies.dart';
 import '../../../auth/data/datasources/auth_token_storage.dart';
@@ -284,6 +285,12 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
         ),
       );
 
+      // Preserve unsaved form state when pushed on top of an active screen.
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+
       if (widget.returnRoute != null && widget.returnRoute!.isNotEmpty) {
         try {
           context.go(widget.returnRoute!);
@@ -300,12 +307,23 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
         context.go('/home');
         return;
       } catch (_) {}
-
-      if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop(true);
-        return;
-      }
     }
+  }
+
+  void _skipOnboarding() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(false);
+      return;
+    }
+    if (widget.returnRoute != null && widget.returnRoute!.isNotEmpty) {
+      try {
+        context.go(widget.returnRoute!);
+        return;
+      } catch (_) {}
+    }
+    try {
+      context.go('/home');
+    } catch (_) {}
   }
 
   void _showAlreadyRegisteredDialog(bool isArabic) {
@@ -360,6 +378,14 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
           context.watch<SettingsCubit>().state.locale.languageCode == 'ar';
     } catch (_) {}
 
+    final l10n = AppLocalizations.of(context);
+    final skipLabel = l10n?.onboardingSkipForNow ??
+        (isArabic ? 'تخطي الآن' : 'Skip for now');
+    final optionalNotice = l10n?.onboardingOptionalStepNotice ??
+        (isArabic
+            ? 'هذه الخطوة اختيارية. يمكنك تصفح التطبيق الآن وإضافة بيانات متجرك لاحقاً من لوحة التحكم.'
+            : 'This step is optional. You can explore the app now and add your store details later from the dashboard.');
+
     return BlocConsumer<CreateStoreCubit, CreateStoreState>(
       listener: (context, state) {
         if (state.isUnauthorized) {
@@ -406,21 +432,16 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
               centerTitle: false,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
-                onPressed: () {
-                  if (widget.returnRoute != null &&
-                      widget.returnRoute!.isNotEmpty) {
-                    try {
-                      context.go(widget.returnRoute!);
-                      return;
-                    } catch (_) {}
-                  }
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
-                  } else {
-                    context.go('/home');
-                  }
-                },
+                onPressed: _skipOnboarding,
               ),
+              actions: [
+                TextButton(
+                  key: const ValueKey('create_store_skip_button'),
+                  onPressed: state.isSubmitting ? null : _skipOnboarding,
+                  child: Text(skipLabel),
+                ),
+                const SizedBox(width: 8),
+              ],
             ),
             body: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -432,6 +453,38 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // Optional Step Notice Banner
+                        Container(
+                          key: const ValueKey('create_store_optional_notice'),
+                          margin: const EdgeInsets.only(bottom: 20),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: theme.colorScheme.primary.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: theme.colorScheme.primary,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  optionalNotice,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
                         // Error Cards if present
                         if (state.isUnauthorized)
                           _buildErrorCard(
@@ -758,7 +811,7 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
                                           child: DropdownButtonFormField<String>(
                                             key: ValueKey(
                                                 'phone_type_dropdown_$i'),
-                                            value:
+                                            initialValue:
                                                 _dynamicPhoneItems[i].type,
                                             items: _phoneTypes
                                                 .map((t) => DropdownMenuItem(
@@ -981,7 +1034,7 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
                         ),
                         const SizedBox(height: 32),
 
-                        // Submit Button
+                        // Submit & Optional Skip Buttons
                         SizedBox(
                           height: 50,
                           child: ElevatedButton(
@@ -1014,6 +1067,20 @@ class _CreateStoreViewState extends State<_CreateStoreView> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 46,
+                          child: OutlinedButton(
+                            key: const ValueKey('create_store_skip_footer_button'),
+                            style: OutlinedButton.styleFrom(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: state.isSubmitting ? null : _skipOnboarding,
+                            child: Text(skipLabel),
                           ),
                         ),
                       ],

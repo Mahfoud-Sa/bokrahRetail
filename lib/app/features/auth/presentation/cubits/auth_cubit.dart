@@ -241,6 +241,14 @@ class AuthCubit extends Cubit<AuthState> {
           password: password,
         );
 
+        try {
+          if (singelton.isRegistered<StoreCubit>()) {
+            await singelton<StoreCubit>().loadStore(
+              session.userId.isNotEmpty ? session.userId : (session.email ?? ''),
+            );
+          }
+        } catch (_) {}
+
         emit(state.copyWith(
           status: AuthStatus.authenticated,
           roles: session.roles,
@@ -251,12 +259,6 @@ class AuthCubit extends Cubit<AuthState> {
           isAccountVerified: session.isAccountVerified,
           clearError: true,
         ));
-
-        try {
-          if (singelton.isRegistered<StoreCubit>()) {
-            singelton<StoreCubit>().loadStore(session.userId.isNotEmpty ? session.userId : (session.email ?? ''));
-          }
-        } catch (_) {}
       } on AuthException catch (e) {
         emit(state.copyWith(
           status: AuthStatus.error,
@@ -314,6 +316,14 @@ class AuthCubit extends Cubit<AuthState> {
           }
         }
 
+        try {
+          if (singelton.isRegistered<StoreCubit>()) {
+            await singelton<StoreCubit>().loadStore(
+              session.userId.isNotEmpty ? session.userId : (session.email ?? ''),
+            );
+          }
+        } catch (_) {}
+
         emit(state.copyWith(
           status: AuthStatus.authenticated,
           roles: session.roles,
@@ -326,12 +336,6 @@ class AuthCubit extends Cubit<AuthState> {
           isAccountVerified: session.isAccountVerified,
           clearError: true,
         ));
-
-        try {
-          if (singelton.isRegistered<StoreCubit>()) {
-            singelton<StoreCubit>().loadStore(session.userId.isNotEmpty ? session.userId : (session.email ?? ''));
-          }
-        } catch (_) {}
       } on AuthException catch (e) {
         emit(state.copyWith(
           status: AuthStatus.error,
@@ -417,6 +421,14 @@ class AuthCubit extends Cubit<AuthState> {
         phoneNumbers: phoneNumbers,
         role: role,
       );
+
+      try {
+        if (singelton.isRegistered<StoreCubit>()) {
+          await singelton<StoreCubit>().loadStore(
+            session.userId.isNotEmpty ? session.userId : cleanEmail,
+          );
+        }
+      } catch (_) {}
 
       emit(state.copyWith(
         status: AuthStatus.authenticated,

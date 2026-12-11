@@ -49,6 +49,7 @@ import 'package:bokrah_retailer/app/features/purchases/presentation/pages/create
 import 'package:bokrah_retailer/app/features/currencies/presentation/pages/currencies_page.dart';
 import 'package:bokrah_retailer/app/features/suppliers/presentation/pages/suppliers_page.dart';
 import 'package:bokrah_retailer/app/features/chart_of_accounts/presentation/pages/chart_of_accounts_page.dart';
+import 'package:bokrah_retailer/app/features/document_designer/presentation/pages/document_designer_page.dart';
 import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 
 /// Reactive [Listenable] bridge that translates multiple asynchronous BLoC/Cubit
@@ -104,12 +105,12 @@ class AppRoutes {
   /// Authenticated operators navigating here are automatically redirected away.
   static const Set<String> publicAuthRoutes = {'/login', '/register'};
 
-  /// Routes reserved for authenticated operators who have not yet configured
-  /// their store profile. Unauthenticated visitors are redirected to sign-in,
-  /// while operators who already have a registered store are redirected to their
-  /// dashboard to strictly enforce the single-store invariant.
+  /// Routes reserved for optional first-time store creation for authenticated
+  /// operators who have not yet configured their store profile. Unauthenticated
+  /// visitors are redirected to sign-in, while operators who already have a
+  /// registered store are redirected to their dashboard to enforce the
+  /// single-store invariant.
   static const Set<String> storeOnboardingRoutes = {
-    '/store-info',
     '/create-store',
     '/store/create',
   };
@@ -117,7 +118,12 @@ class AppRoutes {
   /// Routes that strictly require an authenticated operator session.
   /// Guests navigating here are automatically redirected to /login with their
   /// target location preserved via the `returnRoute` query parameter.
-  static const Set<String> hardGuardedRoutes = {'/profile', '/users'};
+  static const Set<String> hardGuardedRoutes = {
+    '/profile',
+    '/users',
+    '/store-info',
+    '/document-designer',
+  };
 
   /// Resolves the default landing page destination after successful sign-in.
   ///
@@ -165,31 +171,26 @@ class AppRoutes {
     final isAuthenticated = authState.status == AuthStatus.authenticated;
     final hasStore = storeState is StoreLoaded && storeState.hasStore;
 
-    // 1. Root location ('/'): Route to login if unauthenticated, onboarding if
-    // store is missing, or the role dashboard if fully configured.
+    // 1. Root location ('/'): Route to login if unauthenticated, or the role
+    // dashboard if authenticated. Store onboarding is optional — operators
+    // without a store see a non-blocking setup banner on their dashboard.
     if (path == '/') {
       if (!isAuthenticated) return '/login';
-      if (!hasStore) return '/store-info';
       return resolveRoleDestination(authState.roles, returnRoute: returnRoute);
     }
 
     // 2. Public Auth Routes (/login, /register): Visitors and guests are allowed.
-    // Authenticated operators are bounced away to their role destination or onboarding.
+    // Authenticated operators are bounced away to their role destination.
+    // Operators without a store are NOT forced into onboarding here; they can
+    // opt in from RegisterPage or from the persistent dashboard setup banner.
     if (publicAuthRoutes.contains(path)) {
       if (!isAuthenticated) {
         return null;
       }
-      if (!hasStore) {
-        return (returnRoute != null &&
-                returnRoute.isNotEmpty &&
-                !publicAuthRoutes.contains(returnRoute))
-            ? returnRoute
-            : '/store-info';
-      }
       return resolveRoleDestination(authState.roles, returnRoute: returnRoute);
     }
 
-    // 3. Store Onboarding Routes (/store-info, /create-store, /store/create):
+    // 3. Store Onboarding Routes (/create-store, /store/create):
     // Guests must sign in first. Operators with an existing store are bounced away
     // to prevent duplicate store registrations (HTTP 409 Conflict).
     if (storeOnboardingRoutes.contains(path)) {
@@ -334,7 +335,10 @@ class AppRoutes {
         GoRoute(
           path: '/store/create',
           builder: (context, state) {
-            return const CreateStorePage();
+            final returnRoute = state.extra is String
+                ? state.extra as String
+                : state.uri.queryParameters['returnRoute'];
+            return CreateStorePage(returnRoute: returnRoute);
           },
         ),
         GoRoute(
@@ -484,7 +488,7 @@ class AppRoutes {
         GoRoute(
           path: '/chart-of-accounts',
           builder: (context, state) {
-            return const ComingSoonPage.chartOfAccounts();
+            return const ChartOfAccountsPage();
           },
         ),
         GoRoute(
@@ -671,15 +675,15 @@ class AppRoutes {
           },
         ),
         GoRoute(
-          path: '/chart-of-accounts',
-          builder: (context, state) {
-            return const ChartOfAccountsPage();
-          },
-        ),
-        GoRoute(
           path: '/settings',
           builder: (context, state) {
             return const SettingsPage();
+          },
+        ),
+        GoRoute(
+          path: '/document-designer',
+          builder: (context, state) {
+            return const DocumentDesignerPage();
           },
         ),
       ],

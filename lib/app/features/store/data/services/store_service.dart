@@ -23,6 +23,7 @@ class StoreService {
       if (prefs.containsKey(legacyUserKey)) {
         return prefs.getBool(legacyUserKey) ?? false;
       }
+      return false;
     }
     return prefs.getBool(_hasStoreKey) ??
         prefs.getBool(_legacyHasStoreKey) ??

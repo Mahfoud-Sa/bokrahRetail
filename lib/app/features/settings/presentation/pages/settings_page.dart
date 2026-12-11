@@ -7,6 +7,7 @@ import 'package:bokrah_retailer/app/features/settings/presentation/widgets/custo
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class SettingsPage extends StatelessWidget {
   final bool embedded;
@@ -153,6 +154,25 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 const CustomAppIconSection(),
               ],
+              const SizedBox(height: 20),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(BkRadius.lg),
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                child: ListTile(
+                  contentPadding: const EdgeInsetsDirectional.all(20),
+                  leading: const Icon(Icons.design_services_outlined),
+                  title: Text(l10n.docDesignerTitle),
+                  subtitle: Text(l10n.docDesignerSubtitle),
+                  trailing: BkButton(
+                    label: l10n.docDesignerTitle,
+                    variant: BkButtonVariant.secondary,
+                    onPressed: () => context.push('/document-designer'),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

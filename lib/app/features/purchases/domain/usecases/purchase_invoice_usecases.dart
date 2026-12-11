@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
@@ -231,7 +232,16 @@ class CreatePurchaseInvoiceUseCase {
       warehouseId: params.warehouseId!,
       warehouseName: params.warehouseName.trim(),
       createdAt: now,
-      items: List.unmodifiable(params.lines),
+      items: List.unmodifiable(
+        params.lines.map((line) {
+          if (line.productSnapshot != null) return line;
+          final originalItem = originalsById[line.itemId];
+          if (originalItem == null) return line;
+          return line.copyWith(
+            productSnapshot: LineItemProductSnapshot.fromItem(originalItem),
+          );
+        }),
+      ),
       subtotal: totals.subtotal,
       discount: totals.discount,
       taxRate: totals.taxRate,

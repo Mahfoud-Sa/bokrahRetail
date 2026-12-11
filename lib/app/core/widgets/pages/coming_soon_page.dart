@@ -296,10 +296,11 @@ class ComingSoonView extends StatelessWidget {
                   _buildPreviewPointsSection(theme, resolvedPreviewPoints, isArabic, isDark),
                 ],
 
-                const SizedBox(height: BkSpace.xl),
-
                 // Action Buttons
-                _buildActions(context, theme, isArabic),
+                if (customAction != null || !_shouldHideBackButton(context)) ...[
+                  const SizedBox(height: BkSpace.xl),
+                  _buildActions(context, theme, isArabic),
+                ],
               ],
             ),
           ),
@@ -776,12 +777,33 @@ class ComingSoonView extends StatelessWidget {
     );
   }
 
+  bool _isAlreadyOnHomeRoute(BuildContext context) {
+    final path = GoRouter.maybeOf(
+      context,
+    )?.routerDelegate.currentConfiguration.uri.path;
+    return path == '/home' ||
+        path == '/admin/dashboard' ||
+        path == '/store/dashboard';
+  }
+
+  bool _shouldHideBackButton(BuildContext context) {
+    if (!showBackButton) return true;
+    final onHome = _isAlreadyOnHomeRoute(context);
+    if (onHome && feature == ComingSoonFeature.dashboard) {
+      return true;
+    }
+    if (onBack == null && !Navigator.of(context).canPop() && onHome) {
+      return true;
+    }
+    return false;
+  }
+
   Widget _buildActions(BuildContext context, ThemeData theme, bool isArabic) {
     if (customAction != null) {
       return customAction!;
     }
 
-    if (!showBackButton) {
+    if (_shouldHideBackButton(context)) {
       return const SizedBox.shrink();
     }
 

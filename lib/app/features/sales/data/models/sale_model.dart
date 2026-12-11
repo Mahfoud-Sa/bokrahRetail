@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:bokrah_retailer/app/features/sales/domain/entities/sale_entity.dart';
 
 class SaleLineItemModel extends SaleLineItemEntity {
@@ -7,6 +8,7 @@ class SaleLineItemModel extends SaleLineItemEntity {
     required super.unitPrice,
     required super.quantity,
     super.barcode,
+    super.productSnapshot,
   });
 
   factory SaleLineItemModel.fromEntity(SaleLineItemEntity entity) {
@@ -16,16 +18,23 @@ class SaleLineItemModel extends SaleLineItemEntity {
       unitPrice: entity.unitPrice,
       quantity: entity.quantity,
       barcode: entity.barcode,
+      productSnapshot: entity.productSnapshot,
     );
   }
 
   factory SaleLineItemModel.fromMap(Map<String, dynamic> map) {
+    final rawProductSnapshot = map['productSnapshot'];
     return SaleLineItemModel(
       itemId: (map['itemId'] as num?)?.toInt() ?? 0,
       itemName: map['itemName']?.toString() ?? '',
       unitPrice: (map['unitPrice'] as num?)?.toDouble() ?? 0.0,
       quantity: (map['quantity'] as num?)?.toInt() ?? 0,
       barcode: map['barcode']?.toString(),
+      productSnapshot: rawProductSnapshot is Map
+          ? LineItemProductSnapshot.fromMap(
+              Map<String, dynamic>.from(rawProductSnapshot),
+            )
+          : null,
     );
   }
 
@@ -36,6 +45,7 @@ class SaleLineItemModel extends SaleLineItemEntity {
       'unitPrice': unitPrice,
       'quantity': quantity,
       'barcode': barcode,
+      if (productSnapshot != null) 'productSnapshot': productSnapshot!.toMap(),
     };
   }
 }

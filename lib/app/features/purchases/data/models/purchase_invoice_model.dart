@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/document_designer/domain/entities/line_item_product_snapshot.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_conversion_snapshot.dart';
 
@@ -10,6 +11,7 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
     super.updatedSellPrice,
     super.barcode,
     super.unitSnapshot,
+    super.productSnapshot,
   });
 
   factory PurchaseInvoiceLineModel.fromEntity(
@@ -23,11 +25,13 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
       updatedSellPrice: entity.updatedSellPrice,
       barcode: entity.barcode,
       unitSnapshot: entity.unitSnapshot,
+      productSnapshot: entity.productSnapshot,
     );
   }
 
   factory PurchaseInvoiceLineModel.fromMap(Map<String, dynamic> map) {
     final rawSnapshot = map['unitSnapshot'];
+    final rawProductSnapshot = map['productSnapshot'];
     return PurchaseInvoiceLineModel(
       itemId: (map['itemId'] as num?)?.toInt() ?? 0,
       itemName: map['itemName']?.toString() ?? '',
@@ -38,6 +42,11 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
       unitSnapshot: rawSnapshot is Map
           ? UnitConversionSnapshot.fromMap(
               Map<String, dynamic>.from(rawSnapshot),
+            )
+          : null,
+      productSnapshot: rawProductSnapshot is Map
+          ? LineItemProductSnapshot.fromMap(
+              Map<String, dynamic>.from(rawProductSnapshot),
             )
           : null,
     );
@@ -52,6 +61,7 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
       'updatedSellPrice': updatedSellPrice,
       'barcode': barcode,
       if (unitSnapshot != null) 'unitSnapshot': unitSnapshot!.toMap(),
+      if (productSnapshot != null) 'productSnapshot': productSnapshot!.toMap(),
     };
   }
 }

@@ -34,6 +34,8 @@ dependencies:
   file_picker: ^8.1.7
   desktop_drop: ^0.5.0
   image: ^4.3.0
+  pdf: ^3.11.3
+  printing: ^5.14.2
   bokrah_design_system:
     path: ../../bokrah-design-system/packages/flutter
 
@@ -51,3 +53,4 @@ flutter:
 
   assets:
     - assets/icon/
+    - assets/fonts/

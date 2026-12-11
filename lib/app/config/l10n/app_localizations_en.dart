@@ -1833,4 +1833,173 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coaErrGeneric =>
       'An unexpected error occurred while processing the account.';
+
+  @override
+  String get onboardingSkipForNow => 'Skip for now';
+
+  @override
+  String get onboardingOptionalStepNotice =>
+      'This step is optional. You can explore the app now and add your store details later from the dashboard.';
+
+  @override
+  String get docDesignerTitle => 'Document Designer & Templates';
+
+  @override
+  String get docDesignerSubtitle =>
+      'Customize invoice layouts, product name composition, and workstation printer bindings';
+
+  @override
+  String get docDesignerDocType => 'Document Type';
+
+  @override
+  String get docDesignerSalesInvoice => 'Sales Invoice / Tax Receipt';
+
+  @override
+  String get docDesignerPurchaseInvoice => 'Purchase Invoice';
+
+  @override
+  String get docDesignerTemplate => 'Template';
+
+  @override
+  String get docDesignerTemplateName => 'Template Name';
+
+  @override
+  String get docDesignerSaveTemplate => 'Save Template';
+
+  @override
+  String get docDesignerSavedSuccess => 'Template saved successfully';
+
+  @override
+  String get docDesignerDuplicate => 'Duplicate';
+
+  @override
+  String get docDesignerDuplicatePrompt => 'New template name';
+
+  @override
+  String get docDesignerSetDefault => 'Set as Store Default';
+
+  @override
+  String get docDesignerDefaultBadge => 'Default';
+
+  @override
+  String get docDesignerResetDefaults => 'Reset Defaults';
+
+  @override
+  String get docDesignerDeleteTemplate => 'Delete Template';
+
+  @override
+  String get docDesignerTabSections => 'Sections';
+
+  @override
+  String get docDesignerTabHeader => 'Header';
+
+  @override
+  String get docDesignerTabProductName => 'Product Name';
+
+  @override
+  String get docDesignerTabColumns => 'Columns';
+
+  @override
+  String get docDesignerTabFinancial => 'Financials';
+
+  @override
+  String get docDesignerTabFooter => 'Footer';
+
+  @override
+  String get docDesignerTabPrinter => 'Printer & PC';
+
+  @override
+  String get docDesignerLivePreview => 'Live Preview';
+
+  @override
+  String get docDesignerPrint => 'Print';
+
+  @override
+  String get docDesignerExportPdf => 'Export PDF';
+
+  @override
+  String get docDesignerPdfExported => 'PDF exported successfully';
+
+  @override
+  String get docDesignerReadOnlyNotice =>
+      'View-only mode: Store Owner or Admin permission is required to edit templates';
+
+  @override
+  String get docDesignerSeparator => 'Field Separator';
+
+  @override
+  String get docDesignerSelectedFields => 'Selected Fields (drag to reorder)';
+
+  @override
+  String get docDesignerAvailableFields => 'Available Fields to Add';
+
+  @override
+  String get docDesignerCompactLayout =>
+      'Compact layout (ideal for thermal receipts)';
+
+  @override
+  String get docDesignerCustomTitleAr => 'Custom Document Title (Arabic)';
+
+  @override
+  String get docDesignerCustomTitleEn => 'Custom Document Title (English)';
+
+  @override
+  String get docDesignerCustomHeaderNote => 'Custom Header Note';
+
+  @override
+  String get docDesignerCustomFooterNote => 'Custom Footer Note';
+
+  @override
+  String get docDesignerWorkstationBinding =>
+      'This Computer (Workstation) Binding';
+
+  @override
+  String get docDesignerWorkstationBindingDesc =>
+      'Choose which template and printer profile this specific workstation uses for this document type';
+
+  @override
+  String get docDesignerPrinterProfile => 'Printer Profile';
+
+  @override
+  String get docDesignerSystemPrinter => 'Installed OS Printer';
+
+  @override
+  String get docDesignerSystemDefaultPrinter => 'System Print Dialog';
+
+  @override
+  String get docDesignerPaperSize => 'Paper Size';
+
+  @override
+  String get docDesignerOrientation => 'Orientation';
+
+  @override
+  String get docDesignerPortrait => 'Portrait';
+
+  @override
+  String get docDesignerLandscape => 'Landscape';
+
+  @override
+  String get docDesignerCopies => 'Copies';
+
+  @override
+  String get docDesignerMargins => 'Margins (mm)';
+
+  @override
+  String get docDesignerSaveWorkstation => 'Save Workstation Settings';
+
+  @override
+  String get docDesignerWorkstationSaved =>
+      'Workstation template & printer settings saved';
+
+  @override
+  String get docDesignerAlignStart => 'Start';
+
+  @override
+  String get docDesignerAlignCenter => 'Center';
+
+  @override
+  String get docDesignerAlignEnd => 'End';
+
+  @override
+  String get docDesignerUnsavedChanges => 'Unsaved changes';
 }
