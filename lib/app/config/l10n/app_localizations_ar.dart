@@ -117,7 +117,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get expiredOtpError => 'انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد.';
 
   @override
-  String get rateLimitError => 'عدد محاولات كبير جداً. يرجى الانتظار قبل المحاولة مرة أخرى.';
+  String get rateLimitError =>
+      'عدد محاولات كبير جداً. يرجى الانتظار قبل المحاولة مرة أخرى.';
 
   @override
   String get networkError => 'خطأ في الاتصال بالشبكة. يرجى التحقق من اتصالك.';
@@ -213,6 +214,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unitNameRequired => 'يرجى إدخال اسم الوحدة';
 
   @override
+  String get unitNameDuplicate => 'توجد وحدة أخرى بنفس الاسم بالفعل';
+
+  @override
   String get conversionFactor => 'معامل التحويل *';
 
   @override
@@ -225,7 +229,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get unitBarcodes => 'الباركود (اختياري، مفصول بفاصلة)';
 
   @override
-  String get searchUnitsHint => 'البحث عن وحدة بالاسم أو المعامل أو الباركود...';
+  String get searchUnitsHint =>
+      'البحث عن وحدة بالاسم أو المعامل أو الباركود...';
 
   @override
   String get totalUnits => 'إجمالي الوحدات';
@@ -275,6 +280,130 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get unitActionFailed => 'حدث خطأ أثناء تنفيذ العملية';
+
+  @override
+  String get measurementsLabel => 'المقاييس';
+
+  @override
+  String get totalMeasurements => 'إجمالي المقاييس';
+
+  @override
+  String get allMeasurements => 'الكل';
+
+  @override
+  String get unassignedMeasurement => 'عام';
+
+  @override
+  String get addMeasurement => 'إضافة مقياس';
+
+  @override
+  String get editMeasurement => 'تعديل المقياس';
+
+  @override
+  String get deleteMeasurement => 'حذف المقياس';
+
+  @override
+  String get measurementName => 'اسم المقياس *';
+
+  @override
+  String get measurementNameHint => 'مثلاً: الوزن، الحجم، الطول، العدد';
+
+  @override
+  String get measurementNameRequired => 'يرجى إدخال اسم المقياس';
+
+  @override
+  String get measurementDescription => 'الوصف (اختياري)';
+
+  @override
+  String get measurementDescriptionHint => 'مثلاً: وحدات قياس الأوزان والكتلة';
+
+  @override
+  String get selectMeasurement => 'المقياس';
+
+  @override
+  String get confirmDeleteMeasurementTitle => 'تأكيد حذف المقياس';
+
+  @override
+  String get confirmDeleteMeasurementMessage =>
+      'هل أنت متأكد من حذف هذا المقياس؟ ستبقى الوحدات المرتبطة به بدون مقياس.';
+
+  @override
+  String get measurementSavedSuccess => 'تم حفظ المقياس بنجاح';
+
+  @override
+  String get measurementUpdatedSuccess => 'تم تحديث المقياس بنجاح';
+
+  @override
+  String get measurementDeletedSuccess => 'تم حذف المقياس بنجاح';
+
+  @override
+  String get unitSymbol => 'الرمز المختصر (اختياري)';
+
+  @override
+  String get unitSymbolHint => 'مثلاً: kg، g، L، m، pcs';
+
+  @override
+  String get isBaseUnitLabel => 'وحدة أساسية لهذا المقياس (المعامل = 1)';
+
+  @override
+  String get manageItemUnitsTitle => 'إدارة وحدات الصنف';
+
+  @override
+  String get pickSystemUnitTitle => 'اختر من وحدات النظام';
+
+  @override
+  String get createCustomUnit => 'إنشاء وحدة جديدة';
+
+  @override
+  String get noSystemUnitsAvailable => 'لا توجد وحدات معرفة في النظام بعد';
+
+  @override
+  String get addUnitToItem => 'إضافة للصنف';
+
+  @override
+  String get setAsBaseUnit => 'تعيين كأساسية';
+
+  @override
+  String get unitAlreadyAdded => 'هذه الوحدة مضافة بالفعل للصنف';
+
+  @override
+  String get noItemUnitsAdded => 'لا توجد وحدات مضافة بعد';
+
+  @override
+  String get switchBaseUnitTitle => 'تغيير الوحدة الأساسية؟';
+
+  @override
+  String get switchBaseUnitWarning =>
+      'توجد وحدة أخرى معينة كوحدة أساسية لهذا المقياس. سيؤدي التغيير إلى إعادة حساب معاملات التحويل لجميع الوحدات الأخرى في هذا المقياس بحيث تصبح هذه الوحدة فقط بمعامل = 1.';
+
+  @override
+  String get switchBaseUnitRatioLabel =>
+      'كم تساوي الوحدة الأساسية الجديدة من الوحدة الأساسية الحالية؟';
+
+  @override
+  String get switchBaseUnitConfirm => 'تغيير وإعادة الحساب';
+
+  @override
+  String get cannotDeleteUnitAssigned =>
+      'لا يمكن حذف هذه الوحدة لأنها مرتبطة بصنف واحد أو أكثر.';
+
+  @override
+  String get cannotDeleteBaseUnitWithDependents =>
+      'لا يمكن حذف هذه الوحدة الأساسية لوجود وحدات أخرى تعتمد عليها في نفس المقياس. قم بتغيير الوحدة الأساسية أو حذف الوحدات التابعة أولاً.';
+
+  @override
+  String get cannotDeleteMeasurementAssigned =>
+      'لا يمكن حذف هذا المقياس لأن وحداته مرتبطة بصنف واحد أو أكثر.';
+
+  @override
+  String get cannotDeleteMeasurementWithDependents =>
+      'لا يمكن حذف هذا المقياس لوجود وحدة أساسية تعتمد عليها وحدات أخرى. احذف الوحدات التابعة أولاً.';
+
+  @override
+  String get itemBaseUnitBadge => 'الوحدة الأساسية للصنف';
+
+  @override
+  String get relativeToItemBaseHint => 'المعامل بالنسبة للوحدة الأساسية للصنف';
 
   @override
   String get cancel => 'إلغاء';
@@ -547,8 +676,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'تم استبدال أيقونتك المخصصة أثناء التحديث الأخير للتطبيق. هل ترغب في إعادة تطبيقها الآن؟';
 
   @override
-  String get customAppIconUpdateReapplyAction =>
-      'إعادة التطبيق وإعادة التشغيل';
+  String get customAppIconUpdateReapplyAction => 'إعادة التطبيق وإعادة التشغيل';
 
   @override
   String get customAppIconDismissAction => 'تجاهل';
@@ -1231,12 +1359,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get currencyPrimaryUpdatedSuccess => 'تم تحديث العملة الأساسية بنجاح';
 
   @override
-  String get currencyInvalidRateError =>
-      'يرجى إدخال سعر صرف صحيح أكبر من صفر';
+  String get currencyInvalidRateError => 'يرجى إدخال سعر صرف صحيح أكبر من صفر';
 
   @override
-  String get currencyInvalidCodeError =>
-      'يرجى إدخال رمز عملة صحيح (مثال: USD)';
+  String get currencyInvalidCodeError => 'يرجى إدخال رمز عملة صحيح (مثال: USD)';
 
   @override
   String get currencySelectLabel => 'العملة';
@@ -1252,4 +1378,448 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get currencyActiveCountLabel => 'العملات المفعّلة';
+
+  @override
+  String get purchaseGridItemNameColumn => 'اسم الصنف';
+
+  @override
+  String get purchaseGridUnitColumn => 'الوحدة';
+
+  @override
+  String get purchaseGridPriceColumn => 'سعر الشراء';
+
+  @override
+  String get purchaseGridDeleteColumn => 'حذف';
+
+  @override
+  String get purchaseGridItemHint => 'ابحث باسم الصنف أو امسح الباركود...';
+
+  @override
+  String get purchaseGridStockLabel => 'المخزون';
+
+  @override
+  String get purchaseGridNoUnits => 'أساسية';
+
+  @override
+  String get purchaseGridShortcutsHint =>
+      'Enter: سطر جديد · Tab: التالي · Ctrl+Backspace: حذف السطر · Ctrl+S: حفظ';
+
+  @override
+  String get purchaseGridAddRow => 'سطر جديد';
+
+  @override
+  String get purchaseGridMoreDetails => 'تفاصيل إضافية';
+
+  @override
+  String get scanBarcodeTitle => 'مسح الباركود';
+
+  @override
+  String get scanBarcodeDesktopHint =>
+      'امسح بجهاز قارئ الباركود أو اكتب الرمز واضغط Enter';
+
+  @override
+  String get scanBarcodeConfirm => 'تأكيد';
+
+  @override
+  String get suppliersTitle => 'الموردون';
+
+  @override
+  String get suppliersSubtitle =>
+      'إدارة بيانات الموردين ووسائل التواصل والرقم الضريبي وسجل المشتريات';
+
+  @override
+  String get supplierAddButton => 'إضافة مورد';
+
+  @override
+  String get supplierAddTitle => 'إضافة مورد جديد';
+
+  @override
+  String get supplierEditTitle => 'تعديل بيانات المورد';
+
+  @override
+  String get supplierDetailsTitle => 'تفاصيل المورد';
+
+  @override
+  String get supplierSearchHint =>
+      'ابحث بالاسم أو الكود أو الهاتف أو البريد أو الرقم الضريبي...';
+
+  @override
+  String get supplierFilterAll => 'الكل';
+
+  @override
+  String get supplierFilterActive => 'نشط';
+
+  @override
+  String get supplierFilterInactive => 'غير نشط';
+
+  @override
+  String get supplierTotalCount => 'إجمالي الموردين';
+
+  @override
+  String get supplierActiveCount => 'الموردون النشطون';
+
+  @override
+  String get supplierLinkedInvoicesCount => 'الفواتير المرتبطة';
+
+  @override
+  String get supplierEmptyTitle => 'لا يوجد موردون بعد';
+
+  @override
+  String get supplierEmptySubtitle =>
+      'أضف الموردين لربطهم بفواتير الشراء ومتابعة سجل المشتريات بسهولة';
+
+  @override
+  String get supplierNoMatches => 'لا يوجد موردون يطابقون البحث أو التصفية';
+
+  @override
+  String get supplierArabicName => 'الاسم بالعربية';
+
+  @override
+  String get supplierEnglishName => 'الاسم بالإنجليزية';
+
+  @override
+  String get supplierNameRequired =>
+      'يرجى إدخال اسم المورد بالعربية أو الإنجليزية';
+
+  @override
+  String get supplierCode => 'كود المورد';
+
+  @override
+  String get supplierContactPerson => 'الشخص المسؤول';
+
+  @override
+  String get supplierPhone => 'رقم الهاتف';
+
+  @override
+  String get supplierEmail => 'البريد الإلكتروني';
+
+  @override
+  String get supplierAddress => 'العنوان';
+
+  @override
+  String get supplierTaxNumber => 'الرقم الضريبي';
+
+  @override
+  String get supplierCommercialReg => 'السجل التجاري';
+
+  @override
+  String get supplierNotes => 'ملاحظات';
+
+  @override
+  String get supplierStatusActive => 'نشط';
+
+  @override
+  String get supplierStatusInactive => 'غير نشط';
+
+  @override
+  String get supplierActivate => 'تفعيل';
+
+  @override
+  String get supplierDeactivate => 'تعطيل';
+
+  @override
+  String get supplierDeleteTitle => 'تأكيد حذف المورد';
+
+  @override
+  String get supplierDeleteConfirm => 'هل أنت متأكد من حذف هذا المورد نهائياً؟';
+
+  @override
+  String get supplierDeleteLinkedWarning =>
+      'هذا المورد مرتبط بفواتير شراء سابقة. سيؤدي الحذف إلى إزالته من الدليل مع بقاء الفواتير السابقة محفوظة.';
+
+  @override
+  String get supplierSavedSuccess => 'تم حفظ المورد بنجاح';
+
+  @override
+  String get supplierUpdatedSuccess => 'تم تحديث بيانات المورد بنجاح';
+
+  @override
+  String get supplierDeletedSuccess => 'تم حذف المورد بنجاح';
+
+  @override
+  String get supplierSaveFailed => 'تعذر حفظ بيانات المورد';
+
+  @override
+  String get supplierAdminRequiredTitle => 'صلاحيات غير كافية';
+
+  @override
+  String get supplierAdminRequiredMessage =>
+      'هذه العملية تتطلب صلاحيات مسؤول النظام (Admin) أو مالك المتجر لإضافة أو تعديل أو حذف الموردين.';
+
+  @override
+  String get supplierReadOnlyNotice =>
+      'وضع العرض فقط: يلزم صلاحية المسؤول لإدارة الموردين';
+
+  @override
+  String get supplierPurchaseHistoryTitle => 'سجل فواتير الشراء';
+
+  @override
+  String get supplierNoPurchaseHistory =>
+      'لا توجد فواتير شراء مسجلة لهذا المورد بعد';
+
+  @override
+  String get supplierTotalPurchases => 'إجمالي المشتريات';
+
+  @override
+  String get supplierUnpaidInvoices => 'غير مدفوعة / جزئية';
+
+  @override
+  String get supplierSelectFromDirectory => 'اختيار من دليل الموردين';
+
+  @override
+  String get supplierClearSelection => 'إلغاء ربط المورد';
+
+  @override
+  String get supplierLinkedBadge => 'مورد مرتبط';
+
+  @override
+  String get supplierNoActiveSuppliers => 'لا يوجد موردون نشطون في الدليل';
+
+  @override
+  String get helpMenuTooltip => 'المساعدة';
+
+  @override
+  String get keyboardShortcuts => 'اختصارات لوحة المفاتيح';
+
+  @override
+  String get keyboardShortcutsSubtitle =>
+      'تنقل وتحكم في بكرة ريتيل بسرعة باستخدام لوحة المفاتيح';
+
+  @override
+  String get shortcutsGroupGeneral => 'عام';
+
+  @override
+  String get shortcutsGroupNavigation => 'التنقل';
+
+  @override
+  String get shortcutOpenShortcuts => 'عرض اختصارات لوحة المفاتيح';
+
+  @override
+  String get shortcutOpenSettings => 'فتح الإعدادات';
+
+  @override
+  String get shortcutCloseDialog => 'إغلاق النافذة أو القائمة';
+
+  @override
+  String get shortcutNextField => 'الانتقال إلى الحقل التالي';
+
+  @override
+  String get shortcutPrevField => 'الانتقال إلى الحقل السابق';
+
+  @override
+  String get shortcutGoDashboard => 'الانتقال إلى لوحة التحكم';
+
+  @override
+  String get shortcutGoPos => 'الانتقال إلى نقطة البيع';
+
+  @override
+  String get shortcutGoItems => 'الانتقال إلى قائمة العناصر';
+
+  @override
+  String get shortcutGoPurchases => 'الانتقال إلى فواتير الشراء';
+
+  @override
+  String get purchaseSupplierRequired => 'يرجى اختيار المورد';
+
+  @override
+  String get purchaseFilterAllSuppliers => 'جميع الموردين';
+
+  @override
+  String get purchaseSupplierFilterLabel => 'المورد';
+
+  @override
+  String get coaTitle => 'شجرة الحسابات';
+
+  @override
+  String get coaSubtitle =>
+      'إدارة الهيكل المحاسبي الهرمي والحسابات الرئيسية والفرعية';
+
+  @override
+  String get coaSearchHint => 'ابحث برمز الحساب أو الاسم (عربي / إنجليزي)...';
+
+  @override
+  String get coaAddRootAccount => 'إضافة حساب رئيسي';
+
+  @override
+  String get coaAddSubAccount => 'إضافة حساب فرعي';
+
+  @override
+  String get coaEditAccount => 'تعديل الحساب';
+
+  @override
+  String get coaDeleteAccount => 'حذف الحساب';
+
+  @override
+  String get coaDeactivateAccount => 'تعطيل الحساب';
+
+  @override
+  String get coaActivateAccount => 'تفعيل الحساب';
+
+  @override
+  String get coaMoveAccount => 'نقل الحساب';
+
+  @override
+  String get coaExpandAll => 'توسيع الكل';
+
+  @override
+  String get coaCollapseAll => 'طي الكل';
+
+  @override
+  String get coaShowInactive => 'عرض المعطلة';
+
+  @override
+  String get coaFilterAllTypes => 'جميع الفئات';
+
+  @override
+  String get coaTypeAsset => 'الأصول';
+
+  @override
+  String get coaTypeLiability => 'الالتزامات';
+
+  @override
+  String get coaTypeEquity => 'حقوق الملكية';
+
+  @override
+  String get coaTypeRevenue => 'الإيرادات';
+
+  @override
+  String get coaTypeExpense => 'المصروفات';
+
+  @override
+  String get coaNormalDebit => 'مدين';
+
+  @override
+  String get coaNormalCredit => 'دائن';
+
+  @override
+  String get coaHeaderBadge => 'رئيسي';
+
+  @override
+  String get coaPostingBadge => 'حركة';
+
+  @override
+  String get coaInactiveBadge => 'معطل';
+
+  @override
+  String get coaHasTransactionsBadge => 'مرتبط بقيود';
+
+  @override
+  String get coaCodeLabel => 'رمز الحساب';
+
+  @override
+  String get coaCodeHelper => 'يتم اقتراح الرمز تلقائياً بناءً على الحساب الأب';
+
+  @override
+  String get coaNameArLabel => 'اسم الحساب (بالعربية)';
+
+  @override
+  String get coaNameEnLabel => 'اسم الحساب (بالإنجليزية)';
+
+  @override
+  String get coaParentLabel => 'الحساب الأب';
+
+  @override
+  String get coaRootLevelLabel => 'حساب جذري (المستوى الأول)';
+
+  @override
+  String get coaAccountTypeLabel => 'فئة الحساب';
+
+  @override
+  String get coaNormalBalanceLabel => 'طبيعة الرصيد';
+
+  @override
+  String get coaInheritedFromParent => 'موروث تلقائياً من الحساب الأب';
+
+  @override
+  String get coaClassificationLabel => 'تصنيف الحساب';
+
+  @override
+  String get coaHeaderHint =>
+      'لا يقبل قيوداً يومية مباشرة — يُستخدم لتجميع الحسابات الفرعية';
+
+  @override
+  String get coaPostingHint => 'يقبل القيود اليومية المباشرة والحركات المالية';
+
+  @override
+  String get coaActiveLabel => 'الحساب نشط';
+
+  @override
+  String get coaNewParentLabel => 'اختر الحساب الأب الجديد';
+
+  @override
+  String get coaMoveWarning =>
+      'سيتم نقل الحساب وكافة حساباته الفرعية مع تحديث المستوى والوراثة تلقائياً.';
+
+  @override
+  String get coaDeleteConfirmTitle => 'تأكيد حذف الحساب';
+
+  @override
+  String get coaDeleteConfirmMessage =>
+      'هل أنت متأكد من حذف هذا الحساب نهائياً؟ لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get coaNoAccountsFound => 'لا توجد حسابات مطابقة لنتائج البحث';
+
+  @override
+  String get coaAccountCreated => 'تم إنشاء الحساب بنجاح';
+
+  @override
+  String get coaAccountUpdated => 'تم تحديث الحساب بنجاح';
+
+  @override
+  String get coaAccountDeleted => 'تم حذف الحساب بنجاح';
+
+  @override
+  String get coaAccountMoved => 'تم نقل الحساب بنجاح';
+
+  @override
+  String get coaErrDuplicateCode =>
+      'رمز الحساب مستخدم مسبقاً، يرجى اختيار رمز آخر';
+
+  @override
+  String get coaErrEmptyCode => 'يرجى إدخال رمز الحساب';
+
+  @override
+  String get coaErrEmptyName => 'يرجى إدخال اسم الحساب بالعربية أو الإنجليزية';
+
+  @override
+  String get coaErrParentNotFound => 'الحساب الأب غير موجود';
+
+  @override
+  String get coaErrParentIsPosting =>
+      'لا يمكن إضافة حساب فرعي تحت حساب حركة، اختر حساباً رئيسياً';
+
+  @override
+  String get coaErrAccountNotFound => 'الحساب غير موجود';
+
+  @override
+  String get coaErrDeleteHasChildren =>
+      'لا يمكن حذف حساب يحتوي على حسابات فرعية';
+
+  @override
+  String get coaErrDeleteHasTransactions =>
+      'لا يمكن حذف حساب مرتبط بقيود يومية — يمكنك تعطيله بدلاً من ذلك';
+
+  @override
+  String get coaErrConvertPostingWithTx =>
+      'لا يمكن تحويل حساب حركة مرتبط بقيود يومية إلى حساب رئيسي';
+
+  @override
+  String get coaErrConvertHeaderWithChildren =>
+      'لا يمكن تحويل حساب رئيسي يحتوي على حسابات فرعية إلى حساب حركة';
+
+  @override
+  String get coaErrConvertRootToPosting =>
+      'يجب أن تبقى الحسابات الجذرية حسابات رئيسية';
+
+  @override
+  String get coaErrReparentCycle =>
+      'لا يمكن نقل الحساب إلى نفسه أو إلى أحد حساباته الفرعية';
+
+  @override
+  String get coaErrReparentCrossRootTx =>
+      'لا يمكن نقل حساب مرتبط بقيود إلى فئة جذرية مختلفة';
+
+  @override
+  String get coaErrGeneric => 'حدث خطأ غير متوقع أثناء تنفيذ العملية';
 }

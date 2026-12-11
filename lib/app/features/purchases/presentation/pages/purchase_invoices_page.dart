@@ -6,6 +6,8 @@ import 'package:bokrah_retailer/app/features/purchases/presentation/cubits/purch
 import 'package:bokrah_retailer/app/features/purchases/presentation/cubits/purchase_invoices_state.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/pages/create_purchase_invoice_page.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/widgets/purchase_invoice_details_dialog.dart';
+import 'package:bokrah_retailer/app/features/suppliers/domain/entities/supplier_entity.dart';
+import 'package:bokrah_retailer/app/features/suppliers/domain/repositories/suppliers_repository.dart';
 import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,29 +15,45 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class PurchaseInvoicesPage extends StatelessWidget {
   final bool showAppBar;
   final PurchaseInvoicesCubit? cubit;
+  final SuppliersRepository? suppliersRepository;
 
-  const PurchaseInvoicesPage({super.key, this.showAppBar = true, this.cubit});
+  const PurchaseInvoicesPage({
+    super.key,
+    this.showAppBar = true,
+    this.cubit,
+    this.suppliersRepository,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (cubit != null) {
       return BlocProvider<PurchaseInvoicesCubit>.value(
         value: cubit!,
-        child: _PurchaseInvoicesView(showAppBar: showAppBar),
+        child: _PurchaseInvoicesView(
+          showAppBar: showAppBar,
+          suppliersRepository: suppliersRepository,
+        ),
       );
     }
 
     return BlocProvider<PurchaseInvoicesCubit>(
       create: (_) => singelton<PurchaseInvoicesCubit>()..loadInvoices(),
-      child: _PurchaseInvoicesView(showAppBar: showAppBar),
+      child: _PurchaseInvoicesView(
+        showAppBar: showAppBar,
+        suppliersRepository: suppliersRepository,
+      ),
     );
   }
 }
 
 class _PurchaseInvoicesView extends StatefulWidget {
   final bool showAppBar;
+  final SuppliersRepository? suppliersRepository;
 
-  const _PurchaseInvoicesView({required this.showAppBar});
+  const _PurchaseInvoicesView({
+    required this.showAppBar,
+    this.suppliersRepository,
+  });
 
   @override
   State<_PurchaseInvoicesView> createState() => _PurchaseInvoicesViewState();
@@ -43,6 +61,29 @@ class _PurchaseInvoicesView extends StatefulWidget {
 
 class _PurchaseInvoicesViewState extends State<_PurchaseInvoicesView> {
   final TextEditingController _searchController = TextEditingController();
+  List<SupplierEntity> _suppliers = const [];
+
+  SuppliersRepository? get _suppliersRepo =>
+      widget.suppliersRepository ??
+      (singelton.isRegistered<SuppliersRepository>()
+          ? singelton<SuppliersRepository>()
+          : null);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSuppliers();
+  }
+
+  Future<void> _loadSuppliers() async {
+    final repo = _suppliersRepo;
+    if (repo == null) return;
+    try {
+      final list = await repo.getAllSuppliers();
+      if (!mounted) return;
+      setState(() => _suppliers = list);
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -72,8 +113,14 @@ class _PurchaseInvoicesViewState extends State<_PurchaseInvoicesView> {
 
   Future<void> _openCreatePage() async {
     final created = await Navigator.of(context).push<PurchaseInvoiceEntity>(
-      MaterialPageRoute(builder: (_) => const CreatePurchaseInvoicePage()),
+      MaterialPageRoute(
+        builder: (_) => CreatePurchaseInvoicePage(
+          suppliersRepository: widget.suppliersRepository,
+        ),
+      ),
     );
+    if (!mounted) return;
+    await _loadSuppliers();
     if (created != null && mounted) {
       await context.read<PurchaseInvoicesCubit>().loadInvoices();
     }
@@ -213,30 +260,105 @@ class _PurchaseInvoicesViewState extends State<_PurchaseInvoicesView> {
               ),
               const SizedBox(height: BkSpace.md),
 
-              // Search
-              TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: l10n.purchaseSearchHint,
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: loaded.searchQuery.isNotEmpty
-                      ? IconButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            context
-                                .read<PurchaseInvoicesCubit>()
-                                .setSearchQuery('');
-                          },
-                          icon: const Icon(Icons.clear),
-                        )
-                      : null,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(BkRadius.md),
-                  ),
-                  isDense: true,
-                ),
-                onChanged: (v) =>
-                    context.read<PurchaseInvoicesCubit>().setSearchQuery(v),
+              // Search & Supplier Filter
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final isArabic =
+                      Localizations.localeOf(context).languageCode == 'ar';
+                  final validSelectedSupplierId =
+                      loaded.selectedSupplierId != null &&
+                          _suppliers.any(
+                            (s) => s.id == loaded.selectedSupplierId,
+                          )
+                      ? loaded.selectedSupplierId
+                      : null;
+
+                  final searchField = TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: l10n.purchaseSearchHint,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: loaded.searchQuery.isNotEmpty
+                          ? IconButton(
+                              onPressed: () {
+                                _searchController.clear();
+                                context
+                                    .read<PurchaseInvoicesCubit>()
+                                    .setSearchQuery('');
+                              },
+                              icon: const Icon(Icons.clear),
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BkRadius.md),
+                      ),
+                      isDense: true,
+                    ),
+                    onChanged: (v) =>
+                        context.read<PurchaseInvoicesCubit>().setSearchQuery(v),
+                  );
+
+                  if (_suppliers.isEmpty) {
+                    return searchField;
+                  }
+
+                  final supplierFilter = DropdownButtonFormField<int?>(
+                    key: const ValueKey('purchase_supplier_filter_dropdown'),
+                    initialValue: validSelectedSupplierId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: l10n.purchaseSupplierFilterLabel,
+                      prefixIcon: const Icon(
+                        Icons.local_shipping_outlined,
+                        size: 18,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BkRadius.md),
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text(
+                          l10n.purchaseFilterAllSuppliers,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      for (final supplier in _suppliers)
+                        if (supplier.id != null)
+                          DropdownMenuItem<int?>(
+                            value: supplier.id,
+                            child: Text(
+                              supplier.localizedName(isArabic),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                    ],
+                    onChanged: (v) => context
+                        .read<PurchaseInvoicesCubit>()
+                        .setSupplierFilter(v),
+                  );
+
+                  if (constraints.maxWidth >= 640) {
+                    return Row(
+                      children: [
+                        Expanded(child: searchField),
+                        const SizedBox(width: BkSpace.sm),
+                        SizedBox(width: 260, child: supplierFilter),
+                      ],
+                    );
+                  }
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      searchField,
+                      const SizedBox(height: BkSpace.sm),
+                      supplierFilter,
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: BkSpace.md),
 

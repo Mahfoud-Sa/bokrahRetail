@@ -85,6 +85,16 @@ import 'features/currencies/data/repositories/currency_repository_impl.dart';
 import 'features/currencies/domain/repositories/currency_repository.dart';
 import 'features/currencies/domain/usecases/currency_usecases.dart';
 import 'features/currencies/presentation/cubits/currency_cubit.dart';
+import 'features/suppliers/data/datasources/suppliers_local_datasource.dart';
+import 'features/suppliers/data/repositories/suppliers_repository_impl.dart';
+import 'features/suppliers/domain/repositories/suppliers_repository.dart';
+import 'features/suppliers/domain/usecases/supplier_usecases.dart';
+import 'features/suppliers/presentation/cubits/suppliers_cubit.dart';
+import 'features/chart_of_accounts/data/datasources/chart_of_accounts_local_datasource.dart';
+import 'features/chart_of_accounts/data/repositories/chart_of_accounts_repository_impl.dart';
+import 'features/chart_of_accounts/domain/repositories/chart_of_accounts_repository.dart';
+import 'features/chart_of_accounts/domain/usecases/chart_of_accounts_usecases.dart';
+import 'features/chart_of_accounts/presentation/cubits/chart_of_accounts_cubit.dart';
 
 /// Global service locator instance (GetIt).
 ///
@@ -370,6 +380,21 @@ Future<void> initializationDependencies() async {
   if (!singelton.isRegistered<UnitCubit>()) {
     singelton.registerFactory<UnitCubit>(
       () => UnitCubit(
+        getAllMeasurementsUseCase: GetAllMeasurementsUseCase(
+          singelton<UnitRepository>(),
+        ),
+        saveMeasurementUseCase: SaveMeasurementUseCase(
+          singelton<UnitRepository>(),
+        ),
+        updateMeasurementUseCase: UpdateMeasurementUseCase(
+          singelton<UnitRepository>(),
+        ),
+        deleteMeasurementUseCase: DeleteMeasurementUseCase(
+          singelton<UnitRepository>(),
+        ),
+        checkCanDeleteMeasurementUseCase: CheckCanDeleteMeasurementUseCase(
+          singelton<UnitRepository>(),
+        ),
         getAllUnitsUseCase: GetAllUnitsUseCase(singelton<UnitRepository>()),
         getUnitsByItemIdUseCase: GetUnitsByItemIdUseCase(
           singelton<UnitRepository>(),
@@ -377,6 +402,12 @@ Future<void> initializationDependencies() async {
         saveUnitUseCase: SaveUnitUseCase(singelton<UnitRepository>()),
         updateUnitUseCase: UpdateUnitUseCase(singelton<UnitRepository>()),
         deleteUnitUseCase: DeleteUnitUseCase(singelton<UnitRepository>()),
+        checkCanDeleteUnitUseCase: CheckCanDeleteUnitUseCase(
+          singelton<UnitRepository>(),
+        ),
+        switchMeasurementBaseUnitUseCase: SwitchMeasurementBaseUnitUseCase(
+          singelton<UnitRepository>(),
+        ),
         saveUnitsUseCase: SaveUnitsUseCase(singelton<UnitRepository>()),
         deleteUnitsByItemIdUseCase: DeleteUnitsByItemIdUseCase(
           singelton<UnitRepository>(),
@@ -598,6 +629,101 @@ Future<void> initializationDependencies() async {
         setPrimaryCurrencyUseCase: SetPrimaryCurrencyUseCase(repo),
         updateExchangeRateUseCase: UpdateExchangeRateUseCase(repo),
         resetCurrenciesUseCase: ResetCurrenciesUseCase(repo),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 13. Suppliers Management Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<SuppliersLocalDataSource>()) {
+    singelton.registerSingleton<SuppliersLocalDataSource>(
+      SuppliersLocalDataSourceImpl(prefs: prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<SuppliersRepository>()) {
+    singelton.registerSingleton<SuppliersRepository>(
+      SuppliersRepositoryImpl(
+        localDataSource: singelton<SuppliersLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<GetAllSuppliersUseCase>()) {
+    singelton.registerSingleton<GetAllSuppliersUseCase>(
+      GetAllSuppliersUseCase(singelton<SuppliersRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<SaveSupplierUseCase>()) {
+    singelton.registerSingleton<SaveSupplierUseCase>(
+      SaveSupplierUseCase(singelton<SuppliersRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<UpdateSupplierUseCase>()) {
+    singelton.registerSingleton<UpdateSupplierUseCase>(
+      UpdateSupplierUseCase(singelton<SuppliersRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<DeleteSupplierUseCase>()) {
+    singelton.registerSingleton<DeleteSupplierUseCase>(
+      DeleteSupplierUseCase(singelton<SuppliersRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<ToggleSupplierStatusUseCase>()) {
+    singelton.registerSingleton<ToggleSupplierStatusUseCase>(
+      ToggleSupplierStatusUseCase(singelton<SuppliersRepository>()),
+    );
+  }
+
+  if (!singelton.isRegistered<SuppliersCubit>()) {
+    singelton.registerFactory<SuppliersCubit>(
+      () => SuppliersCubit(
+        getAllSuppliers: singelton<GetAllSuppliersUseCase>(),
+        saveSupplier: singelton<SaveSupplierUseCase>(),
+        updateSupplier: singelton<UpdateSupplierUseCase>(),
+        deleteSupplier: singelton<DeleteSupplierUseCase>(),
+        toggleSupplierStatus: singelton<ToggleSupplierStatusUseCase>(),
+        getAllPurchaseInvoices:
+            singelton.isRegistered<GetAllPurchaseInvoicesUseCase>()
+            ? singelton<GetAllPurchaseInvoicesUseCase>()
+            : null,
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 14. Chart of Accounts Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<ChartOfAccountsLocalDataSource>()) {
+    singelton.registerSingleton<ChartOfAccountsLocalDataSource>(
+      ChartOfAccountsLocalDataSourceImpl(prefs: prefs),
+    );
+  }
+
+  if (!singelton.isRegistered<ChartOfAccountsRepository>()) {
+    singelton.registerSingleton<ChartOfAccountsRepository>(
+      ChartOfAccountsRepositoryImpl(
+        localDataSource: singelton<ChartOfAccountsLocalDataSource>(),
+      ),
+    );
+  }
+
+  if (!singelton.isRegistered<ChartOfAccountsCubit>()) {
+    final repo = singelton<ChartOfAccountsRepository>();
+    singelton.registerFactory<ChartOfAccountsCubit>(
+      () => ChartOfAccountsCubit(
+        getAllAccounts: GetAllAccountsUseCase(repo),
+        suggestNextCode: SuggestNextAccountCodeUseCase(repo),
+        createAccount: CreateAccountUseCase(repo),
+        updateAccount: UpdateAccountUseCase(repo),
+        deleteAccount: DeleteAccountUseCase(repo),
+        toggleAccountActive: ToggleAccountActiveUseCase(repo),
+        reparentAccount: ReparentAccountUseCase(repo),
       ),
     );
   }

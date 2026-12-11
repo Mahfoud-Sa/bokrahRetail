@@ -115,10 +115,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidOtpError => 'Invalid verification code. Please try again.';
 
   @override
-  String get expiredOtpError => 'Verification code has expired. Please request a new one.';
+  String get expiredOtpError =>
+      'Verification code has expired. Please request a new one.';
 
   @override
-  String get rateLimitError => 'Too many attempts. Please wait before trying again.';
+  String get rateLimitError =>
+      'Too many attempts. Please wait before trying again.';
 
   @override
   String get networkError => 'Network error. Please check your connection.';
@@ -214,6 +216,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unitNameRequired => 'Please enter a unit name';
 
   @override
+  String get unitNameDuplicate => 'A unit with this name already exists';
+
+  @override
   String get conversionFactor => 'Conversion Factor *';
 
   @override
@@ -277,6 +282,130 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitActionFailed => 'Operation failed. Please try again.';
+
+  @override
+  String get measurementsLabel => 'Measurements';
+
+  @override
+  String get totalMeasurements => 'Measurements';
+
+  @override
+  String get allMeasurements => 'All';
+
+  @override
+  String get unassignedMeasurement => 'General';
+
+  @override
+  String get addMeasurement => 'Add Measurement';
+
+  @override
+  String get editMeasurement => 'Edit Measurement';
+
+  @override
+  String get deleteMeasurement => 'Delete Measurement';
+
+  @override
+  String get measurementName => 'Measurement Name *';
+
+  @override
+  String get measurementNameHint => 'e.g. Weight, Volume, Length, Count';
+
+  @override
+  String get measurementNameRequired => 'Please enter a measurement name';
+
+  @override
+  String get measurementDescription => 'Description (optional)';
+
+  @override
+  String get measurementDescriptionHint => 'e.g. Units for weighing bulk goods';
+
+  @override
+  String get selectMeasurement => 'Measurement';
+
+  @override
+  String get confirmDeleteMeasurementTitle => 'Confirm Delete Measurement';
+
+  @override
+  String get confirmDeleteMeasurementMessage =>
+      'Are you sure you want to delete this measurement? Linked units will remain unassigned.';
+
+  @override
+  String get measurementSavedSuccess => 'Measurement saved successfully';
+
+  @override
+  String get measurementUpdatedSuccess => 'Measurement updated successfully';
+
+  @override
+  String get measurementDeletedSuccess => 'Measurement deleted successfully';
+
+  @override
+  String get unitSymbol => 'Symbol (optional)';
+
+  @override
+  String get unitSymbolHint => 'e.g. kg, g, L, m, pcs';
+
+  @override
+  String get isBaseUnitLabel => 'Base unit for this measurement (factor = 1)';
+
+  @override
+  String get manageItemUnitsTitle => 'Manage Item Units';
+
+  @override
+  String get pickSystemUnitTitle => 'Select from System Units';
+
+  @override
+  String get createCustomUnit => 'Create New Unit';
+
+  @override
+  String get noSystemUnitsAvailable => 'No system units defined yet';
+
+  @override
+  String get addUnitToItem => 'Add to Item';
+
+  @override
+  String get setAsBaseUnit => 'Set as Base';
+
+  @override
+  String get unitAlreadyAdded => 'This unit is already added to the item';
+
+  @override
+  String get noItemUnitsAdded => 'No units added yet';
+
+  @override
+  String get switchBaseUnitTitle => 'Switch Base Unit?';
+
+  @override
+  String get switchBaseUnitWarning =>
+      "Another unit is already the base unit for this measurement. Switching will recalculate all sibling units' conversion factors so only this unit has factor = 1.";
+
+  @override
+  String get switchBaseUnitRatioLabel =>
+      'How many of the current base unit equal 1 of this new base unit?';
+
+  @override
+  String get switchBaseUnitConfirm => 'Switch & Recalculate';
+
+  @override
+  String get cannotDeleteUnitAssigned =>
+      'Cannot delete this unit because it is currently assigned to one or more items.';
+
+  @override
+  String get cannotDeleteBaseUnitWithDependents =>
+      'Cannot delete this base unit while other units in the same measurement depend on it. Switch the base unit or delete dependent units first.';
+
+  @override
+  String get cannotDeleteMeasurementAssigned =>
+      'Cannot delete this measurement because its units are currently assigned to one or more items.';
+
+  @override
+  String get cannotDeleteMeasurementWithDependents =>
+      'Cannot delete this measurement while it has a base unit with dependent units. Remove dependent units first.';
+
+  @override
+  String get itemBaseUnitBadge => 'Item Base Unit';
+
+  @override
+  String get relativeToItemBaseHint => 'Factor relative to item base unit';
 
   @override
   String get cancel => 'Cancel';
@@ -1256,4 +1385,452 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currencyActiveCountLabel => 'Active Currencies';
+
+  @override
+  String get purchaseGridItemNameColumn => 'Item Name';
+
+  @override
+  String get purchaseGridUnitColumn => 'Unit';
+
+  @override
+  String get purchaseGridPriceColumn => 'Purchase Price';
+
+  @override
+  String get purchaseGridDeleteColumn => 'Delete';
+
+  @override
+  String get purchaseGridItemHint => 'Search item or scan barcode...';
+
+  @override
+  String get purchaseGridStockLabel => 'Stock';
+
+  @override
+  String get purchaseGridNoUnits => 'Base';
+
+  @override
+  String get purchaseGridShortcutsHint =>
+      'Enter: Next row · Tab: Next field · Ctrl+Backspace: Delete row · Ctrl+S: Save';
+
+  @override
+  String get purchaseGridAddRow => 'Add Row';
+
+  @override
+  String get purchaseGridMoreDetails => 'More Details';
+
+  @override
+  String get scanBarcodeTitle => 'Scan Barcode';
+
+  @override
+  String get scanBarcodeDesktopHint =>
+      'Scan with a USB barcode scanner or type the code and press Enter';
+
+  @override
+  String get scanBarcodeConfirm => 'Apply';
+
+  @override
+  String get suppliersTitle => 'Suppliers';
+
+  @override
+  String get suppliersSubtitle =>
+      'Manage store suppliers, contact details, tax info, and purchase history';
+
+  @override
+  String get supplierAddButton => 'Add Supplier';
+
+  @override
+  String get supplierAddTitle => 'Add New Supplier';
+
+  @override
+  String get supplierEditTitle => 'Edit Supplier';
+
+  @override
+  String get supplierDetailsTitle => 'Supplier Details';
+
+  @override
+  String get supplierSearchHint =>
+      'Search by name, code, phone, email, or tax #...';
+
+  @override
+  String get supplierFilterAll => 'All';
+
+  @override
+  String get supplierFilterActive => 'Active';
+
+  @override
+  String get supplierFilterInactive => 'Inactive';
+
+  @override
+  String get supplierTotalCount => 'Total Suppliers';
+
+  @override
+  String get supplierActiveCount => 'Active Suppliers';
+
+  @override
+  String get supplierLinkedInvoicesCount => 'Linked Invoices';
+
+  @override
+  String get supplierEmptyTitle => 'No suppliers yet';
+
+  @override
+  String get supplierEmptySubtitle =>
+      'Add your suppliers so you can link them to purchase invoices and track procurement history';
+
+  @override
+  String get supplierNoMatches => 'No suppliers match your search or filter';
+
+  @override
+  String get supplierArabicName => 'Arabic Name';
+
+  @override
+  String get supplierEnglishName => 'English Name';
+
+  @override
+  String get supplierNameRequired => 'Please enter at least one supplier name';
+
+  @override
+  String get supplierCode => 'Supplier Code';
+
+  @override
+  String get supplierContactPerson => 'Contact Person';
+
+  @override
+  String get supplierPhone => 'Phone';
+
+  @override
+  String get supplierEmail => 'Email';
+
+  @override
+  String get supplierAddress => 'Address';
+
+  @override
+  String get supplierTaxNumber => 'Tax / VAT Number';
+
+  @override
+  String get supplierCommercialReg => 'Commercial Registration (CR)';
+
+  @override
+  String get supplierNotes => 'Notes';
+
+  @override
+  String get supplierStatusActive => 'Active';
+
+  @override
+  String get supplierStatusInactive => 'Inactive';
+
+  @override
+  String get supplierActivate => 'Activate';
+
+  @override
+  String get supplierDeactivate => 'Deactivate';
+
+  @override
+  String get supplierDeleteTitle => 'Delete Supplier';
+
+  @override
+  String get supplierDeleteConfirm =>
+      'Are you sure you want to permanently delete this supplier?';
+
+  @override
+  String get supplierDeleteLinkedWarning =>
+      'This supplier has linked purchase invoices. Deleting the supplier will keep existing invoices intact.';
+
+  @override
+  String get supplierSavedSuccess => 'Supplier saved successfully';
+
+  @override
+  String get supplierUpdatedSuccess => 'Supplier updated successfully';
+
+  @override
+  String get supplierDeletedSuccess => 'Supplier deleted successfully';
+
+  @override
+  String get supplierSaveFailed => 'Failed to save supplier';
+
+  @override
+  String get supplierAdminRequiredTitle => 'Admin Permission Required';
+
+  @override
+  String get supplierAdminRequiredMessage =>
+      'Only a System Admin or Store Owner can add, edit, or delete suppliers.';
+
+  @override
+  String get supplierReadOnlyNotice =>
+      'View-only mode: Admin access is required to manage suppliers';
+
+  @override
+  String get supplierPurchaseHistoryTitle => 'Purchase History';
+
+  @override
+  String get supplierNoPurchaseHistory =>
+      'No purchase invoices recorded for this supplier yet';
+
+  @override
+  String get supplierTotalPurchases => 'Total Purchases';
+
+  @override
+  String get supplierUnpaidInvoices => 'Unpaid / Partial';
+
+  @override
+  String get supplierSelectFromDirectory => 'Select from Suppliers';
+
+  @override
+  String get supplierClearSelection => 'Clear linked supplier';
+
+  @override
+  String get supplierLinkedBadge => 'Linked Supplier';
+
+  @override
+  String get supplierNoActiveSuppliers => 'No active suppliers in directory';
+
+  @override
+  String get helpMenuTooltip => 'Help';
+
+  @override
+  String get keyboardShortcuts => 'Keyboard Shortcuts';
+
+  @override
+  String get keyboardShortcutsSubtitle =>
+      'Quickly navigate and control Bokrah Retail using your keyboard';
+
+  @override
+  String get shortcutsGroupGeneral => 'General';
+
+  @override
+  String get shortcutsGroupNavigation => 'Navigation';
+
+  @override
+  String get shortcutOpenShortcuts => 'Show keyboard shortcuts';
+
+  @override
+  String get shortcutOpenSettings => 'Open settings';
+
+  @override
+  String get shortcutCloseDialog => 'Close dialog or menu';
+
+  @override
+  String get shortcutNextField => 'Move to next field';
+
+  @override
+  String get shortcutPrevField => 'Move to previous field';
+
+  @override
+  String get shortcutGoDashboard => 'Go to Dashboard';
+
+  @override
+  String get shortcutGoPos => 'Go to Point of Sale (POS)';
+
+  @override
+  String get shortcutGoItems => 'Go to Items Catalogue';
+
+  @override
+  String get shortcutGoPurchases => 'Go to Purchase Invoices';
+
+  @override
+  String get purchaseSupplierRequired => 'Please select a supplier';
+
+  @override
+  String get purchaseFilterAllSuppliers => 'All Suppliers';
+
+  @override
+  String get purchaseSupplierFilterLabel => 'Supplier';
+
+  @override
+  String get coaTitle => 'Chart of Accounts';
+
+  @override
+  String get coaSubtitle =>
+      'Manage hierarchical accounting structure, header groups, and posting accounts';
+
+  @override
+  String get coaSearchHint =>
+      'Search by account code or name (Arabic / English)...';
+
+  @override
+  String get coaAddRootAccount => 'Add Root Account';
+
+  @override
+  String get coaAddSubAccount => 'Add Sub-account';
+
+  @override
+  String get coaEditAccount => 'Edit Account';
+
+  @override
+  String get coaDeleteAccount => 'Delete Account';
+
+  @override
+  String get coaDeactivateAccount => 'Deactivate Account';
+
+  @override
+  String get coaActivateAccount => 'Activate Account';
+
+  @override
+  String get coaMoveAccount => 'Move / Re-parent';
+
+  @override
+  String get coaExpandAll => 'Expand All';
+
+  @override
+  String get coaCollapseAll => 'Collapse All';
+
+  @override
+  String get coaShowInactive => 'Show Inactive';
+
+  @override
+  String get coaFilterAllTypes => 'All Categories';
+
+  @override
+  String get coaTypeAsset => 'Assets';
+
+  @override
+  String get coaTypeLiability => 'Liabilities';
+
+  @override
+  String get coaTypeEquity => 'Equity';
+
+  @override
+  String get coaTypeRevenue => 'Revenues';
+
+  @override
+  String get coaTypeExpense => 'Expenses';
+
+  @override
+  String get coaNormalDebit => 'Debit';
+
+  @override
+  String get coaNormalCredit => 'Credit';
+
+  @override
+  String get coaHeaderBadge => 'Header';
+
+  @override
+  String get coaPostingBadge => 'Posting';
+
+  @override
+  String get coaInactiveBadge => 'Inactive';
+
+  @override
+  String get coaHasTransactionsBadge => 'Has Entries';
+
+  @override
+  String get coaCodeLabel => 'Account Code';
+
+  @override
+  String get coaCodeHelper => 'Auto-suggested sequentially from parent account';
+
+  @override
+  String get coaNameArLabel => 'Account Name (Arabic)';
+
+  @override
+  String get coaNameEnLabel => 'Account Name (English)';
+
+  @override
+  String get coaParentLabel => 'Parent Account';
+
+  @override
+  String get coaRootLevelLabel => 'Root Category (Level 1)';
+
+  @override
+  String get coaAccountTypeLabel => 'Account Category';
+
+  @override
+  String get coaNormalBalanceLabel => 'Normal Balance';
+
+  @override
+  String get coaInheritedFromParent => 'Automatically inherited from parent';
+
+  @override
+  String get coaClassificationLabel => 'Account Classification';
+
+  @override
+  String get coaHeaderHint =>
+      'Cannot receive direct journal entries — groups sub-accounts';
+
+  @override
+  String get coaPostingHint =>
+      'Accepts direct journal entries and financial postings';
+
+  @override
+  String get coaActiveLabel => 'Account Active';
+
+  @override
+  String get coaNewParentLabel => 'Select New Parent Account';
+
+  @override
+  String get coaMoveWarning =>
+      'The account and its sub-accounts will be moved, updating levels and inherited classification.';
+
+  @override
+  String get coaDeleteConfirmTitle => 'Confirm Account Deletion';
+
+  @override
+  String get coaDeleteConfirmMessage =>
+      'Are you sure you want to permanently delete this account? This action cannot be undone.';
+
+  @override
+  String get coaNoAccountsFound => 'No accounts match your search or filter';
+
+  @override
+  String get coaAccountCreated => 'Account created successfully';
+
+  @override
+  String get coaAccountUpdated => 'Account updated successfully';
+
+  @override
+  String get coaAccountDeleted => 'Account deleted successfully';
+
+  @override
+  String get coaAccountMoved => 'Account moved successfully';
+
+  @override
+  String get coaErrDuplicateCode =>
+      'Account code already exists. Please use a unique code.';
+
+  @override
+  String get coaErrEmptyCode => 'Please enter an account code.';
+
+  @override
+  String get coaErrEmptyName =>
+      'Please enter an account name in Arabic or English.';
+
+  @override
+  String get coaErrParentNotFound => 'Parent account was not found.';
+
+  @override
+  String get coaErrParentIsPosting =>
+      'Cannot add a sub-account under a Posting account. Choose a Header account.';
+
+  @override
+  String get coaErrAccountNotFound => 'Account was not found.';
+
+  @override
+  String get coaErrDeleteHasChildren =>
+      'Cannot delete an account that has child accounts.';
+
+  @override
+  String get coaErrDeleteHasTransactions =>
+      'Cannot delete an account with linked journal entries. Deactivate it instead.';
+
+  @override
+  String get coaErrConvertPostingWithTx =>
+      'Cannot convert a Posting account with existing transactions into a Header account.';
+
+  @override
+  String get coaErrConvertHeaderWithChildren =>
+      'Cannot convert a Header account with child accounts into a Posting account.';
+
+  @override
+  String get coaErrConvertRootToPosting =>
+      'Root accounts must remain Header accounts.';
+
+  @override
+  String get coaErrReparentCycle =>
+      'Cannot move an account into itself or one of its descendants.';
+
+  @override
+  String get coaErrReparentCrossRootTx =>
+      'Cannot move an account with transactions across different root categories.';
+
+  @override
+  String get coaErrGeneric =>
+      'An unexpected error occurred while processing the account.';
 }

@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/units/domain/entities/measurement_entity.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
 import 'package:equatable/equatable.dart';
 
@@ -14,10 +15,20 @@ class UnitLoading extends UnitState {}
 
 class UnitLoaded extends UnitState {
   final List<UnitEntity> units;
-  const UnitLoaded(this.units);
+  final List<MeasurementEntity> measurements;
+
+  const UnitLoaded(this.units, {this.measurements = const []});
+
+  List<UnitEntity> get systemUnits =>
+      units.where((u) => u.isSystemUnit).toList();
+
+  Map<int, MeasurementEntity> get measurementById => {
+    for (final m in measurements)
+      if (m.id != null) m.id!: m,
+  };
 
   @override
-  List<Object?> get props => [units];
+  List<Object?> get props => [units, measurements];
 }
 
 class UnitError extends UnitState {

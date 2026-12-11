@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_conversion_snapshot.dart';
 import 'package:equatable/equatable.dart';
 
 /// Payment settlement status for a supplier Purchase Invoice.
@@ -28,6 +29,7 @@ class PurchaseInvoiceLineEntity extends Equatable {
   final double unitCost;
   final double? updatedSellPrice;
   final String? barcode;
+  final UnitConversionSnapshot? unitSnapshot;
 
   const PurchaseInvoiceLineEntity({
     required this.itemId,
@@ -36,9 +38,33 @@ class PurchaseInvoiceLineEntity extends Equatable {
     required this.unitCost,
     this.updatedSellPrice,
     this.barcode,
+    this.unitSnapshot,
   });
 
   double get lineTotal => ((unitCost * quantity) * 100).roundToDouble() / 100;
+
+  /// Quantity converted into the item's base unit using the locked snapshot.
+  double get effectiveBaseQuantity =>
+      unitSnapshot != null ? unitSnapshot!.baseQuantity : quantity.toDouble();
+
+  /// Integer base-unit stock increment applied to [ItemEntity.quantity].
+  int get effectiveBaseQuantityInt => effectiveBaseQuantity.round();
+
+  /// Purchase cost normalized to a single base unit of the item.
+  double get effectiveBaseUnitCost {
+    final factor = unitSnapshot?.appliedConversionFactor ?? 1.0;
+    if (factor <= 0) return ((unitCost) * 100).roundToDouble() / 100;
+    return ((unitCost / factor) * 100).roundToDouble() / 100;
+  }
+
+  /// Display label for the selected unit (e.g. `Carton (ctn)`), or empty if unset.
+  String get unitDisplayLabel {
+    final snap = unitSnapshot;
+    if (snap == null || snap.unitName.trim().isEmpty) return '';
+    return snap.unitSymbol.trim().isEmpty
+        ? snap.unitName
+        : '${snap.unitName} (${snap.unitSymbol.trim()})';
+  }
 
   PurchaseInvoiceLineEntity copyWith({
     int? itemId,
@@ -48,6 +74,8 @@ class PurchaseInvoiceLineEntity extends Equatable {
     double? updatedSellPrice,
     bool clearUpdatedSellPrice = false,
     String? barcode,
+    UnitConversionSnapshot? unitSnapshot,
+    bool clearUnitSnapshot = false,
   }) {
     return PurchaseInvoiceLineEntity(
       itemId: itemId ?? this.itemId,
@@ -58,6 +86,9 @@ class PurchaseInvoiceLineEntity extends Equatable {
           ? null
           : (updatedSellPrice ?? this.updatedSellPrice),
       barcode: barcode ?? this.barcode,
+      unitSnapshot: clearUnitSnapshot
+          ? null
+          : (unitSnapshot ?? this.unitSnapshot),
     );
   }
 
@@ -69,6 +100,7 @@ class PurchaseInvoiceLineEntity extends Equatable {
     unitCost,
     updatedSellPrice,
     barcode,
+    unitSnapshot,
   ];
 }
 
@@ -76,6 +108,7 @@ class PurchaseInvoiceLineEntity extends Equatable {
 class PurchaseInvoiceEntity extends Equatable {
   final int? id;
   final String invoiceNumber;
+  final int? supplierId;
   final String? supplierInvoiceNumber;
   final String supplierName;
   final String? supplierPhone;
@@ -96,6 +129,7 @@ class PurchaseInvoiceEntity extends Equatable {
   const PurchaseInvoiceEntity({
     this.id,
     required this.invoiceNumber,
+    this.supplierId,
     this.supplierInvoiceNumber,
     required this.supplierName,
     this.supplierPhone,
@@ -115,11 +149,12 @@ class PurchaseInvoiceEntity extends Equatable {
   });
 
   int get totalUnitsCount =>
-      items.fold<int>(0, (sum, line) => sum + line.quantity);
+      items.fold<int>(0, (sum, line) => sum + line.effectiveBaseQuantityInt);
 
   PurchaseInvoiceEntity copyWith({
     int? id,
     String? invoiceNumber,
+    int? supplierId,
     String? supplierInvoiceNumber,
     String? supplierName,
     String? supplierPhone,
@@ -140,6 +175,7 @@ class PurchaseInvoiceEntity extends Equatable {
     return PurchaseInvoiceEntity(
       id: id ?? this.id,
       invoiceNumber: invoiceNumber ?? this.invoiceNumber,
+      supplierId: supplierId ?? this.supplierId,
       supplierInvoiceNumber:
           supplierInvoiceNumber ?? this.supplierInvoiceNumber,
       supplierName: supplierName ?? this.supplierName,
@@ -164,6 +200,7 @@ class PurchaseInvoiceEntity extends Equatable {
   List<Object?> get props => [
     id,
     invoiceNumber,
+    supplierId,
     supplierInvoiceNumber,
     supplierName,
     supplierPhone,

@@ -1,9 +1,11 @@
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
 import 'package:bokrah_retailer/app/features/items/domain/repositories/items_repository.dart';
+import 'package:bokrah_retailer/app/features/purchases/data/models/purchase_invoice_model.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/repositories/purchase_invoices_repository.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/usecases/purchase_invoice_usecases.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_conversion_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeItemsRepo implements ItemsRepository {
@@ -207,6 +209,53 @@ void main() {
         expect(item1.purchasePrice, 5.0);
         expect(item1.sellPrice, 10.0);
         expect(item1.warehouseId, isNull);
+      },
+    );
+
+    test(
+      'converts purchased packaging units to base stock quantity, normalizes base unit cost, and persists snapshot',
+      () async {
+        const cartonSnapshot = UnitConversionSnapshot(
+          unitId: 99,
+          unitName: 'Carton',
+          unitSymbol: 'ctn',
+          enteredQuantity: 2.0,
+          appliedConversionFactor: 12.0,
+          baseQuantity: 24.0,
+        );
+
+        final result = await useCase(
+          const CreatePurchaseInvoiceParams(
+            supplierName: 'Al-Noor Wholesale',
+            warehouseId: 10,
+            warehouseName: 'Main Warehouse',
+            lines: [
+              PurchaseInvoiceLineEntity(
+                itemId: 1,
+                itemName: 'USB Hub',
+                quantity: 2,
+                unitCost: 120.0,
+                unitSnapshot: cartonSnapshot,
+              ),
+            ],
+            isTaxEnabled: false,
+          ),
+        );
+
+        expect(result.isSuccess, isTrue);
+        // Existing quantity (2) + 2 cartons * 12 = 26
+        final updated1 = (await itemsRepo.getItemById(1))!;
+        expect(updated1.quantity, 26);
+        // 120.0 per carton / 12 = 10.0 per base unit
+        expect(updated1.purchasePrice, 10.0);
+
+        // Snapshot is locked and survives serialization round-trip
+        final savedInvoice = result.invoice!;
+        expect(savedInvoice.totalUnitsCount, 24);
+        final roundTripped = PurchaseInvoiceModel.fromMap(
+          PurchaseInvoiceModel.fromEntity(savedInvoice).toMap(),
+        );
+        expect(roundTripped.items.first.unitSnapshot, cartonSnapshot);
       },
     );
   });

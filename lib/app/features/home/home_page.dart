@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -20,6 +21,7 @@ import 'package:bokrah_retailer/app/features/store/presentation/pages/store_info
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/home/notification_page.dart';
 import 'package:bokrah_retailer/app/features/home/side_bar_item.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/core/widgets/pages/coming_soon_page.dart';
 import 'package:bokrah_retailer/app/features/items/presentation/pages/items_page.dart';
@@ -28,10 +30,13 @@ import 'package:bokrah_retailer/app/features/departments/presentation/pages/depa
 import 'package:bokrah_retailer/app/features/categories/presentation/pages/categories_page.dart';
 import 'package:bokrah_retailer/app/features/companies/presentation/pages/companies_page.dart';
 import 'package:bokrah_retailer/app/features/warehouses/presentation/pages/warehouses_page.dart';
+import 'package:bokrah_retailer/app/features/units/presentation/pages/units_page.dart';
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/pos_page.dart';
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purchase_invoices_page.dart';
+import 'package:bokrah_retailer/app/features/suppliers/presentation/pages/suppliers_page.dart';
 import 'package:bokrah_retailer/app/features/currencies/presentation/pages/currencies_page.dart';
+import 'package:bokrah_retailer/app/features/chart_of_accounts/presentation/pages/chart_of_accounts_page.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_state.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
@@ -52,6 +57,7 @@ class _HomePageState extends State<HomePage> {
   bool isItemsExpanded = true;
   bool isSettingsExpanded = false;
   bool _hasPromptedUpdateThisSession = false;
+  bool _isShortcutsDialogOpen = false;
   final PlaygroundController _accountingController = PlaygroundController();
 
   @override
@@ -75,6 +81,18 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         _packageInfo = info;
       });
+    }
+  }
+
+  Future<void> _openKeyboardShortcuts() async {
+    if (_isShortcutsDialogOpen) return;
+    _isShortcutsDialogOpen = true;
+    try {
+      await showKeyboardShortcutsDialog(context);
+    } finally {
+      if (mounted) {
+        _isShortcutsDialogOpen = false;
+      }
     }
   }
 
@@ -318,9 +336,7 @@ class _HomePageState extends State<HomePage> {
       // 3: Invoices
       ComingSoonView.invoices(onBack: () => setState(() => selectedIndex = 0)),
       // 4: Chart of Accounts
-      ComingSoonView.chartOfAccounts(
-        onBack: () => setState(() => selectedIndex = 0),
-      ),
+      const ChartOfAccountsPage(showAppBar: false),
       // 5: Financial Reports
       ComingSoonView.financialReports(
         onBack: () => setState(() => selectedIndex = 0),
@@ -332,7 +348,7 @@ class _HomePageState extends State<HomePage> {
       // 8: Warehouses
       const WarehousesPage(showAppBar: false),
       // 9: Units
-      ComingSoonView.units(onBack: () => setState(() => selectedIndex = 0)),
+      const UnitsPage(showAppBar: false),
       // 10: Barcodes
       const BarcodesPage(showAppBar: false),
       // 11: Users
@@ -380,6 +396,8 @@ class _HomePageState extends State<HomePage> {
       const PurchaseInvoicesPage(showAppBar: false),
       // 19: Currencies & Exchange Rates
       const CurrenciesPage(showAppBar: false),
+      // 20: Suppliers
+      const SuppliersPage(showAppBar: false),
     ];
 
     SessionState? sessionState;
@@ -496,6 +514,17 @@ class _HomePageState extends State<HomePage> {
                   isSelected: selectedIndex == 18,
                   onTap: () {
                     setState(() => selectedIndex = 18);
+                    if (isMobile) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                ),
+                SidebarItem(
+                  icon: Icons.store_mall_directory_outlined,
+                  label: AppLocalizations.of(context)!.suppliersTitle,
+                  isSelected: selectedIndex == 20,
+                  onTap: () {
+                    setState(() => selectedIndex = 20);
                     if (isMobile) {
                       Navigator.of(context).pop();
                     }
@@ -889,6 +918,7 @@ class _HomePageState extends State<HomePage> {
       selectedIndex: selectedIndex,
       onOpenSync: () => context.push('/sync'),
       onOpenNotifications: _openNotifications,
+      onOpenKeyboardShortcuts: _openKeyboardShortcuts,
       onOpenUpdates: _openUpdates,
       onOpenProfile: () => setState(() => selectedIndex = 12),
       onOpenSettings: () => setState(() => selectedIndex = 16),
@@ -915,7 +945,22 @@ class _HomePageState extends State<HomePage> {
       },
       child: Directionality(
         textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-        child: Scaffold(
+        child: CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.f1):
+                _openKeyboardShortcuts,
+            const SingleActivator(LogicalKeyboardKey.comma, control: true):
+                () => setState(() => selectedIndex = 16),
+            const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
+                setState(() => selectedIndex = 0),
+            const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
+                setState(() => selectedIndex = 17),
+            const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
+                setState(() => selectedIndex = 6),
+            const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
+                setState(() => selectedIndex = 18),
+          },
+          child: Scaffold(
           appBar: isMobile
               ? HomeMobileAppBar(
                   selectedIndex: selectedIndex,
@@ -966,6 +1011,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ],
                 ),
+        ),
         ),
       ),
     );

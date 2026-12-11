@@ -1,16 +1,24 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 import 'package:bokrah_retailer/app/features/currencies/domain/entities/currency_entity.dart';
-import 'package:bokrah_retailer/app/features/currencies/domain/usecases/currency_converter.dart';
 import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/usecases/purchase_calculator.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/usecases/purchase_invoice_usecases.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_state.dart';
+import 'package:bokrah_retailer/app/features/suppliers/domain/entities/supplier_entity.dart';
+import 'package:bokrah_retailer/app/features/suppliers/domain/repositories/suppliers_repository.dart';
+import 'package:bokrah_retailer/app/features/suppliers/presentation/supplier_access.dart';
+import 'package:bokrah_retailer/app/features/suppliers/presentation/widgets/add_edit_supplier_dialog.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
+import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:bokrah_retailer/app/features/warehouses/domain/entities/warehouse_entity.dart';
 import 'package:bokrah_retailer/app/features/warehouses/domain/repositories/warehouse_repository.dart';
@@ -19,59 +27,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class _DraftLine {
-  final ItemEntity item;
-  final TextEditingController qtyController;
-  final TextEditingController unitCostController;
-  final TextEditingController sellPriceController;
-
-  _DraftLine({required this.item})
-    : qtyController = TextEditingController(text: '1'),
-      unitCostController = TextEditingController(
-        text: item.purchasePrice > 0
-            ? item.purchasePrice.toStringAsFixed(2)
-            : '',
-      ),
-      sellPriceController = TextEditingController(
-        text: item.sellPrice > 0 ? item.sellPrice.toStringAsFixed(2) : '',
-      );
-
-  int get quantity => int.tryParse(qtyController.text.trim()) ?? 0;
-  double get unitCost => double.tryParse(unitCostController.text.trim()) ?? 0.0;
-  double? get sellPrice {
-    final raw = sellPriceController.text.trim();
-    if (raw.isEmpty) return null;
-    return double.tryParse(raw);
-  }
-
-  PurchaseInvoiceLineEntity toEntity() {
-    return PurchaseInvoiceLineEntity(
-      itemId: item.id ?? 0,
-      itemName: item.name,
-      quantity: quantity,
-      unitCost: unitCost,
-      updatedSellPrice: sellPrice,
-      barcode: item.barcodes.isNotEmpty ? item.barcodes.first : item.qrCode,
-    );
-  }
-
-  void dispose() {
-    qtyController.dispose();
-    unitCostController.dispose();
-    sellPriceController.dispose();
-  }
-}
-
 class CreatePurchaseInvoicePage extends StatefulWidget {
   final ItemsService? itemsService;
   final WarehouseRepository? warehouseRepository;
   final CreatePurchaseInvoiceUseCase? createUseCase;
+  final UnitRepository? unitRepository;
+  final SuppliersRepository? suppliersRepository;
 
   const CreatePurchaseInvoicePage({
     super.key,
     this.itemsService,
     this.warehouseRepository,
     this.createUseCase,
+    this.unitRepository,
+    this.suppliersRepository,
   });
 
   @override
@@ -81,7 +50,7 @@ class CreatePurchaseInvoicePage extends StatefulWidget {
 
 class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
   final _formKey = GlobalKey<FormState>();
-  final _supplierNameController = TextEditingController();
+  final _supplierFieldKey = GlobalKey<FormFieldState<SupplierEntity>>();
   final _supplierPhoneController = TextEditingController();
   final _supplierInvoiceController = TextEditingController();
   final _discountController = TextEditingController();
@@ -89,16 +58,21 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
 
   List<ItemEntity> _catalogItems = const [];
   List<WarehouseEntity> _warehouses = const [];
+  List<SupplierEntity> _suppliers = const [];
+  SupplierEntity? _selectedSupplier;
+  Map<int, List<UnitEntity>> _unitsByItemId = const {};
   int? _selectedWarehouseId;
   PurchasePaymentStatus _paymentStatus = PurchasePaymentStatus.paid;
   bool _applyTax = true;
   double _taxRate = 15.0;
   String _currencyCode = 'YER';
   List<CurrencyEntity> _currencies = CurrencyEntity.defaultCurrencies;
+  bool _showMoreDetails = false;
   bool _isLoading = true;
   bool _isSaving = false;
 
-  final List<_DraftLine> _lines = [];
+  final List<InvoiceGridRow> _rows = [];
+  int _activeRowIndex = 0;
 
   ItemsService get _itemsService =>
       widget.itemsService ?? singelton<ItemsService>();
@@ -106,6 +80,16 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
       widget.warehouseRepository ?? singelton<WarehouseRepository>();
   CreatePurchaseInvoiceUseCase get _createUseCase =>
       widget.createUseCase ?? singelton<CreatePurchaseInvoiceUseCase>();
+  UnitRepository? get _unitRepo =>
+      widget.unitRepository ??
+      (singelton.isRegistered<UnitRepository>()
+          ? singelton<UnitRepository>()
+          : null);
+  SuppliersRepository? get _suppliersRepo =>
+      widget.suppliersRepository ??
+      (singelton.isRegistered<SuppliersRepository>()
+          ? singelton<SuppliersRepository>()
+          : null);
 
   @override
   void initState() {
@@ -115,13 +99,12 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
 
   @override
   void dispose() {
-    _supplierNameController.dispose();
     _supplierPhoneController.dispose();
     _supplierInvoiceController.dispose();
     _discountController.dispose();
     _notesController.dispose();
-    for (final line in _lines) {
-      line.dispose();
+    for (final row in _rows) {
+      row.dispose();
     }
     super.dispose();
   }
@@ -138,7 +121,9 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
       if (storeState is StoreLoaded && storeState.hasStore) {
         _applyTax = storeState.activeStore.isTaxEnabled;
         _taxRate = storeState.activeStore.taxRate;
-        if (_currencies.any((c) => c.code == storeState.activeStore.currencyCode)) {
+        if (_currencies.any(
+          (c) => c.code == storeState.activeStore.currencyCode,
+        )) {
           _currencyCode = storeState.activeStore.currencyCode;
         }
       }
@@ -147,6 +132,23 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
     final items = await _itemsService.getAllItems();
     final allWarehouses = await _warehouseRepo.getAllWarehouses();
     final activeWarehouses = allWarehouses.where((w) => w.isActive).toList();
+
+    final unitsByItem = <int, List<UnitEntity>>{};
+    final unitRepo = _unitRepo;
+    if (unitRepo != null) {
+      try {
+        final allUnits = await unitRepo.getAllUnits();
+        final setItemBase = SetItemBaseUnitUseCase();
+        for (final unit in allUnits) {
+          if (!unit.isSystemUnit) {
+            unitsByItem.putIfAbsent(unit.itemId, () => []).add(unit);
+          }
+        }
+        for (final entry in unitsByItem.entries.toList()) {
+          unitsByItem[entry.key] = setItemBase.ensureBaseUnit(entry.value);
+        }
+      } catch (_) {}
+    }
 
     WarehouseEntity? defaultWarehouse;
     for (final w in activeWarehouses) {
@@ -159,20 +161,61 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
         ? activeWarehouses.first
         : null;
 
+    List<SupplierEntity> activeSuppliers = const [];
+    final suppliersRepo = _suppliersRepo;
+    if (suppliersRepo != null) {
+      try {
+        final allSuppliers = await suppliersRepo.getAllSuppliers();
+        activeSuppliers = allSuppliers.where((s) => s.isActive).toList();
+      } catch (_) {}
+    }
+
     if (!mounted) return;
     setState(() {
       _catalogItems = items;
       _warehouses = activeWarehouses;
+      _suppliers = activeSuppliers;
+      _unitsByItemId = unitsByItem;
       _selectedWarehouseId = defaultWarehouse?.id;
+      if (_rows.isEmpty) {
+        _rows.add(InvoiceGridRow());
+        _activeRowIndex = 0;
+      }
       _isLoading = false;
+    });
+
+    // Auto-focus Item Name of the initial empty row on screen load.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _rows.isEmpty) return;
+      _rows.first.itemFocus.requestFocus();
     });
   }
 
   double get _discount =>
       double.tryParse(_discountController.text.trim()) ?? 0.0;
 
+  PurchaseInvoiceLineEntity? _toPurchaseLine(InvoiceGridRow row) {
+    final selectedItem = row.item;
+    if (selectedItem == null) return null;
+    return PurchaseInvoiceLineEntity(
+      itemId: selectedItem.id ?? 0,
+      itemName: selectedItem.name,
+      quantity: row.quantity,
+      unitCost: row.unitPrice,
+      barcode: selectedItem.barcodes.isNotEmpty
+          ? selectedItem.barcodes.first
+          : selectedItem.qrCode,
+      unitSnapshot: row.createUnitSnapshot(),
+    );
+  }
+
+  List<PurchaseInvoiceLineEntity> get _validLines => _rows
+      .map(_toPurchaseLine)
+      .whereType<PurchaseInvoiceLineEntity>()
+      .toList(growable: false);
+
   PurchaseTotals get _totals => PurchaseCalculator.calculate(
-    lines: _lines.map((l) => l.toEntity()).toList(growable: false),
+    lines: _validLines,
     discount: _discount,
     isTaxEnabled: _applyTax,
     taxRate: _taxRate,
@@ -197,48 +240,282 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
     );
   }
 
-  Future<void> _pickItemToAdd() async {
-    final l10n = AppLocalizations.of(context)!;
-    if (_catalogItems.isEmpty) {
-      _showSnack(l10n.purchaseNoCatalogItems, isError: true);
+  void _focusRowItem(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || index < 0 || index >= _rows.length) return;
+      _rows[index].itemFocus.requestFocus();
+    });
+  }
+
+  void _commitRow(int index) {
+    if (index < 0 || index >= _rows.length) return;
+
+    // If the next row already exists and is empty, jump straight to it.
+    if (index + 1 < _rows.length && _rows[index + 1].isEmpty) {
+      setState(() => _activeRowIndex = index + 1);
+      _focusRowItem(index + 1);
       return;
     }
 
-    final selected = await showDialog<ItemEntity>(
-      context: context,
-      builder: (_) =>
-          _ItemPickerDialog(items: _catalogItems, currencyCode: _currencyCode),
-    );
-
-    if (selected == null || !mounted) return;
-
+    // If committing the last row (or inserting below), ensure a trailing empty row.
+    final nextIndex = _rows.length;
     setState(() {
-      _lines.add(_DraftLine(item: selected));
+      _rows.add(InvoiceGridRow());
+      _activeRowIndex = nextIndex;
     });
+    _focusRowItem(nextIndex);
   }
 
-  void _removeLine(int index) {
+  void _addRow() {
+    if (_rows.isNotEmpty && _rows.last.isEmpty) {
+      final lastIndex = _rows.length - 1;
+      setState(() => _activeRowIndex = lastIndex);
+      _focusRowItem(lastIndex);
+      return;
+    }
+
+    final nextIndex = _rows.length;
     setState(() {
-      final removed = _lines.removeAt(index);
-      removed.dispose();
+      _rows.add(InvoiceGridRow());
+      _activeRowIndex = nextIndex;
     });
+    _focusRowItem(nextIndex);
+  }
+
+  void _deleteRow(int index) {
+    if (index < 0 || index >= _rows.length) return;
+    setState(() {
+      final removed = _rows.removeAt(index);
+      removed.dispose();
+      if (_rows.isEmpty) {
+        _rows.add(InvoiceGridRow());
+      }
+      _activeRowIndex = index.clamp(0, _rows.length - 1);
+    });
+    _focusRowItem(_activeRowIndex);
+  }
+
+  void _deleteActiveRow() {
+    if (_isSaving || _rows.isEmpty) return;
+    _deleteRow(_activeRowIndex.clamp(0, _rows.length - 1));
+  }
+
+  Future<String?> _openBarcodeScanner() async {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => const BarcodeScannerDialog(),
+    );
+  }
+
+  void _selectSupplier(SupplierEntity? supplier) {
+    setState(() {
+      _selectedSupplier = supplier;
+      if (supplier != null &&
+          supplier.phone != null &&
+          supplier.phone!.isNotEmpty) {
+        _supplierPhoneController.text = supplier.phone!;
+      } else if (supplier == null) {
+        _supplierPhoneController.clear();
+      }
+    });
+    _supplierFieldKey.currentState?.didChange(supplier);
+  }
+
+  Future<void> _quickAddSupplier() async {
+    final suppliersRepo = _suppliersRepo;
+    if (suppliersRepo == null) return;
+
+    final allowed = await SupplierAccess.requireManage(context);
+    if (!allowed || !mounted) return;
+
+    final draft = await showDialog<SupplierEntity>(
+      context: context,
+      builder: (_) => const AddEditSupplierDialog(),
+    );
+    if (draft == null || !mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    final saved = await suppliersRepo.saveSupplier(draft);
+    if (!mounted) return;
+
+    if (saved == null) {
+      _showSnack(l10n.supplierSaveFailed, isError: true);
+      return;
+    }
+
+    setState(() {
+      if (saved.isActive) {
+        _suppliers = [saved, ..._suppliers];
+      }
+    });
+    if (saved.isActive) {
+      _selectSupplier(saved);
+    }
+    _showSnack(l10n.supplierSavedSuccess);
+  }
+
+  Future<void> _openSupplierPicker() async {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final l10n = AppLocalizations.of(context)!;
+    String query = '';
+    var addNewRequested = false;
+
+    final picked = await showDialog<SupplierEntity>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final filtered = _suppliers
+              .where((s) => s.matches(query))
+              .toList(growable: false);
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(BkRadius.lg),
+            ),
+            title: Text(l10n.supplierSelectFromDirectory),
+            content: SizedBox(
+              width: 440,
+              height: 360,
+              child: Column(
+                children: [
+                  TextField(
+                    key: const ValueKey('supplier_picker_search_field'),
+                    autofocus: true,
+                    onChanged: (value) => setDialogState(() => query = value),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: l10n.supplierSearchHint,
+                      prefixIcon: const Icon(Icons.search, size: 18),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BkRadius.sm),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: BkSpace.sm),
+                  Expanded(
+                    child: _suppliers.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.local_shipping_outlined,
+                                  size: 40,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.5),
+                                ),
+                                const SizedBox(height: BkSpace.sm),
+                                Text(
+                                  l10n.supplierNoActiveSuppliers,
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
+                          )
+                        : filtered.isEmpty
+                        ? Center(child: Text(l10n.supplierNoMatches))
+                        : ListView.separated(
+                            itemCount: filtered.length,
+                            separatorBuilder: (_, _) =>
+                                const Divider(height: 1),
+                            itemBuilder: (context, index) {
+                              final supplier = filtered[index];
+                              final subtitleParts = <String>[
+                                if (supplier.code != null &&
+                                    supplier.code!.isNotEmpty)
+                                  supplier.code!,
+                                if (supplier.phone != null &&
+                                    supplier.phone!.isNotEmpty)
+                                  supplier.phone!,
+                              ];
+                              final isSelected =
+                                  _selectedSupplier?.id == supplier.id;
+                              return ListTile(
+                                dense: true,
+                                leading: Icon(
+                                  isSelected
+                                      ? Icons.check_circle_rounded
+                                      : Icons.local_shipping_outlined,
+                                  color: isSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                      : null,
+                                ),
+                                title: Text(supplier.localizedName(isArabic)),
+                                subtitle: subtitleParts.isNotEmpty
+                                    ? Text(subtitleParts.join(' · '))
+                                    : null,
+                                selected: isSelected,
+                                onTap: () =>
+                                    Navigator.of(dialogCtx).pop(supplier),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              if (_suppliersRepo != null)
+                TextButton.icon(
+                  key: const ValueKey('picker_add_supplier_btn'),
+                  onPressed: () {
+                    addNewRequested = true;
+                    Navigator.of(dialogCtx).pop();
+                  },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.supplierAddButton),
+                ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogCtx).pop(),
+                child: Text(l10n.cancel),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (!mounted) return;
+    if (addNewRequested) {
+      await _quickAddSupplier();
+      return;
+    }
+    if (picked == null) return;
+    _selectSupplier(picked);
   }
 
   Future<void> _saveInvoice() async {
+    if (_isSaving) return;
     final l10n = AppLocalizations.of(context)!;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     if (!_formKey.currentState!.validate()) return;
+
+    final selectedSupplier = _selectedSupplier;
+    if (selectedSupplier == null) {
+      _showSnack(l10n.purchaseSupplierRequired, isError: true);
+      return;
+    }
 
     if (_selectedWarehouseId == null) {
       _showSnack(l10n.purchaseWarehouseRequired, isError: true);
       return;
     }
 
-    if (_lines.isEmpty) {
+    // Ignore trailing / unselected empty rows; require at least one valid row.
+    final nonEmptyRows = _rows
+        .where((row) => !row.isEmpty)
+        .toList(growable: false);
+    if (nonEmptyRows.isEmpty) {
       _showSnack(l10n.purchaseMissingItemsError, isError: true);
       return;
     }
 
-    final entities = _lines.map((l) => l.toEntity()).toList(growable: false);
+    final entities = nonEmptyRows
+        .map(_toPurchaseLine)
+        .whereType<PurchaseInvoiceLineEntity>()
+        .toList(growable: false);
+
     for (final line in entities) {
       if (line.quantity <= 0 || line.unitCost < 0) {
         _showSnack(l10n.purchaseInvalidLineError, isError: true);
@@ -260,7 +537,8 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
 
     final result = await _createUseCase(
       CreatePurchaseInvoiceParams(
-        supplierName: _supplierNameController.text.trim(),
+        supplierId: selectedSupplier.id,
+        supplierName: selectedSupplier.localizedName(isArabic),
         supplierPhone: _supplierPhoneController.text.trim(),
         supplierInvoiceNumber: _supplierInvoiceController.text.trim(),
         warehouseId: warehouse.id,
@@ -299,803 +577,385 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
     }
   }
 
+  Widget _buildHeaderSection(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final activeCurrencies = _currencies.where((c) => c.isActive).toList();
+    final currencyOptions = activeCurrencies.isNotEmpty
+        ? activeCurrencies
+        : CurrencyEntity.defaultCurrencies;
+    final selectedCurrency = currencyOptions.any((c) => c.code == _currencyCode)
+        ? _currencyCode
+        : currencyOptions.first.code;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BkRadius.lg),
+        side: BorderSide(color: theme.dividerColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(
+          horizontal: BkSpace.md,
+          vertical: BkSpace.sm + 2,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: BkSpace.sm,
+              runSpacing: BkSpace.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 280,
+                  child: FormField<SupplierEntity>(
+                    key: _supplierFieldKey,
+                    initialValue: _selectedSupplier,
+                    validator: (v) =>
+                        v == null ? l10n.purchaseSupplierRequired : null,
+                    builder: (field) {
+                      final selected = field.value;
+                      return InkWell(
+                        key: const ValueKey('supplier_selector_field'),
+                        borderRadius: BorderRadius.circular(BkRadius.sm),
+                        onTap: _openSupplierPicker,
+                        child: InputDecorator(
+                          isEmpty: selected == null,
+                          decoration: InputDecoration(
+                            isDense: true,
+                            labelText: l10n.purchaseSupplierFilterLabel,
+                            errorText: field.errorText,
+                            prefixIcon: Icon(
+                              selected != null
+                                  ? Icons.verified_outlined
+                                  : Icons.local_shipping_outlined,
+                              size: 18,
+                            ),
+                            suffixIcon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (selected != null)
+                                  IconButton(
+                                    key: const ValueKey(
+                                      'clear_selected_supplier_btn',
+                                    ),
+                                    tooltip: l10n.supplierClearSelection,
+                                    icon: const Icon(Icons.close, size: 16),
+                                    onPressed: () => _selectSupplier(null),
+                                  ),
+                                const Padding(
+                                  padding: EdgeInsetsDirectional.only(end: 8),
+                                  child: Icon(
+                                    Icons.arrow_drop_down_rounded,
+                                    size: 22,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(BkRadius.sm),
+                            ),
+                          ),
+                          child: Text(
+                            selected != null
+                                ? selected.localizedName(isArabic)
+                                : l10n.supplierSelectFromDirectory,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: selected != null
+                                ? theme.textTheme.bodyMedium
+                                : theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 240,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _selectedWarehouseId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: l10n.purchaseTargetWarehouse,
+                      prefixIcon: const Icon(
+                        Icons.warehouse_outlined,
+                        size: 18,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BkRadius.sm),
+                      ),
+                    ),
+                    items: _warehouses
+                        .map(
+                          (w) => DropdownMenuItem<int>(
+                            value: w.id,
+                            child: Text(
+                              w.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => _selectedWarehouseId = v),
+                    validator: (v) =>
+                        v == null ? l10n.purchaseWarehouseRequired : null,
+                  ),
+                ),
+                SizedBox(
+                  width: 190,
+                  child: DropdownButtonFormField<PurchasePaymentStatus>(
+                    initialValue: _paymentStatus,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: l10n.purchasePaymentStatus,
+                      prefixIcon: const Icon(Icons.payments_outlined, size: 18),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BkRadius.sm),
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: PurchasePaymentStatus.paid,
+                        child: Text(l10n.purchaseStatusPaid),
+                      ),
+                      DropdownMenuItem(
+                        value: PurchasePaymentStatus.unpaid,
+                        child: Text(l10n.purchaseStatusUnpaid),
+                      ),
+                      DropdownMenuItem(
+                        value: PurchasePaymentStatus.partial,
+                        child: Text(l10n.purchaseStatusPartial),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _paymentStatus = v);
+                    },
+                  ),
+                ),
+                SizedBox(
+                  width: 200,
+                  child: DropdownButtonFormField<String>(
+                    initialValue: selectedCurrency,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: l10n.currencySelectLabel,
+                      prefixIcon: const Icon(
+                        Icons.currency_exchange_rounded,
+                        size: 18,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BkRadius.sm),
+                      ),
+                    ),
+                    items: currencyOptions
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c.code,
+                            child: Text(
+                              '${c.localizedName(isArabic)} (${c.code})',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) setState(() => _currencyCode = v);
+                    },
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _showMoreDetails = !_showMoreDetails),
+                  icon: Icon(
+                    _showMoreDetails
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    size: 18,
+                  ),
+                  label: Text(l10n.purchaseGridMoreDetails),
+                ),
+              ],
+            ),
+            if (_showMoreDetails) ...[
+              const SizedBox(height: BkSpace.sm),
+              Wrap(
+                spacing: BkSpace.sm,
+                runSpacing: BkSpace.sm,
+                children: [
+                  SizedBox(
+                    width: 220,
+                    child: TextFormField(
+                      controller: _supplierPhoneController,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: l10n.purchaseSupplierPhone,
+                        prefixIcon: const Icon(Icons.phone_outlined, size: 18),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(BkRadius.sm),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 220,
+                    child: TextFormField(
+                      controller: _supplierInvoiceController,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: l10n.purchaseSupplierInvoiceNumber,
+                        prefixIcon: const Icon(Icons.tag_outlined, size: 18),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(BkRadius.sm),
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 320,
+                    child: TextFormField(
+                      controller: _notesController,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        labelText: l10n.posNotesOptional,
+                        prefixIcon: const Icon(Icons.notes_rounded, size: 18),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(BkRadius.sm),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final tokens = BkThemeTokens.of(context);
     final l10n = AppLocalizations.of(context)!;
     final totals = _totals;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.purchaseNewInvoice)),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Form(
-              key: _formKey,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(BkSpace.md),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1000),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (_warehouses.isEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(BkSpace.md),
-                            decoration: BoxDecoration(
-                              color: tokens['warning']!.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(BkRadius.md),
-                              border: Border.all(color: tokens['warning']!),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.warning_amber_rounded,
-                                  color: tokens['warning']!,
-                                ),
-                                const SizedBox(width: BkSpace.sm),
-                                Expanded(
-                                  child: Text(l10n.purchaseNoWarehousesWarning),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: BkSpace.md),
-                        ],
-
-                        // Section 1: Supplier & Warehouse
-                        Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(BkRadius.lg),
-                            side: BorderSide(color: theme.dividerColor),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(BkSpace.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.purchaseSupplierSectionTitle,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): () {
+          if (!_isLoading && !_isSaving && _warehouses.isNotEmpty) {
+            _saveInvoice();
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.backspace, control: true): () {
+          if (!_isLoading && !_isSaving) {
+            _deleteActiveRow();
+          }
+        },
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.purchaseNewInvoice)),
+        body: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Main content area: compact header + expanded inline grid
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(BkSpace.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_warehouses.isEmpty) ...[
+                              Container(
+                                padding: const EdgeInsets.all(BkSpace.sm),
+                                decoration: BoxDecoration(
+                                  color: tokens['warning']!.withValues(
+                                    alpha: 0.12,
                                   ),
+                                  borderRadius: BorderRadius.circular(
+                                    BkRadius.md,
+                                  ),
+                                  border: Border.all(color: tokens['warning']!),
                                 ),
-                                const SizedBox(height: BkSpace.md),
-                                Wrap(
-                                  spacing: BkSpace.md,
-                                  runSpacing: BkSpace.md,
+                                child: Row(
                                   children: [
-                                    SizedBox(
-                                      width: 290,
-                                      child: TextFormField(
-                                        controller: _supplierNameController,
-                                        decoration: InputDecoration(
-                                          labelText: l10n.purchaseSupplierName,
-                                          prefixIcon: const Icon(
-                                            Icons.store_outlined,
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              BkRadius.sm,
-                                            ),
-                                          ),
-                                        ),
-                                        validator: (v) =>
-                                            (v == null || v.trim().isEmpty)
-                                            ? l10n.purchaseSupplierNameRequired
-                                            : null,
-                                      ),
+                                    Icon(
+                                      Icons.warning_amber_rounded,
+                                      color: tokens['warning']!,
                                     ),
-                                    SizedBox(
-                                      width: 240,
-                                      child: TextFormField(
-                                        controller: _supplierPhoneController,
-                                        decoration: InputDecoration(
-                                          labelText: l10n.purchaseSupplierPhone,
-                                          prefixIcon: const Icon(
-                                            Icons.phone_outlined,
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              BkRadius.sm,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 240,
-                                      child: TextFormField(
-                                        controller: _supplierInvoiceController,
-                                        decoration: InputDecoration(
-                                          labelText: l10n
-                                              .purchaseSupplierInvoiceNumber,
-                                          prefixIcon: const Icon(
-                                            Icons.tag_outlined,
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              BkRadius.sm,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 290,
-                                      child: DropdownButtonFormField<int>(
-                                        initialValue: _selectedWarehouseId,
-                                        isExpanded: true,
-                                        decoration: InputDecoration(
-                                          labelText:
-                                              l10n.purchaseTargetWarehouse,
-                                          prefixIcon: const Icon(
-                                            Icons.warehouse_outlined,
-                                          ),
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              BkRadius.sm,
-                                            ),
-                                          ),
-                                        ),
-                                        items: _warehouses
-                                            .map(
-                                              (w) => DropdownMenuItem<int>(
-                                                value: w.id,
-                                                child: Text(
-                                                  w.name,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                            )
-                                            .toList(),
-                                        onChanged: (v) => setState(
-                                          () => _selectedWarehouseId = v,
-                                        ),
-                                        validator: (v) => v == null
-                                            ? l10n.purchaseWarehouseRequired
-                                            : null,
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 240,
-                                      child:
-                                          DropdownButtonFormField<
-                                            PurchasePaymentStatus
-                                          >(
-                                            initialValue: _paymentStatus,
-                                            isExpanded: true,
-                                            decoration: InputDecoration(
-                                              labelText:
-                                                  l10n.purchasePaymentStatus,
-                                              prefixIcon: const Icon(
-                                                Icons.payments_outlined,
-                                              ),
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      BkRadius.sm,
-                                                    ),
-                                              ),
-                                            ),
-                                            items: [
-                                              DropdownMenuItem(
-                                                value:
-                                                    PurchasePaymentStatus.paid,
-                                                child: Text(
-                                                  l10n.purchaseStatusPaid,
-                                                ),
-                                              ),
-                                              DropdownMenuItem(
-                                                value: PurchasePaymentStatus
-                                                    .unpaid,
-                                                child: Text(
-                                                  l10n.purchaseStatusUnpaid,
-                                                ),
-                                              ),
-                                              DropdownMenuItem(
-                                                value: PurchasePaymentStatus
-                                                    .partial,
-                                                child: Text(
-                                                  l10n.purchaseStatusPartial,
-                                                ),
-                                              ),
-                                            ],
-                                            onChanged: (v) {
-                                              if (v != null) {
-                                                setState(
-                                                  () => _paymentStatus = v,
-                                                );
-                                              }
-                                            },
-                                          ),
-                                    ),
-                                    SizedBox(
-                                      width: 240,
-                                      child: Builder(
-                                        builder: (ctx) {
-                                          final isArabic =
-                                              Localizations.localeOf(
-                                                ctx,
-                                              ).languageCode ==
-                                              'ar';
-                                          final active = _currencies
-                                              .where((c) => c.isActive)
-                                              .toList();
-                                          final options = active.isNotEmpty
-                                              ? active
-                                              : CurrencyEntity
-                                                    .defaultCurrencies;
-                                          final selectedValue =
-                                              options.any(
-                                                (c) => c.code == _currencyCode,
-                                              )
-                                              ? _currencyCode
-                                              : options.first.code;
-
-                                          return DropdownButtonFormField<
-                                            String
-                                          >(
-                                            initialValue: selectedValue,
-                                            isExpanded: true,
-                                            decoration: InputDecoration(
-                                              labelText:
-                                                  l10n.currencySelectLabel,
-                                              prefixIcon: const Icon(
-                                                Icons
-                                                    .currency_exchange_rounded,
-                                              ),
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                      BkRadius.sm,
-                                                    ),
-                                              ),
-                                            ),
-                                            items: options
-                                                .map(
-                                                  (c) => DropdownMenuItem(
-                                                    value: c.code,
-                                                    child: Text(
-                                                      '${c.localizedName(isArabic)} (${c.code})',
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
-                                                  ),
-                                                )
-                                                .toList(),
-                                            onChanged: (v) {
-                                              if (v != null) {
-                                                setState(
-                                                  () => _currencyCode = v,
-                                                );
-                                              }
-                                            },
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: BkSpace.md),
-
-                        // Section 2: Purchased Items
-                        Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(BkRadius.lg),
-                            side: BorderSide(color: theme.dividerColor),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(BkSpace.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
+                                    const SizedBox(width: BkSpace.sm),
                                     Expanded(
                                       child: Text(
-                                        l10n.purchaseItemsSectionTitle,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                      ),
-                                    ),
-                                    FilledButton.tonalIcon(
-                                      onPressed: _isSaving
-                                          ? null
-                                          : _pickItemToAdd,
-                                      icon: const Icon(Icons.add),
-                                      label: Text(l10n.purchaseAddItemButton),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: BkSpace.md),
-                                if (_lines.isEmpty)
-                                  Container(
-                                    padding: const EdgeInsets.all(BkSpace.lg),
-                                    decoration: BoxDecoration(
-                                      color: theme
-                                          .colorScheme
-                                          .surfaceContainerLowest,
-                                      borderRadius: BorderRadius.circular(
-                                        BkRadius.md,
-                                      ),
-                                      border: Border.all(
-                                        color: theme.dividerColor,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      l10n.purchaseNoLinesYet,
-                                      textAlign: TextAlign.center,
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  )
-                                else
-                                  ListView.separated(
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    itemCount: _lines.length,
-                                    separatorBuilder: (_, _) =>
-                                        const Divider(height: 20),
-                                    itemBuilder: (context, index) {
-                                      final line = _lines[index];
-                                      final lineTotal =
-                                          PurchaseCalculator.roundMoney(
-                                            line.quantity * line.unitCost,
-                                          );
-                                      return Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  line.item.name,
-                                                  style: theme
-                                                      .textTheme
-                                                      .titleSmall
-                                                      ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.bold,
-                                                      ),
-                                                ),
-                                              ),
-                                              Text(
-                                                '${lineTotal.toStringAsFixed(2)} $_currencyCode',
-                                                style: theme
-                                                    .textTheme
-                                                    .titleSmall
-                                                    ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .primary,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                              ),
-                                              IconButton(
-                                                onPressed: _isSaving
-                                                    ? null
-                                                    : () => _removeLine(index),
-                                                icon: Icon(
-                                                  Icons.delete_outline,
-                                                  color: tokens['danger']!,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: BkSpace.xs),
-                                          Wrap(
-                                            spacing: BkSpace.sm,
-                                            runSpacing: BkSpace.sm,
-                                            children: [
-                                              SizedBox(
-                                                width: 110,
-                                                child: TextField(
-                                                  controller:
-                                                      line.qtyController,
-                                                  keyboardType:
-                                                      TextInputType.number,
-                                                  inputFormatters: [
-                                                    FilteringTextInputFormatter
-                                                        .digitsOnly,
-                                                  ],
-                                                  decoration: InputDecoration(
-                                                    isDense: true,
-                                                    labelText: l10n
-                                                        .purchaseQuantityLabel,
-                                                    border: OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            BkRadius.sm,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                  onChanged: (_) =>
-                                                      setState(() {}),
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                width: 160,
-                                                child: TextField(
-                                                  controller:
-                                                      line.unitCostController,
-                                                  keyboardType:
-                                                      const TextInputType.numberWithOptions(
-                                                        decimal: true,
-                                                      ),
-                                                  inputFormatters: [
-                                                    FilteringTextInputFormatter.allow(
-                                                      RegExp(r'^\d*\.?\d{0,2}'),
-                                                    ),
-                                                  ],
-                                                  decoration: InputDecoration(
-                                                    isDense: true,
-                                                    labelText: l10n
-                                                        .purchaseUnitCostLabel,
-                                                    suffixText: _currencyCode,
-                                                    border: OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            BkRadius.sm,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                  onChanged: (_) =>
-                                                      setState(() {}),
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                width: 190,
-                                                child: TextField(
-                                                  controller:
-                                                      line.sellPriceController,
-                                                  keyboardType:
-                                                      const TextInputType.numberWithOptions(
-                                                        decimal: true,
-                                                      ),
-                                                  inputFormatters: [
-                                                    FilteringTextInputFormatter.allow(
-                                                      RegExp(r'^\d*\.?\d{0,2}'),
-                                                    ),
-                                                  ],
-                                                  decoration: InputDecoration(
-                                                    isDense: true,
-                                                    labelText: l10n
-                                                        .purchaseSellPriceLabel,
-                                                    suffixText: _currencyCode,
-                                                    border: OutlineInputBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            BkRadius.sm,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                  onChanged: (_) =>
-                                                      setState(() {}),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: BkSpace.md),
-
-                        // Section 3: Totals & Notes
-                        Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(BkRadius.lg),
-                            side: BorderSide(color: theme.dividerColor),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(BkSpace.md),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: SwitchListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        title: Text(
-                                          '${l10n.purchaseApplyTax} (${_taxRate.toStringAsFixed(_taxRate % 1 == 0 ? 0 : 1)}%)',
-                                        ),
-                                        value: _applyTax,
-                                        onChanged: (v) =>
-                                            setState(() => _applyTax = v),
-                                      ),
-                                    ),
-                                    const SizedBox(width: BkSpace.md),
-                                    SizedBox(
-                                      width: 160,
-                                      child: TextField(
-                                        controller: _discountController,
-                                        keyboardType:
-                                            const TextInputType.numberWithOptions(
-                                              decimal: true,
-                                            ),
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter.allow(
-                                            RegExp(r'^\d*\.?\d{0,2}'),
-                                          ),
-                                        ],
-                                        decoration: InputDecoration(
-                                          isDense: true,
-                                          labelText: l10n.posDiscount,
-                                          suffixText: _currencyCode,
-                                          border: OutlineInputBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              BkRadius.sm,
-                                            ),
-                                          ),
-                                        ),
-                                        onChanged: (_) => setState(() {}),
+                                        l10n.purchaseNoWarehousesWarning,
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: BkSpace.sm),
-                                TextField(
-                                  controller: _notesController,
-                                  maxLines: 2,
-                                  decoration: InputDecoration(
-                                    labelText: l10n.posNotesOptional,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(
-                                        BkRadius.sm,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const Divider(height: 24),
-                                _TotalsRow(
-                                  label: l10n.posSubtotal,
-                                  value:
-                                      '${totals.subtotal.toStringAsFixed(2)} $_currencyCode',
-                                ),
-                                if (totals.discount > 0)
-                                  _TotalsRow(
-                                    label: l10n.posDiscount,
-                                    value:
-                                        '-${totals.discount.toStringAsFixed(2)} $_currencyCode',
-                                    valueColor: tokens['success']!,
-                                  ),
-                                if (totals.taxAmount > 0)
-                                  _TotalsRow(
-                                    label: l10n.posTax,
-                                    value:
-                                        '${totals.taxAmount.toStringAsFixed(2)} $_currencyCode',
-                                  ),
-                                const SizedBox(height: BkSpace.xs),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      l10n.posGrandTotal,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                      Text(
-                                        '${totals.total.toStringAsFixed(2)} $_currencyCode',
-                                        style: theme.textTheme.headlineSmall
-                                            ?.copyWith(
-                                              color: theme.colorScheme.primary,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                  Builder(
-                                    builder: (ctx) {
-                                      final primary =
-                                          CurrencyConverter.resolvePrimary(
-                                            _currencies,
-                                          );
-                                      if (primary.code.toUpperCase() ==
-                                          _currencyCode.toUpperCase()) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      final equivalent =
-                                          CurrencyConverter.convertByCode(
-                                            amount: totals.total,
-                                            fromCode: _currencyCode,
-                                            toCode: primary.code,
-                                            currencies: _currencies,
-                                          );
-                                      return Padding(
-                                        padding: const EdgeInsetsDirectional.only(
-                                          top: 4,
-                                        ),
-                                        child: Align(
-                                          alignment:
-                                              AlignmentDirectional.centerEnd,
-                                          child: Text(
-                                            '${l10n.currencyEquivalentLabel}: ${equivalent.toStringAsFixed(primary.decimalDigits)} ${primary.code}',
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                                  color: theme
-                                                      .colorScheme
-                                                      .onSurfaceVariant,
-                                                ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                const SizedBox(height: BkSpace.md),
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: FilledButton.icon(
-                                    onPressed: _isSaving || _warehouses.isEmpty
-                                        ? null
-                                        : _saveInvoice,
-                                    style: FilledButton.styleFrom(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 24,
-                                        vertical: 14,
-                                      ),
-                                    ),
-                                    icon: _isSaving
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(Icons.save_outlined),
-                                    label: Text(l10n.purchaseSaveInvoice),
-                                  ),
-                                ),
-                              ],
+                              ),
+                              const SizedBox(height: BkSpace.sm),
+                            ],
+                            _buildHeaderSection(context),
+                            const SizedBox(height: BkSpace.sm),
+                            Expanded(
+                              child: InlineInvoiceGrid(
+                                rows: _rows,
+                                catalogItems: _catalogItems,
+                                unitsByItemId: _unitsByItemId,
+                                currencyCode: _currencyCode,
+                                activeRowIndex: _activeRowIndex,
+                                enabled: !_isSaving,
+                                basePriceResolver: (item) => item.purchasePrice,
+                                onActiveRowChanged: (index) {
+                                  if (_activeRowIndex != index) {
+                                    setState(() => _activeRowIndex = index);
+                                  }
+                                },
+                                onChanged: () => setState(() {}),
+                                onCommitRow: _commitRow,
+                                onDeleteRow: _deleteRow,
+                                onAddRow: _addRow,
+                                onScanBarcode: _openBarcodeScanner,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+
+                    // Sticky footer bar
+                    InvoiceStickyFooter(
+                      subtotal: totals.subtotal,
+                      discount: totals.discount,
+                      taxAmount: totals.taxAmount,
+                      total: totals.total,
+                      discountController: _discountController,
+                      applyTax: _applyTax,
+                      taxRate: _taxRate,
+                      currencyCode: _currencyCode,
+                      currencies: _currencies,
+                      isSaving: _isSaving,
+                      canSave: _warehouses.isNotEmpty,
+                      saveLabel: l10n.purchaseSaveInvoice,
+                      onApplyTaxChanged: (v) => setState(() => _applyTax = v),
+                      onDiscountChanged: () => setState(() {}),
+                      onSave: _saveInvoice,
+                    ),
+                  ],
                 ),
               ),
-            ),
-    );
-  }
-}
-
-class _TotalsRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  const _TotalsRow({required this.label, required this.value, this.valueColor});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: valueColor,
-            ),
-          ),
-        ],
       ),
-    );
-  }
-}
-
-class _ItemPickerDialog extends StatefulWidget {
-  final List<ItemEntity> items;
-  final String currencyCode;
-
-  const _ItemPickerDialog({required this.items, required this.currencyCode});
-
-  @override
-  State<_ItemPickerDialog> createState() => _ItemPickerDialogState();
-}
-
-class _ItemPickerDialogState extends State<_ItemPickerDialog> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final normalized = _query.trim().toLowerCase();
-    final filtered = widget.items.where((item) {
-      if (normalized.isEmpty) return true;
-      return item.name.toLowerCase().contains(normalized) ||
-          (item.brand ?? '').toLowerCase().contains(normalized) ||
-          item.barcodes.any((b) => b.toLowerCase().contains(normalized));
-    }).toList();
-
-    return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(BkRadius.lg),
-      ),
-      title: Text(l10n.purchaseSelectItemTitle),
-      content: SizedBox(
-        width: 440,
-        height: 420,
-        child: Column(
-          children: [
-            TextField(
-              autofocus: true,
-              decoration: InputDecoration(
-                hintText: l10n.posSearchHint,
-                prefixIcon: const Icon(Icons.search),
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(BkRadius.sm),
-                ),
-              ),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-            const SizedBox(height: BkSpace.sm),
-            Expanded(
-              child: filtered.isEmpty
-                  ? Center(child: Text(l10n.posNoMatchingItems))
-                  : ListView.separated(
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final item = filtered[index];
-                        return ListTile(
-                          title: Text(item.name),
-                          subtitle: Text(
-                            '${l10n.purchaseQuantityLabel}: ${item.quantity}'
-                            '  ·  ${item.sellPrice.toStringAsFixed(2)} ${widget.currencyCode}',
-                          ),
-                          onTap: () => Navigator.of(context).pop(item),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-      ],
     );
   }
 }

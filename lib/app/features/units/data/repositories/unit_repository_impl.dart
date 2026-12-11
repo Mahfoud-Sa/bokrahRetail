@@ -1,9 +1,12 @@
 import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
 import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
+import 'package:bokrah_retailer/app/features/units/data/models/measurement_model.dart';
 import 'package:bokrah_retailer/app/features/units/data/models/unit_model.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/measurement_entity.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
 import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
+import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
 
 class UnitRepositoryImpl implements UnitRepository {
   final UnitLocalDataSource localDataSource;
@@ -14,15 +17,63 @@ class UnitRepositoryImpl implements UnitRepository {
     SyncOutboxRecorder? outboxRecorder,
   }) : _outboxRecorder = outboxRecorder ?? SyncOutboxRecorder();
 
+  // ---------------------------------------------------------------------------
+  // Measurements
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<MeasurementEntity>> getAllMeasurements() async {
+    return await localDataSource.getAllMeasurements();
+  }
+
+  @override
+  Future<MeasurementEntity?> saveMeasurement(
+    MeasurementEntity measurement,
+  ) async {
+    final model = MeasurementModel.fromEntity(measurement);
+    return await localDataSource.saveMeasurement(model);
+  }
+
+  @override
+  Future<bool> updateMeasurement(MeasurementEntity measurement) async {
+    final model = MeasurementModel.fromEntity(measurement);
+    return await localDataSource.updateMeasurement(model);
+  }
+
+  @override
+  Future<bool> deleteMeasurement(int id) async {
+    final check = await CheckCanDeleteMeasurementUseCase(this)(id);
+    if (!check.canDelete) return false;
+    return await localDataSource.deleteMeasurement(id);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Units
+  // ---------------------------------------------------------------------------
+
   @override
   Future<List<UnitEntity>> getAllUnits() async {
     return await localDataSource.getAllUnits();
   }
 
   @override
+  Future<List<UnitEntity>> getSystemUnits() async {
+    final allUnits = await localDataSource.getAllUnits();
+    return allUnits.where((unit) => unit.isSystemUnit).toList();
+  }
+
+  @override
   Future<List<UnitEntity>> getUnitsByItemId(int itemId) async {
     final allUnits = await localDataSource.getAllUnits();
     return allUnits.where((unit) => unit.itemId == itemId).toList();
+  }
+
+  @override
+  Future<List<UnitEntity>> getUnitsByMeasurementId(int measurementId) async {
+    final allUnits = await localDataSource.getAllUnits();
+    return allUnits
+        .where((unit) => unit.measurementId == measurementId)
+        .toList();
   }
 
   @override
@@ -57,6 +108,8 @@ class UnitRepositoryImpl implements UnitRepository {
 
   @override
   Future<bool> deleteUnit(int id) async {
+    final check = await CheckCanDeleteUnitUseCase(this)(id);
+    if (!check.canDelete) return false;
     final ok = await localDataSource.deleteUnit(id);
     if (ok) {
       await _outboxRecorder.record(

@@ -25,6 +25,8 @@ export 'guards/permission_guard.dart';
 // Inputs & Form Sections
 export 'inputs/app_form_text_field.dart';
 export 'inputs/form_action_bar.dart';
+export 'inputs/inline_invoice_grid.dart';
+export 'inputs/invoice_sticky_footer.dart';
 export 'inputs/item_advantages_section.dart';
 export 'inputs/item_barcode_links_selector.dart';
 export 'inputs/item_barcodes_section.dart';

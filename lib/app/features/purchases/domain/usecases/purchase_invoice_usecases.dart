@@ -41,6 +41,7 @@ class PurchaseInvoiceCreationResult extends Equatable {
 }
 
 class CreatePurchaseInvoiceParams {
+  final int? supplierId;
   final String supplierName;
   final String? supplierPhone;
   final String? supplierInvoiceNumber;
@@ -57,6 +58,7 @@ class CreatePurchaseInvoiceParams {
   final DateTime? timestamp;
 
   const CreatePurchaseInvoiceParams({
+    this.supplierId,
     required this.supplierName,
     this.supplierPhone,
     this.supplierInvoiceNumber,
@@ -182,8 +184,8 @@ class CreatePurchaseInvoiceUseCase {
           : base.sellPrice;
 
       updatedById[line.itemId] = base.copyWith(
-        quantity: base.quantity + line.quantity,
-        purchasePrice: PurchaseCalculator.roundMoney(line.unitCost),
+        quantity: base.quantity + line.effectiveBaseQuantityInt,
+        purchasePrice: line.effectiveBaseUnitCost,
         sellPrice: nextSellPrice,
         warehouseId: params.warehouseId,
       );
@@ -217,6 +219,7 @@ class CreatePurchaseInvoiceUseCase {
 
     final invoiceToSave = PurchaseInvoiceEntity(
       invoiceNumber: invoiceNumber,
+      supplierId: params.supplierId,
       supplierInvoiceNumber:
           params.supplierInvoiceNumber?.trim().isEmpty == true
           ? null

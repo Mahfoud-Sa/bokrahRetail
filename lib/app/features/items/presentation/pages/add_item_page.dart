@@ -16,6 +16,7 @@ import 'package:bokrah_retailer/app/features/departments/data/services/departmen
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/companies/presentation/bloc/companies_cubit.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
 import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
 import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
 import 'package:bokrah_retailer/app/features/units/data/repositories/unit_repository_impl.dart';
@@ -169,21 +170,58 @@ class _AddItemPageState extends State<AddItemPage> {
     }
   }
 
+  Future<UnitRepository> _resolveUnitRepository() async {
+    if (singelton.isRegistered<UnitRepository>()) {
+      return singelton<UnitRepository>();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    return UnitRepositoryImpl(
+      localDataSource: UnitLocalDataSourceImpl(sharedPreferences: prefs),
+    );
+  }
+
   Future<List<UnitEntity>> _loadUnitsForItem() async {
-    if (widget.item != null && widget.item!.id != null) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final unitDataSource = UnitLocalDataSourceImpl(
-          sharedPreferences: prefs,
-        );
-        final unitRepo = UnitRepositoryImpl(localDataSource: unitDataSource);
+    try {
+      final unitRepo = await _resolveUnitRepository();
+      if (widget.item != null && widget.item!.id != null) {
         final getUnitsByItemId = GetUnitsByItemIdUseCase(unitRepo);
         return await getUnitsByItemId(widget.item!.id!);
-      } catch (_) {
-        return [];
       }
-    } else {
-      return [UnitEntity(name: 'حبة', factor: 1.0, itemId: 0)];
+      final systemUnits = await GetSystemUnitsUseCase(unitRepo)();
+      final defaultBase = systemUnits.where((u) => u.isBaseUnit).firstOrNull;
+      if (defaultBase != null) {
+        return [
+          UnitEntity(
+            name: defaultBase.name,
+            symbol: defaultBase.symbol,
+            measurementId: defaultBase.measurementId,
+            factor: 1.0,
+            itemId: 0,
+            isItemBaseUnit: true,
+            sourceUnitId: defaultBase.id,
+          ),
+        ];
+      }
+      return const [
+        UnitEntity(
+          name: 'حبة',
+          symbol: 'pcs',
+          factor: 1.0,
+          itemId: 0,
+          isItemBaseUnit: true,
+        ),
+      ];
+    } catch (_) {
+      if (widget.item != null && widget.item!.id != null) return [];
+      return const [
+        UnitEntity(
+          name: 'حبة',
+          symbol: 'pcs',
+          factor: 1.0,
+          itemId: 0,
+          isItemBaseUnit: true,
+        ),
+      ];
     }
   }
 
@@ -347,19 +385,22 @@ class _AddItemPageState extends State<AddItemPage> {
     }
 
     if (itemSuccess && savedItem != null) {
-      final unitsToSave = _units.map((u) {
+      final normalizedUnits = SetItemBaseUnitUseCase().ensureBaseUnit(_units);
+      final unitsToSave = normalizedUnits.map((u) {
         return UnitEntity(
           id: u.id,
           name: u.name,
-          factor: u.factor,
+          symbol: u.symbol,
+          measurementId: u.measurementId,
+          factor: roundUnitValue(u.factor),
           itemId: savedItem!.id!,
+          isItemBaseUnit: u.isItemBaseUnit,
+          sourceUnitId: u.sourceUnitId,
           barcodes: u.barcodes,
         );
       }).toList();
 
-      final prefs = await SharedPreferences.getInstance();
-      final unitDataSource = UnitLocalDataSourceImpl(sharedPreferences: prefs);
-      final unitRepo = UnitRepositoryImpl(localDataSource: unitDataSource);
+      final unitRepo = await _resolveUnitRepository();
       final saveUnits = SaveUnitsUseCase(unitRepo);
 
       await saveUnits(unitsToSave);

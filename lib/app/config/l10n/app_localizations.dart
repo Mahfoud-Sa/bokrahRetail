@@ -62,7 +62,8 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,17 +84,18 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('ar'),
-    Locale('en')
+    Locale('en'),
   ];
 
   /// The name of the application
@@ -230,6 +233,7 @@ abstract class AppLocalizations {
   String get unitName;
   String get unitNameHint;
   String get unitNameRequired;
+  String get unitNameDuplicate;
   String get conversionFactor;
   String get conversionFactorHint;
   String get conversionFactorInvalid;
@@ -251,6 +255,45 @@ abstract class AppLocalizations {
   String get unitUpdatedSuccess;
   String get unitDeletedSuccess;
   String get unitActionFailed;
+  String get measurementsLabel;
+  String get totalMeasurements;
+  String get allMeasurements;
+  String get unassignedMeasurement;
+  String get addMeasurement;
+  String get editMeasurement;
+  String get deleteMeasurement;
+  String get measurementName;
+  String get measurementNameHint;
+  String get measurementNameRequired;
+  String get measurementDescription;
+  String get measurementDescriptionHint;
+  String get selectMeasurement;
+  String get confirmDeleteMeasurementTitle;
+  String get confirmDeleteMeasurementMessage;
+  String get measurementSavedSuccess;
+  String get measurementUpdatedSuccess;
+  String get measurementDeletedSuccess;
+  String get unitSymbol;
+  String get unitSymbolHint;
+  String get isBaseUnitLabel;
+  String get manageItemUnitsTitle;
+  String get pickSystemUnitTitle;
+  String get createCustomUnit;
+  String get noSystemUnitsAvailable;
+  String get addUnitToItem;
+  String get setAsBaseUnit;
+  String get unitAlreadyAdded;
+  String get noItemUnitsAdded;
+  String get switchBaseUnitTitle;
+  String get switchBaseUnitWarning;
+  String get switchBaseUnitRatioLabel;
+  String get switchBaseUnitConfirm;
+  String get cannotDeleteUnitAssigned;
+  String get cannotDeleteBaseUnitWithDependents;
+  String get cannotDeleteMeasurementAssigned;
+  String get cannotDeleteMeasurementWithDependents;
+  String get itemBaseUnitBadge;
+  String get relativeToItemBaseHint;
   String get cancel;
   String get save;
   String get delete;
@@ -559,9 +602,150 @@ abstract class AppLocalizations {
   String get currencyMainBadge;
   String get currencyDeleteConfirm;
   String get currencyActiveCountLabel;
+  String get purchaseGridItemNameColumn;
+  String get purchaseGridUnitColumn;
+  String get purchaseGridPriceColumn;
+  String get purchaseGridDeleteColumn;
+  String get purchaseGridItemHint;
+  String get purchaseGridStockLabel;
+  String get purchaseGridNoUnits;
+  String get purchaseGridShortcutsHint;
+  String get purchaseGridAddRow;
+  String get purchaseGridMoreDetails;
+  String get scanBarcodeTitle;
+  String get scanBarcodeDesktopHint;
+  String get scanBarcodeConfirm;
+  String get suppliersTitle;
+  String get suppliersSubtitle;
+  String get supplierAddButton;
+  String get supplierAddTitle;
+  String get supplierEditTitle;
+  String get supplierDetailsTitle;
+  String get supplierSearchHint;
+  String get supplierFilterAll;
+  String get supplierFilterActive;
+  String get supplierFilterInactive;
+  String get supplierTotalCount;
+  String get supplierActiveCount;
+  String get supplierLinkedInvoicesCount;
+  String get supplierEmptyTitle;
+  String get supplierEmptySubtitle;
+  String get supplierNoMatches;
+  String get supplierArabicName;
+  String get supplierEnglishName;
+  String get supplierNameRequired;
+  String get supplierCode;
+  String get supplierContactPerson;
+  String get supplierPhone;
+  String get supplierEmail;
+  String get supplierAddress;
+  String get supplierTaxNumber;
+  String get supplierCommercialReg;
+  String get supplierNotes;
+  String get supplierStatusActive;
+  String get supplierStatusInactive;
+  String get supplierActivate;
+  String get supplierDeactivate;
+  String get supplierDeleteTitle;
+  String get supplierDeleteConfirm;
+  String get supplierDeleteLinkedWarning;
+  String get supplierSavedSuccess;
+  String get supplierUpdatedSuccess;
+  String get supplierDeletedSuccess;
+  String get supplierSaveFailed;
+  String get supplierAdminRequiredTitle;
+  String get supplierAdminRequiredMessage;
+  String get supplierReadOnlyNotice;
+  String get supplierPurchaseHistoryTitle;
+  String get supplierNoPurchaseHistory;
+  String get supplierTotalPurchases;
+  String get supplierUnpaidInvoices;
+  String get supplierSelectFromDirectory;
+  String get supplierClearSelection;
+  String get supplierLinkedBadge;
+  String get supplierNoActiveSuppliers;
+  String get helpMenuTooltip;
+  String get keyboardShortcuts;
+  String get keyboardShortcutsSubtitle;
+  String get shortcutsGroupGeneral;
+  String get shortcutsGroupNavigation;
+  String get shortcutOpenShortcuts;
+  String get shortcutOpenSettings;
+  String get shortcutCloseDialog;
+  String get shortcutNextField;
+  String get shortcutPrevField;
+  String get shortcutGoDashboard;
+  String get shortcutGoPos;
+  String get shortcutGoItems;
+  String get shortcutGoPurchases;
+  String get purchaseSupplierRequired;
+  String get purchaseFilterAllSuppliers;
+  String get purchaseSupplierFilterLabel;
+  String get coaTitle;
+  String get coaSubtitle;
+  String get coaSearchHint;
+  String get coaAddRootAccount;
+  String get coaAddSubAccount;
+  String get coaEditAccount;
+  String get coaDeleteAccount;
+  String get coaDeactivateAccount;
+  String get coaActivateAccount;
+  String get coaMoveAccount;
+  String get coaExpandAll;
+  String get coaCollapseAll;
+  String get coaShowInactive;
+  String get coaFilterAllTypes;
+  String get coaTypeAsset;
+  String get coaTypeLiability;
+  String get coaTypeEquity;
+  String get coaTypeRevenue;
+  String get coaTypeExpense;
+  String get coaNormalDebit;
+  String get coaNormalCredit;
+  String get coaHeaderBadge;
+  String get coaPostingBadge;
+  String get coaInactiveBadge;
+  String get coaHasTransactionsBadge;
+  String get coaCodeLabel;
+  String get coaCodeHelper;
+  String get coaNameArLabel;
+  String get coaNameEnLabel;
+  String get coaParentLabel;
+  String get coaRootLevelLabel;
+  String get coaAccountTypeLabel;
+  String get coaNormalBalanceLabel;
+  String get coaInheritedFromParent;
+  String get coaClassificationLabel;
+  String get coaHeaderHint;
+  String get coaPostingHint;
+  String get coaActiveLabel;
+  String get coaNewParentLabel;
+  String get coaMoveWarning;
+  String get coaDeleteConfirmTitle;
+  String get coaDeleteConfirmMessage;
+  String get coaNoAccountsFound;
+  String get coaAccountCreated;
+  String get coaAccountUpdated;
+  String get coaAccountDeleted;
+  String get coaAccountMoved;
+  String get coaErrDuplicateCode;
+  String get coaErrEmptyCode;
+  String get coaErrEmptyName;
+  String get coaErrParentNotFound;
+  String get coaErrParentIsPosting;
+  String get coaErrAccountNotFound;
+  String get coaErrDeleteHasChildren;
+  String get coaErrDeleteHasTransactions;
+  String get coaErrConvertPostingWithTx;
+  String get coaErrConvertHeaderWithChildren;
+  String get coaErrConvertRootToPosting;
+  String get coaErrReparentCycle;
+  String get coaErrReparentCrossRootTx;
+  String get coaErrGeneric;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -570,25 +754,26 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-
-
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'ar': return AppLocalizationsAr();
-    case 'en': return AppLocalizationsEn();
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
   }
 
   throw FlutterError(
     'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
     'an issue with the localizations generation tool. Please file an issue '
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
+    'that was used.',
   );
 }

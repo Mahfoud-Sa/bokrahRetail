@@ -17,11 +17,18 @@ class PurchaseInvoicesCubit extends Cubit<PurchaseInvoicesState> {
     final previousQuery = state is PurchaseInvoicesLoaded
         ? (state as PurchaseInvoicesLoaded).searchQuery
         : '';
+    final previousSupplierId = state is PurchaseInvoicesLoaded
+        ? (state as PurchaseInvoicesLoaded).selectedSupplierId
+        : null;
     emit(const PurchaseInvoicesLoading());
     try {
       final invoices = await _getAllPurchaseInvoices();
       emit(
-        PurchaseInvoicesLoaded(invoices: invoices, searchQuery: previousQuery),
+        PurchaseInvoicesLoaded(
+          invoices: invoices,
+          searchQuery: previousQuery,
+          selectedSupplierId: previousSupplierId,
+        ),
       );
     } catch (e) {
       emit(PurchaseInvoicesError(e.toString()));
@@ -32,6 +39,17 @@ class PurchaseInvoicesCubit extends Cubit<PurchaseInvoicesState> {
     final current = state;
     if (current is! PurchaseInvoicesLoaded) return;
     emit(current.copyWith(searchQuery: query));
+  }
+
+  void setSupplierFilter(int? supplierId) {
+    final current = state;
+    if (current is! PurchaseInvoicesLoaded) return;
+    emit(
+      current.copyWith(
+        selectedSupplierId: supplierId,
+        clearSupplierFilter: supplierId == null,
+      ),
+    );
   }
 
   Future<PurchaseInvoiceCreationResult> createInvoice(
@@ -48,10 +66,14 @@ class PurchaseInvoicesCubit extends Cubit<PurchaseInvoicesState> {
       final query = current is PurchaseInvoicesLoaded
           ? current.searchQuery
           : '';
+      final supplierId = current is PurchaseInvoicesLoaded
+          ? current.selectedSupplierId
+          : null;
       emit(
         PurchaseInvoicesLoaded(
           invoices: refreshed,
           searchQuery: query,
+          selectedSupplierId: supplierId,
           isSubmitting: false,
         ),
       );

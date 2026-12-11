@@ -6,19 +6,62 @@ import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.d
 import 'package:bokrah_retailer/app/features/units/presentation/widgets/unit_card.dart';
 
 void main() {
-  testWidgets('UnitCard renders unit details and invokes edit/delete callbacks', (
+  testWidgets(
+    'UnitCard renders unit details, symbol, measurement and invokes callbacks',
+    (tester) async {
+      var editTapped = false;
+      var deleteTapped = false;
+
+      const unit = UnitEntity(
+        id: 1,
+        name: 'Kilogram',
+        symbol: 'kg',
+        measurementId: 2,
+        factor: 1000.0,
+        itemId: 0,
+        barcodes: ['12345'],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: UnitCard(
+              unit: unit,
+              measurementName: 'Weight',
+              baseUnitLabel: 'g',
+              onEdit: () => editTapped = true,
+              onDelete: () => deleteTapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Kilogram'), findsOneWidget);
+      expect(find.text('kg'), findsWidgets);
+      expect(find.text('Weight'), findsOneWidget);
+      expect(find.text('1 kg = 1000 g'), findsOneWidget);
+      expect(find.text('1 barcodes'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await tester.tap(find.byIcon(Icons.delete_outline));
+
+      expect(editTapped, isTrue);
+      expect(deleteTapped, isTrue);
+    },
+  );
+
+  testWidgets('UnitCard displays base unit badge for factor 1.0', (
     tester,
   ) async {
-    var editTapped = false;
-    var deleteTapped = false;
-
-    const unit = UnitEntity(
-      id: 1,
-      name: 'Piece',
-      factor: 1.0,
-      itemId: 0,
-      barcodes: ['12345'],
-    );
+    const unit = UnitEntity(id: 1, name: 'Piece', factor: 1.0, itemId: 0);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -31,11 +74,7 @@ void main() {
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: UnitCard(
-            unit: unit,
-            onEdit: () => editTapped = true,
-            onDelete: () => deleteTapped = true,
-          ),
+          body: UnitCard(unit: unit, onEdit: () {}, onDelete: () {}),
         ),
       ),
     );
@@ -43,12 +82,5 @@ void main() {
     expect(find.text('Piece'), findsOneWidget);
     expect(find.text('Base Unit'), findsOneWidget);
     expect(find.text('Factor: 1.0'), findsOneWidget);
-    expect(find.text('1 barcodes'), findsOneWidget);
-
-    await tester.tap(find.byIcon(Icons.edit_outlined));
-    await tester.tap(find.byIcon(Icons.delete_outline));
-
-    expect(editTapped, isTrue);
-    expect(deleteTapped, isTrue);
   });
 }

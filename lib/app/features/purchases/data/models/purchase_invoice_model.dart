@@ -1,4 +1,5 @@
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
+import 'package:bokrah_retailer/app/features/units/domain/entities/unit_conversion_snapshot.dart';
 
 class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
   const PurchaseInvoiceLineModel({
@@ -8,6 +9,7 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
     required super.unitCost,
     super.updatedSellPrice,
     super.barcode,
+    super.unitSnapshot,
   });
 
   factory PurchaseInvoiceLineModel.fromEntity(
@@ -20,10 +22,12 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
       unitCost: entity.unitCost,
       updatedSellPrice: entity.updatedSellPrice,
       barcode: entity.barcode,
+      unitSnapshot: entity.unitSnapshot,
     );
   }
 
   factory PurchaseInvoiceLineModel.fromMap(Map<String, dynamic> map) {
+    final rawSnapshot = map['unitSnapshot'];
     return PurchaseInvoiceLineModel(
       itemId: (map['itemId'] as num?)?.toInt() ?? 0,
       itemName: map['itemName']?.toString() ?? '',
@@ -31,6 +35,11 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
       unitCost: (map['unitCost'] as num?)?.toDouble() ?? 0.0,
       updatedSellPrice: (map['updatedSellPrice'] as num?)?.toDouble(),
       barcode: map['barcode']?.toString(),
+      unitSnapshot: rawSnapshot is Map
+          ? UnitConversionSnapshot.fromMap(
+              Map<String, dynamic>.from(rawSnapshot),
+            )
+          : null,
     );
   }
 
@@ -42,6 +51,7 @@ class PurchaseInvoiceLineModel extends PurchaseInvoiceLineEntity {
       'unitCost': unitCost,
       'updatedSellPrice': updatedSellPrice,
       'barcode': barcode,
+      if (unitSnapshot != null) 'unitSnapshot': unitSnapshot!.toMap(),
     };
   }
 }
@@ -50,6 +60,7 @@ class PurchaseInvoiceModel extends PurchaseInvoiceEntity {
   const PurchaseInvoiceModel({
     super.id,
     required super.invoiceNumber,
+    super.supplierId,
     super.supplierInvoiceNumber,
     required super.supplierName,
     super.supplierPhone,
@@ -72,6 +83,7 @@ class PurchaseInvoiceModel extends PurchaseInvoiceEntity {
     return PurchaseInvoiceModel(
       id: entity.id,
       invoiceNumber: entity.invoiceNumber,
+      supplierId: entity.supplierId,
       supplierInvoiceNumber: entity.supplierInvoiceNumber,
       supplierName: entity.supplierName,
       supplierPhone: entity.supplierPhone,
@@ -109,6 +121,7 @@ class PurchaseInvoiceModel extends PurchaseInvoiceEntity {
     return PurchaseInvoiceModel(
       id: (map['id'] as num?)?.toInt(),
       invoiceNumber: map['invoiceNumber']?.toString() ?? '',
+      supplierId: (map['supplierId'] as num?)?.toInt(),
       supplierInvoiceNumber: map['supplierInvoiceNumber']?.toString(),
       supplierName: map['supplierName']?.toString() ?? '',
       supplierPhone: map['supplierPhone']?.toString(),
@@ -136,6 +149,7 @@ class PurchaseInvoiceModel extends PurchaseInvoiceEntity {
     return {
       'id': id,
       'invoiceNumber': invoiceNumber,
+      'supplierId': supplierId,
       'supplierInvoiceNumber': supplierInvoiceNumber,
       'supplierName': supplierName,
       'supplierPhone': supplierPhone,

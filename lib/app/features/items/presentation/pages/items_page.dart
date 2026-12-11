@@ -12,6 +12,7 @@ import 'package:bokrah_retailer/app/features/departments/data/services/departmen
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
 import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
 import 'package:bokrah_retailer/app/features/units/data/repositories/unit_repository_impl.dart';
+import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
 import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
 
 import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
@@ -123,16 +124,24 @@ class _ItemsPageState extends State<ItemsPage> {
 
   Future<Map<int, String>> _loadBaseUnits() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final unitDataSource = UnitLocalDataSourceImpl(sharedPreferences: prefs);
-      final unitRepo = UnitRepositoryImpl(localDataSource: unitDataSource);
+      final UnitRepository unitRepo;
+      if (singelton.isRegistered<UnitRepository>()) {
+        unitRepo = singelton<UnitRepository>();
+      } else {
+        final prefs = await SharedPreferences.getInstance();
+        unitRepo = UnitRepositoryImpl(
+          localDataSource: UnitLocalDataSourceImpl(sharedPreferences: prefs),
+        );
+      }
       final getAllUnits = GetAllUnitsUseCase(unitRepo);
       final allUnits = await getAllUnits();
 
       final baseUnitsMap = <int, String>{};
       for (final unit in allUnits) {
-        if (unit.factor == 1.0) {
-          baseUnitsMap[unit.itemId] = unit.name;
+        if (!unit.isSystemUnit && (unit.isItemBaseUnit || unit.isBaseUnit)) {
+          if (unit.isItemBaseUnit || !baseUnitsMap.containsKey(unit.itemId)) {
+            baseUnitsMap[unit.itemId] = unit.displayLabel;
+          }
         }
       }
       return baseUnitsMap;

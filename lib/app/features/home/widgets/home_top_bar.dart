@@ -5,6 +5,7 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit.dart';
@@ -133,11 +134,12 @@ class HomePageMeta {
 ///
 /// - Zone A (Start): Page icon, section breadcrumb, and current page title.
 /// - Zone B (Middle): Active store switcher and progressive-disclosure sync status.
-/// - Zone C (End): Update indicator (conditional), notifications, and user account menu.
+/// - Zone C (End): Update indicator (conditional), notifications, help menu, and user account menu.
 class HomeDesktopTopBar extends StatelessWidget {
   final int selectedIndex;
   final VoidCallback onOpenSync;
   final VoidCallback onOpenNotifications;
+  final VoidCallback? onOpenKeyboardShortcuts;
   final VoidCallback onOpenUpdates;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
@@ -153,6 +155,7 @@ class HomeDesktopTopBar extends StatelessWidget {
     required this.selectedIndex,
     required this.onOpenSync,
     required this.onOpenNotifications,
+    this.onOpenKeyboardShortcuts,
     required this.onOpenUpdates,
     required this.onOpenProfile,
     required this.onOpenSettings,
@@ -241,6 +244,12 @@ class HomeDesktopTopBar extends StatelessWidget {
                     (isArabic ? 'الإشعارات' : 'Notifications'),
                 icon: Icons.notifications_outlined,
                 onPressed: onOpenNotifications,
+              ),
+              const SizedBox(width: BkSpace.xs),
+              HomeHelpMenu(
+                onOpenKeyboardShortcuts:
+                    onOpenKeyboardShortcuts ??
+                    () => showKeyboardShortcutsDialog(context),
               ),
               const SizedBox(width: BkSpace.sm),
               HomeUserAccountMenu(

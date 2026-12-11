@@ -103,7 +103,8 @@ class PurchaseInvoiceDetailsDialog extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              '${line.quantity} × ${line.unitCost.toStringAsFixed(2)} ${invoice.currencyCode}'
+                              '${line.quantity}${line.unitDisplayLabel.isNotEmpty ? ' ${line.unitDisplayLabel}' : ''} × ${line.unitCost.toStringAsFixed(2)} ${invoice.currencyCode}'
+                              '${line.unitSnapshot != null && line.unitSnapshot!.appliedConversionFactor != 1.0 ? '  (= ${line.effectiveBaseQuantityInt})' : ''}'
                               '${line.updatedSellPrice != null && line.updatedSellPrice! > 0 ? '  •  ${l10n.purchaseSellPriceLabel}: ${line.updatedSellPrice!.toStringAsFixed(2)}' : ''}',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,

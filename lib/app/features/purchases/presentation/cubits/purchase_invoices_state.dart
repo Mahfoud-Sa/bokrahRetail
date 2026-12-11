@@ -20,16 +20,24 @@ class PurchaseInvoicesLoading extends PurchaseInvoicesState {
 class PurchaseInvoicesLoaded extends PurchaseInvoicesState {
   final List<PurchaseInvoiceEntity> invoices;
   final String searchQuery;
+  final int? selectedSupplierId;
   final bool isSubmitting;
 
   const PurchaseInvoicesLoaded({
     required this.invoices,
     this.searchQuery = '',
+    this.selectedSupplierId,
     this.isSubmitting = false,
   });
 
-  List<PurchaseInvoiceEntity> get filteredInvoices =>
-      const SearchPurchaseInvoicesUseCase()(invoices, searchQuery);
+  List<PurchaseInvoiceEntity> get filteredInvoices {
+    final bySupplier = selectedSupplierId == null
+        ? invoices
+        : invoices
+              .where((inv) => inv.supplierId == selectedSupplierId)
+              .toList(growable: false);
+    return const SearchPurchaseInvoicesUseCase()(bySupplier, searchQuery);
+  }
 
   double get totalSpent =>
       invoices.fold<double>(0.0, (sum, inv) => sum + inv.total);
@@ -43,17 +51,27 @@ class PurchaseInvoicesLoaded extends PurchaseInvoicesState {
   PurchaseInvoicesLoaded copyWith({
     List<PurchaseInvoiceEntity>? invoices,
     String? searchQuery,
+    int? selectedSupplierId,
+    bool clearSupplierFilter = false,
     bool? isSubmitting,
   }) {
     return PurchaseInvoicesLoaded(
       invoices: invoices ?? this.invoices,
       searchQuery: searchQuery ?? this.searchQuery,
+      selectedSupplierId: clearSupplierFilter
+          ? null
+          : (selectedSupplierId ?? this.selectedSupplierId),
       isSubmitting: isSubmitting ?? this.isSubmitting,
     );
   }
 
   @override
-  List<Object?> get props => [invoices, searchQuery, isSubmitting];
+  List<Object?> get props => [
+    invoices,
+    searchQuery,
+    selectedSupplierId,
+    isSubmitting,
+  ];
 }
 
 class PurchaseInvoicesError extends PurchaseInvoicesState {
