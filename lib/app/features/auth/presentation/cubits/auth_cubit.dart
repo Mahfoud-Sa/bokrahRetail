@@ -171,7 +171,7 @@ class AuthCubit extends Cubit<AuthState> {
     } catch (_) {}
     try {
       if (singelton.isRegistered<StoreCubit>()) {
-        singelton<StoreCubit>().setHasStore(false);
+        await singelton<StoreCubit>().clearStoreSession();
       }
     } catch (_) {}
     emit(AuthState.initial());
@@ -411,6 +411,17 @@ class AuthCubit extends Cubit<AuthState> {
     ));
 
     try {
+      // Clear any previous account's session and store cache before registering
+      // so the new account never inherits the previous user's token or store.
+      try {
+        await _authService.signOut();
+      } catch (_) {}
+      try {
+        if (singelton.isRegistered<StoreCubit>()) {
+          await singelton<StoreCubit>().clearStoreSession();
+        }
+      } catch (_) {}
+
       final session = await _authService.register(
         name: cleanName,
         email: cleanEmail,
@@ -430,7 +441,7 @@ class AuthCubit extends Cubit<AuthState> {
         }
       } catch (_) {}
 
-      emit(state.copyWith(
+      emit(AuthState.initial().copyWith(
         status: AuthStatus.authenticated,
         email: cleanEmail,
         rawPhoneNumber: cleanPhone,

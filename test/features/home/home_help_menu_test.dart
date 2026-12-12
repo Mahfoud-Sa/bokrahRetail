@@ -4,6 +4,8 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_desktop_menu_bar.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
@@ -121,7 +123,7 @@ Widget _buildHarness({
 void main() {
   group('HomeHelpMenu & KeyboardShortcutsDialog', () {
     testWidgets(
-      'opens help menu next to notifications and displays keyboard shortcuts dialog in English LTR',
+      'opens help menu and displays keyboard shortcuts dialog in English LTR',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -133,19 +135,11 @@ void main() {
           _buildHarness(
             settingsCubit: settingsCubit,
             child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 0,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () {},
+              body: Builder(
+                builder: (context) => HomeHelpMenu(
+                  onOpenKeyboardShortcuts: () =>
+                      showKeyboardShortcutsDialog(context),
+                ),
               ),
             ),
           ),
@@ -271,19 +265,11 @@ void main() {
           _buildHarness(
             settingsCubit: settingsCubit,
             child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 0,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () {},
+              body: Builder(
+                builder: (context) => HomeHelpMenu(
+                  onOpenKeyboardShortcuts: () =>
+                      showKeyboardShortcutsDialog(context),
+                ),
               ),
             ),
           ),
@@ -434,11 +420,22 @@ void main() {
               body: Column(
                 children: [
                   Builder(
-                    builder: (context) => HomeDesktopTopBar(
+                    builder: (context) => HomeDesktopMenuBar(
                       selectedIndex: 0,
-                      accountMenuKey: accountKey,
+                      isSidebarVisible: true,
+                      isGuest: false,
+                      userState: AppUserState.authenticatedWithStore,
+                      onSelectPage: (_) {},
+                      onShowSidebar: () {},
+                      onToggleSidebar: () {},
                       onOpenSync: () {},
                       onOpenNotifications: () {},
+                      onOpenUpdates: () {},
+                      onOpenProfile: () {},
+                      onOpenSettings: () {},
+                      onOpenStoreProfile: () {},
+                      onAddStore: () {},
+                      onOpenDocumentDesigner: () {},
                       onOpenOnboarding: () => showAppOnboardingTour(
                         context: context,
                         targets: HomeOnboardingTargets(
@@ -449,16 +446,27 @@ void main() {
                         ),
                         onFinish: () => finished = true,
                       ),
-                      onOpenUpdates: () {},
-                      onOpenProfile: () {},
-                      onOpenSettings: () {},
-                      onOpenStoreProfile: () {},
-                      onAddStore: () {},
+                      onOpenKeyboardShortcuts: () {},
                       onShowAppInfo: () {},
                       onSignIn: () {},
                       onRegister: () {},
                       onSignOut: () {},
                     ),
+                  ),
+                  HomeDesktopTopBar(
+                    selectedIndex: 0,
+                    accountMenuKey: accountKey,
+                    onOpenSync: () {},
+                    onOpenNotifications: () {},
+                    onOpenUpdates: () {},
+                    onOpenProfile: () {},
+                    onOpenSettings: () {},
+                    onOpenStoreProfile: () {},
+                    onAddStore: () {},
+                    onShowAppInfo: () {},
+                    onSignIn: () {},
+                    onRegister: () {},
+                    onSignOut: () {},
                   ),
                   Expanded(
                     child: Row(
@@ -496,14 +504,10 @@ void main() {
           }
         }
 
-        // Trigger onboarding tour from Help menu
-        await tester.tap(
-          find.byKey(const ValueKey('header_help_menu_trigger')),
-        );
+        // Trigger onboarding tour from Menu Bar Help menu
+        await tester.tap(find.byKey(const ValueKey('menu_bar_help')));
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(const ValueKey('help_menu_onboarding_item')),
-        );
+        await tester.tap(find.byKey(const ValueKey('menu_bar_onboarding')));
         await pumpCoachMarkTransition();
 
         expect(
@@ -536,7 +540,7 @@ void main() {
     );
 
     testWidgets(
-      'hides help icon in HomeDesktopTopBar when user is a guest',
+      'does not duplicate help icon in HomeDesktopTopBar',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;

@@ -44,8 +44,7 @@ class HomeHelpMenu extends StatelessWidget {
             Icons.rocket_launch_outlined,
             size: BkIconSize.small + 2,
           ),
-          onPressed:
-              onOpenOnboarding ?? () => showAppOnboardingDialog(context),
+          onPressed: onOpenOnboarding ?? () => showAppOnboardingDialog(context),
           child: Text(l10n.helpMenuOnboarding),
         ),
         MenuItemButton(
@@ -122,6 +121,10 @@ class KeyboardShortcutsDialog extends StatelessWidget {
           _ShortcutEntry(
             keys: const ['Ctrl', ','],
             description: l10n.shortcutOpenSettings,
+          ),
+          _ShortcutEntry(
+            keys: const ['Ctrl', 'B'],
+            description: l10n.shortcutToggleSidebar,
           ),
           _ShortcutEntry(
             keys: const ['Esc'],

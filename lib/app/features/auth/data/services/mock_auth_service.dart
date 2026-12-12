@@ -297,16 +297,17 @@ class MockAuthService implements AuthService {
       } else {
         storeService = StoreService();
       }
-      final existingStore = await storeService.getStoreInfo();
+      final baseStore = storeService.defaultEntity;
       await storeService.updateStoreInfo(
-        existingStore.copyWith(
+        baseStore.copyWith(
+          id: '',
           nameAr: cleanName,
           nameEn: cleanName,
           email: cleanEmail,
           phoneNumber: cleanPhone,
           mobileNumber: cleanPhone,
-          shortAddress: address ?? existingStore.shortAddress,
-          street: address ?? existingStore.street,
+          shortAddress: address ?? baseStore.shortAddress,
+          street: address ?? baseStore.street,
         ),
       );
     } catch (_) {

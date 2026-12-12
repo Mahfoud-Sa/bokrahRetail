@@ -28,14 +28,20 @@ class StoreCubit extends Cubit<StoreState> {
     try {
       final info = await service.getStoreInfo();
       final hasRegistered = await service.hasRegisteredStore(userIdOrEmail);
-      final activeId = await service.getActiveStoreId() ?? int.tryParse(info.id);
-      final cachedStores = await service.getCachedAccessibleStores();
+      final activeId = hasRegistered
+          ? (await service.getActiveStoreId() ?? int.tryParse(info.id))
+          : null;
+      final cachedStores = hasRegistered
+          ? await service.getCachedAccessibleStores()
+          : const <StoreEntity>[];
 
       emit(StoreLoaded(
         store: info,
         hasStore: hasRegistered,
         activeStoreId: activeId,
-        accessibleStores: cachedStores.isNotEmpty ? cachedStores : [info],
+        accessibleStores: hasRegistered
+            ? (cachedStores.isNotEmpty ? cachedStores : [info])
+            : const [],
       ));
 
       // Attempt background refresh of user's accessible stores
@@ -177,6 +183,13 @@ class StoreCubit extends Cubit<StoreState> {
     if (currentState is StoreLoaded) {
       emit(currentState.copyWith(hasStore: value));
     }
+  }
+
+  /// Purges all cached store context from storage and memory on logout or
+  /// before authenticating a new account.
+  Future<void> clearStoreSession() async {
+    await service.clearSessionStoreCache();
+    emit(const StoreInitial());
   }
 
   Future<void> markStoreRegistered(StoreEntity info, [String? userIdOrEmail]) async {

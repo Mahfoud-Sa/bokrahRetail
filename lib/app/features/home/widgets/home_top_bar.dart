@@ -5,16 +5,11 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
-import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
-import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/widgets/sync_status_badge.dart';
-import 'package:bokrah_retailer/app/features/users/data/entities/user_entity.dart';
-import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
-import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -36,6 +31,9 @@ class HomePageMeta {
     required bool isArabic,
   }) {
     final l10n = AppLocalizations.of(context);
+    final salesPurchases =
+        l10n?.menuBarSalesPurchases ??
+        (isArabic ? 'المبيعات والمشتريات' : 'Sales & Purchases');
     final accounting =
         l10n?.sectionAccounting ??
         (isArabic ? 'المحاسبة والمالية' : 'Accounting & Finance');
@@ -47,6 +45,7 @@ class HomePageMeta {
         (isArabic ? 'النظام والإدارة' : 'System & Settings');
 
     final section = switch (index) {
+      17 || 18 || 20 => salesPurchases,
       >= 0 && <= 5 => accounting,
       (>= 6 && <= 10) || 14 || 15 => inventory,
       (>= 11 && <= 13) || 16 || 19 || 21 => system,
@@ -79,7 +78,10 @@ class HomePageMeta {
         14 => 'شجرة الفئات',
         15 => 'إدارة الشركات والعلامات',
         16 => l10n?.settingsPageTitle ?? 'الإعدادات والمظهر',
+        17 => l10n?.posTitle ?? 'نقطة البيع',
+        18 => l10n?.purchaseInvoicesTitle ?? 'فواتير المشتريات',
         19 => l10n?.currenciesTitle ?? 'العملات',
+        20 => l10n?.suppliersTitle ?? 'الموردون',
         21 => l10n?.docDesignerTitle ?? 'مصمم المستندات والقوالب',
         _ => l10n?.appName ?? 'بكرة للمحاسبة',
       };
@@ -102,7 +104,10 @@ class HomePageMeta {
       14 => 'Category Tree',
       15 => 'Companies & Brands',
       16 => l10n?.settingsPageTitle ?? 'Settings & Appearance',
+      17 => l10n?.posTitle ?? 'Point of Sale',
+      18 => l10n?.purchaseInvoicesTitle ?? 'Purchase Invoices',
       19 => l10n?.currenciesTitle ?? 'Currencies',
+      20 => l10n?.suppliersTitle ?? 'Suppliers',
       21 => l10n?.docDesignerTitle ?? 'Document Designer & Templates',
       _ => l10n?.appName ?? 'Bokrah Accounting',
     };
@@ -127,7 +132,10 @@ class HomePageMeta {
       14 => Icons.account_tree_rounded,
       15 => Icons.business_outlined,
       16 => Icons.tune_rounded,
+      17 => Icons.point_of_sale_outlined,
+      18 => Icons.local_shipping_outlined,
       19 => Icons.currency_exchange_rounded,
+      20 => Icons.store_mall_directory_outlined,
       21 => Icons.design_services_outlined,
       _ => Icons.circle_outlined,
     };
@@ -137,14 +145,12 @@ class HomePageMeta {
 /// Three-zone desktop workspace header for [HomePage].
 ///
 /// - Zone A (Start): Page icon, section breadcrumb, and current page title.
-/// - Zone B (Middle): Active store switcher and progressive-disclosure sync status.
-/// - Zone C (End): Update indicator (conditional), notifications, help menu, and user account menu.
+/// - Zone B (Middle): Progressive-disclosure sync status.
+/// - Zone C (End): Update indicator (conditional), notifications, and user account menu.
 class HomeDesktopTopBar extends StatelessWidget {
   final int selectedIndex;
   final VoidCallback onOpenSync;
   final VoidCallback onOpenNotifications;
-  final VoidCallback? onOpenKeyboardShortcuts;
-  final VoidCallback? onOpenOnboarding;
   final GlobalKey? accountMenuKey;
   final VoidCallback onOpenUpdates;
   final VoidCallback onOpenProfile;
@@ -161,8 +167,6 @@ class HomeDesktopTopBar extends StatelessWidget {
     required this.selectedIndex,
     required this.onOpenSync,
     required this.onOpenNotifications,
-    this.onOpenKeyboardShortcuts,
-    this.onOpenOnboarding,
     this.accountMenuKey,
     required this.onOpenUpdates,
     required this.onOpenProfile,
@@ -195,7 +199,7 @@ class HomeDesktopTopBar extends StatelessWidget {
     final showWorkspaceZone = !isGuest;
 
     return Container(
-      height: 60,
+      height: 52,
       padding: const EdgeInsetsDirectional.symmetric(horizontal: BkSpace.lg),
       decoration: BoxDecoration(
         color: tokens['surface']!,
@@ -253,16 +257,6 @@ class HomeDesktopTopBar extends StatelessWidget {
                 icon: Icons.notifications_outlined,
                 onPressed: onOpenNotifications,
               ),
-              if (!isGuest && (authState?.isAuthenticated ?? false)) ...[
-                const SizedBox(width: BkSpace.xs),
-                HomeHelpMenu(
-                  onOpenKeyboardShortcuts:
-                      onOpenKeyboardShortcuts ??
-                      () => showKeyboardShortcutsDialog(context),
-                  onOpenOnboarding:
-                      onOpenOnboarding ?? () => showAppOnboardingDialog(context),
-                ),
-              ],
               const SizedBox(width: BkSpace.sm),
               HomeUserAccountMenu(
                 key: accountMenuKey,
@@ -633,19 +627,26 @@ class HomeUserAccountMenu extends StatelessWidget {
       );
     }
 
-    SessionState? sessionState;
+    AuthState? authState;
     try {
-      sessionState = context.watch<SessionCubit>().state;
+      authState = context.watch<AuthCubit>().state;
     } catch (_) {}
-    final operator = sessionState?.currentOperator;
 
     AppUserState userState = AppUserState.authenticatedWithStore;
     try {
       userState = AppAccessGuard.getUserState(context);
     } catch (_) {}
 
-    final displayName = operator?.name ?? (l10n?.myProfile ?? 'User');
-    final roleLabel = operator?.role.displayName ?? '';
+    final authUserName = authState?.userName?.trim() ?? '';
+    final authEmail = authState?.email.trim() ?? '';
+    final displayName = authUserName.isNotEmpty
+        ? authUserName
+        : (authEmail.isNotEmpty
+              ? authEmail
+              : (isArabic ? 'المستخدم' : 'User'));
+    final roleLabel = (authState != null && authState.roles.isNotEmpty)
+        ? authState.roles.first
+        : '';
     final initials = _initialsFor(displayName);
 
     return MenuAnchor(
@@ -726,7 +727,8 @@ class HomeUserAccountMenu extends StatelessWidget {
             l10n?.myProfile ?? (isArabic ? 'ملفي الشخصي' : 'My Profile'),
           ),
         ),
-        if (operator?.role == OperatorRole.admin ||
+        if ((authState?.roles.any((r) => r.toLowerCase() == 'admin') ??
+                false) ||
             userState == AppUserState.authenticatedWithStore)
           MenuItemButton(
             leadingIcon: const Icon(

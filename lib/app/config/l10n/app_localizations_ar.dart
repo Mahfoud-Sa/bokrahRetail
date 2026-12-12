@@ -2090,4 +2090,82 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get appOnboardingStep4Bullet3 =>
       'صدّر الفواتير بصيغة PDF أو اطبعها مباشرة بإعدادات كل جهاز';
+
+  @override
+  String get menuBarHome => 'الرئيسية';
+
+  @override
+  String get menuBarFile => 'ملف';
+
+  @override
+  String get menuBarSalesPurchases => 'المبيعات والمشتريات';
+
+  @override
+  String get menuBarInventory => 'المخزون';
+
+  @override
+  String get menuBarAccounting => 'المحاسبة';
+
+  @override
+  String get menuBarView => 'عرض';
+
+  @override
+  String get menuBarSettings => 'الإعدادات';
+
+  @override
+  String get menuBarHelp => 'مساعدة';
+
+  @override
+  String get menuBarShowSidebar => 'إظهار القائمة الجانبية';
+
+  @override
+  String get menuBarHideSidebar => 'إخفاء القائمة الجانبية';
+
+  @override
+  String get menuBarSync => 'المزامنة';
+
+  @override
+  String get menuBarCheckUpdates => 'التحقق من التحديثات';
+
+  @override
+  String get menuBarDashboard => 'لوحة التحكم المحاسبية';
+
+  @override
+  String get menuBarSalesTransactions => 'المبيعات والمعاملات';
+
+  @override
+  String get menuBarJournalEntries => 'القيود اليومية';
+
+  @override
+  String get menuBarInvoices => 'إدارة الفواتير';
+
+  @override
+  String get menuBarFinancialReports => 'التقارير المالية';
+
+  @override
+  String get menuBarItemsList => 'قائمة العناصر';
+
+  @override
+  String get menuBarDepartments => 'الأقسام';
+
+  @override
+  String get menuBarCategoryTree => 'شجرة الفئات';
+
+  @override
+  String get menuBarCompanies => 'الشركات والعلامات';
+
+  @override
+  String get menuBarWarehouses => 'المستودعات';
+
+  @override
+  String get menuBarUnits => 'وحدات القياس';
+
+  @override
+  String get menuBarBarcodes => 'الباركودات';
+
+  @override
+  String get menuBarUserManagement => 'إدارة المستخدمين';
+
+  @override
+  String get shortcutToggleSidebar => 'إظهار أو إخفاء القائمة الجانبية';
 }

@@ -824,6 +824,32 @@ abstract class AppLocalizations {
   String get appOnboardingStep4Bullet1;
   String get appOnboardingStep4Bullet2;
   String get appOnboardingStep4Bullet3;
+  String get menuBarHome;
+  String get menuBarFile;
+  String get menuBarSalesPurchases;
+  String get menuBarInventory;
+  String get menuBarAccounting;
+  String get menuBarView;
+  String get menuBarSettings;
+  String get menuBarHelp;
+  String get menuBarShowSidebar;
+  String get menuBarHideSidebar;
+  String get menuBarSync;
+  String get menuBarCheckUpdates;
+  String get menuBarDashboard;
+  String get menuBarSalesTransactions;
+  String get menuBarJournalEntries;
+  String get menuBarInvoices;
+  String get menuBarFinancialReports;
+  String get menuBarItemsList;
+  String get menuBarDepartments;
+  String get menuBarCategoryTree;
+  String get menuBarCompanies;
+  String get menuBarWarehouses;
+  String get menuBarUnits;
+  String get menuBarBarcodes;
+  String get menuBarUserManagement;
+  String get shortcutToggleSidebar;
 }
 
 class _AppLocalizationsDelegate

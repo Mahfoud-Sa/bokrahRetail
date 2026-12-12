@@ -2103,4 +2103,82 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appOnboardingStep4Bullet3 =>
       'Export PDFs or print directly with per-workstation printer settings';
+
+  @override
+  String get menuBarHome => 'Home';
+
+  @override
+  String get menuBarFile => 'File';
+
+  @override
+  String get menuBarSalesPurchases => 'Sales & Purchases';
+
+  @override
+  String get menuBarInventory => 'Inventory';
+
+  @override
+  String get menuBarAccounting => 'Accounting';
+
+  @override
+  String get menuBarView => 'View';
+
+  @override
+  String get menuBarSettings => 'Settings';
+
+  @override
+  String get menuBarHelp => 'Help';
+
+  @override
+  String get menuBarShowSidebar => 'Show Sidebar';
+
+  @override
+  String get menuBarHideSidebar => 'Hide Sidebar';
+
+  @override
+  String get menuBarSync => 'Synchronization';
+
+  @override
+  String get menuBarCheckUpdates => 'Check for Updates';
+
+  @override
+  String get menuBarDashboard => 'Accounting Dashboard';
+
+  @override
+  String get menuBarSalesTransactions => 'Sales & Transactions';
+
+  @override
+  String get menuBarJournalEntries => 'Journal Entries';
+
+  @override
+  String get menuBarInvoices => 'Invoice Management';
+
+  @override
+  String get menuBarFinancialReports => 'Financial Reports';
+
+  @override
+  String get menuBarItemsList => 'Items List';
+
+  @override
+  String get menuBarDepartments => 'Departments';
+
+  @override
+  String get menuBarCategoryTree => 'Category Tree';
+
+  @override
+  String get menuBarCompanies => 'Companies & Brands';
+
+  @override
+  String get menuBarWarehouses => 'Warehouses';
+
+  @override
+  String get menuBarUnits => 'Units of Measure';
+
+  @override
+  String get menuBarBarcodes => 'Barcodes';
+
+  @override
+  String get menuBarUserManagement => 'User Management';
+
+  @override
+  String get shortcutToggleSidebar => 'Show or hide sidebar';
 }

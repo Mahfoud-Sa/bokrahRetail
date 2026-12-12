@@ -244,16 +244,19 @@ class _RegisterPageContentState extends State<_RegisterPageContent> {
         } else {
           storeService = StoreService();
         }
-        final existingStore = await storeService.getStoreInfo();
+        final baseStore = storeService.defaultEntity;
         await storeService.updateStoreInfo(
-          existingStore.copyWith(
+          baseStore.copyWith(
+            id: '',
             nameAr: name,
             nameEn: name,
             email: email,
             phoneNumber: fullPhone,
             mobileNumber: fullPhone,
-            shortAddress: addressText.isNotEmpty ? addressText : existingStore.shortAddress,
-            street: addressText.isNotEmpty ? addressText : existingStore.street,
+            shortAddress: addressText.isNotEmpty
+                ? addressText
+                : baseStore.shortAddress,
+            street: addressText.isNotEmpty ? addressText : baseStore.street,
           ),
         );
       } catch (_) {}

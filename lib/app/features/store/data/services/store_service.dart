@@ -65,6 +65,18 @@ class StoreService {
     await prefs.remove(_activeStoreIdKey);
   }
 
+  /// Clears all active-session store cache keys on logout or new account
+  /// registration so the previous account's store never leaks into the next.
+  Future<void> clearSessionStoreCache() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+    await prefs.remove(_legacyStorageKey);
+    await prefs.remove(_activeStoreIdKey);
+    await prefs.remove(_accessibleStoresKey);
+    await prefs.remove(_hasStoreKey);
+    await prefs.remove(_legacyHasStoreKey);
+  }
+
   /// Caches list of accessible stores for offline/immediate UI rendering
   Future<void> cacheAccessibleStores(List<StoreEntity> stores) async {
     try {

@@ -822,5 +822,67 @@ void main() {
         expect(panelRect.height, lessThan(740 * 0.65));
       },
     );
+
+    testWidgets(
+      'HomeUserAccountMenu displays authenticated AuthState userName instead of another SessionCubit operator',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        final store = _makeStore(
+          id: '1',
+          nameAr: 'متجر النور',
+          nameEn: 'Al-Noor Store',
+        );
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            authState: AuthState.initial().copyWith(
+              status: AuthStatus.authenticated,
+              userName: 'Current Logged User',
+              email: 'current@bokrah.app',
+              roles: const ['Admin'],
+            ),
+            sessionState: SessionState(
+              currentOperator: _makeOperator(
+                name: 'Other Seeded Operator',
+                role: OperatorRole.cashier,
+              ),
+            ),
+            storeState: StoreLoaded(
+              store: store,
+              hasStore: true,
+              activeStoreId: 1,
+              accessibleStores: [store],
+            ),
+            syncState: const SyncState(phase: SyncPhase.synced),
+            updateState: const AppUpdateInitial(),
+            child: Scaffold(
+              body: HomeDesktopTopBar(
+                selectedIndex: 0,
+                onOpenSync: () {},
+                onOpenNotifications: () {},
+                onOpenUpdates: () {},
+                onOpenProfile: () {},
+                onOpenSettings: () {},
+                onOpenStoreProfile: () {},
+                onAddStore: () {},
+                onShowAppInfo: () {},
+                onSignIn: () {},
+                onRegister: () {},
+                onSignOut: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Current Logged User'), findsOneWidget);
+        expect(find.text('Other Seeded Operator'), findsNothing);
+      },
+    );
   });
 }

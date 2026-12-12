@@ -457,16 +457,17 @@ class ApiAuthService implements AuthService {
       } else {
         storeService = StoreService();
       }
-      final existingStore = await storeService.getStoreInfo();
+      final baseStore = storeService.defaultEntity;
       await storeService.updateStoreInfo(
-        existingStore.copyWith(
+        baseStore.copyWith(
+          id: '',
           nameAr: name,
           nameEn: name,
           email: email,
-          phoneNumber: phoneNumber ?? existingStore.phoneNumber,
-          mobileNumber: phoneNumber ?? existingStore.mobileNumber,
-          shortAddress: address ?? existingStore.shortAddress,
-          street: address ?? existingStore.street,
+          phoneNumber: phoneNumber ?? baseStore.phoneNumber,
+          mobileNumber: phoneNumber ?? baseStore.mobileNumber,
+          shortAddress: address ?? baseStore.shortAddress,
+          street: address ?? baseStore.street,
         ),
       );
     } catch (_) {

@@ -24,6 +24,7 @@ import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cub
 import 'package:bokrah_retailer/app/features/home/notification_page.dart';
 import 'package:bokrah_retailer/app/features/home/side_bar_item.dart';
 import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_desktop_menu_bar.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/core/widgets/pages/coming_soon_page.dart';
@@ -60,6 +61,7 @@ class _HomePageState extends State<HomePage> {
   PackageInfo? _packageInfo;
   bool isItemsExpanded = true;
   bool isSettingsExpanded = false;
+  bool _isSidebarVisible = true;
   bool _hasPromptedUpdateThisSession = false;
   bool _isShortcutsDialogOpen = false;
   bool _isOnboardingTourOpen = false;
@@ -253,12 +255,14 @@ class _HomePageState extends State<HomePage> {
               TextButton(
                 style: TextButton.styleFrom(foregroundColor: Colors.red),
                 child: Text(isArabic ? 'تسجيل الخروج' : 'Log Out'),
-                onPressed: () {
+                onPressed: () async {
                   Navigator.of(dialogContext).pop();
                   try {
-                    context.read<AuthCubit>().logout();
+                    await context.read<AuthCubit>().logout();
                   } catch (_) {}
-                  context.go('/login');
+                  if (mounted) {
+                    context.go('/login');
+                  }
                 },
               ),
             ],
@@ -1020,8 +1024,6 @@ class _HomePageState extends State<HomePage> {
       selectedIndex: selectedIndex,
       onOpenSync: () => context.push('/sync'),
       onOpenNotifications: _openNotifications,
-      onOpenKeyboardShortcuts: _openKeyboardShortcuts,
-      onOpenOnboarding: _openOnboarding,
       accountMenuKey: _accountMenuTourKey,
       onOpenUpdates: _openUpdates,
       onOpenProfile: () => setState(() => selectedIndex = 12),
@@ -1032,6 +1034,56 @@ class _HomePageState extends State<HomePage> {
       onSignIn: () => context.go('/login'),
       onRegister: () => context.go('/register'),
       onSignOut: _showLogoutDialog,
+    );
+
+    final isAdmin =
+        (authState?.roles.any((r) => r.toLowerCase() == 'admin') ?? false) ||
+        (sessionState?.isAdmin ?? false);
+
+    final Widget desktopMenuBar = BlocBuilder<AppUpdateCubit, AppUpdateState>(
+      builder: (context, updateState) {
+        return HomeDesktopMenuBar(
+          selectedIndex: selectedIndex,
+          isSidebarVisible: _isSidebarVisible,
+          isGuest: isGuest,
+          userState: userState,
+          isAdmin: isAdmin,
+          canAccessAccounting: canAccessAccounting,
+          canAccessUsers: canAccessUsers,
+          hasUpdate: updateState.hasUnskippedUpdate,
+          onSelectPage: (index) => setState(() => selectedIndex = index),
+          onShowSidebar: () {
+            if (!_isSidebarVisible) {
+              setState(() => _isSidebarVisible = true);
+            }
+          },
+          onToggleSidebar: () =>
+              setState(() => _isSidebarVisible = !_isSidebarVisible),
+          onOpenSync: () => context.push('/sync'),
+          onOpenNotifications: _openNotifications,
+          onOpenUpdates: _openUpdates,
+          onOpenProfile: () => setState(() => selectedIndex = 12),
+          onOpenSettings: () => setState(() => selectedIndex = 16),
+          onOpenStoreProfile: () => setState(() => selectedIndex = 13),
+          onAddStore: _openAddStore,
+          onOpenDocumentDesigner: () {
+            if (isGuest) {
+              _showGuestPromptDialog(
+                context: context,
+                title: AppLocalizations.of(context)!.docDesignerTitle,
+                message: AppLocalizations.of(context)!.docDesignerReadOnlyNotice,
+              );
+            }
+            setState(() => selectedIndex = 21);
+          },
+          onOpenOnboarding: _openOnboarding,
+          onOpenKeyboardShortcuts: _openKeyboardShortcuts,
+          onShowAppInfo: _showVersionInfo,
+          onSignIn: () => context.go('/login'),
+          onRegister: () => context.go('/register'),
+          onSignOut: _showLogoutDialog,
+        );
+      },
     );
 
     return BlocListener<AppUpdateCubit, AppUpdateState>(
@@ -1055,6 +1107,8 @@ class _HomePageState extends State<HomePage> {
                 _openKeyboardShortcuts,
             const SingleActivator(LogicalKeyboardKey.comma, control: true):
                 () => setState(() => selectedIndex = 16),
+            const SingleActivator(LogicalKeyboardKey.keyB, control: true):
+                () => setState(() => _isSidebarVisible = !_isSidebarVisible),
             const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
                 setState(() => selectedIndex = 0),
             const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
@@ -1095,21 +1149,30 @@ class _HomePageState extends State<HomePage> {
                     Expanded(child: pages[selectedIndex]),
                   ],
                 )
-              : Row(
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    sidebarContent,
+                    desktopMenuBar,
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      child: Row(
                         children: [
-                          topBar,
-                          _buildVerificationBanner(context, isArabic),
-                          _buildStoreSetupBanner(context, isArabic),
-                          AppIconUpdateReapplyBanner(
-                            isAdmin:
-                                !isGuest && (sessionState?.isAdmin ?? false),
+                          if (_isSidebarVisible) sidebarContent,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                topBar,
+                                _buildVerificationBanner(context, isArabic),
+                                _buildStoreSetupBanner(context, isArabic),
+                                AppIconUpdateReapplyBanner(
+                                  isAdmin:
+                                      !isGuest &&
+                                      (sessionState?.isAdmin ?? false),
+                                ),
+                                Expanded(child: pages[selectedIndex]),
+                              ],
+                            ),
                           ),
-                          Expanded(child: pages[selectedIndex]),
                         ],
                       ),
                     ),
