@@ -90,7 +90,7 @@ void main() {
     tearDown(() => cubit.close());
 
     test('enforces stock limits and supports barcode lookup', () async {
-      await cubit.loadCatalog(isTaxEnabled: false, taxRate: 0.0);
+      await cubit.loadCatalog();
       final loaded = cubit.state as PosLoaded;
       final mouse = loaded.catalogItems.firstWhere((i) => i.id == 1);
       final emptyItem = loaded.catalogItems.firstWhere((i) => i.id == 2);
@@ -103,17 +103,22 @@ void main() {
 
       final updated = cubit.state as PosLoaded;
       expect(updated.quantityInCart(1), 2);
+      expect(updated.totals.taxRate, 0.0);
+      expect(updated.totals.taxAmount, 0.0);
       expect(updated.totals.total, 30.0);
     });
 
     test(
-      'clears cart and refreshes stock after completing cash sale',
+      'clears cart and refreshes stock after completing cash sale without tax',
       () async {
-        await cubit.loadCatalog(isTaxEnabled: false, taxRate: 0.0);
+        await cubit.loadCatalog();
         expect(cubit.addByBarcode('MOUSE-001'), PosCartFeedback.added);
 
         final result = await cubit.completeCashSale(amountReceived: 20.0);
         expect(result.isSuccess, isTrue);
+        expect(result.sale!.taxRate, 0.0);
+        expect(result.sale!.taxAmount, 0.0);
+        expect(result.sale!.total, 15.0);
 
         final postSale = cubit.state as PosLoaded;
         expect(postSale.cartItems, isEmpty);

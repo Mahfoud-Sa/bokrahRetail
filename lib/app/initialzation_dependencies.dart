@@ -21,6 +21,9 @@ import 'features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'features/settings/data/services/desktop_icon_host.dart';
 import 'features/settings/presentation/cubits/app_icon_cubit.dart';
 
+// App Onboarding Feature Dependencies
+import 'features/onboarding/onboarding.dart';
+
 // Document Designer & Template Management Dependencies
 import 'features/document_designer/data/datasources/document_template_local_datasource.dart';
 import 'features/document_designer/data/datasources/workstation_printer_local_datasource.dart';
@@ -797,6 +800,15 @@ Future<void> initializationDependencies() async {
         printerRepository: singelton<WorkstationPrinterRepository>(),
         loadOsPrinters: singelton<WindowsPrintService>().listAvailablePrinters,
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 16. App Onboarding Feature Dependencies
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<OnboardingLocalDataSource>()) {
+    singelton.registerSingleton<OnboardingLocalDataSource>(
+      OnboardingLocalDataSourceImpl(sharedPreferences: prefs),
     );
   }
 }

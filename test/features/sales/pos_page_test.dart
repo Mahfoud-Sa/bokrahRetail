@@ -80,11 +80,7 @@ void main() {
       );
       addTearDown(cubit.close);
 
-      await cubit.loadCatalog(
-        isTaxEnabled: false,
-        taxRate: 0.0,
-        currencyCode: 'JOD',
-      );
+      await cubit.loadCatalog(currencyCode: 'JOD');
 
       await tester.pumpWidget(
         MaterialApp(
@@ -106,6 +102,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('×1'), findsOneWidget);
+      expect(find.textContaining('VAT'), findsNothing);
 
       // Open Cash Checkout dialog
       await tester.tap(find.text('Checkout'));
@@ -120,6 +117,9 @@ void main() {
       // Retail Tax Receipt should be shown and stock decremented
       expect(find.text('Retail Tax Receipt'), findsOneWidget);
       expect(salesRepo.sales.length, 1);
+      expect(salesRepo.sales.first.taxAmount, 0.0);
+      expect(salesRepo.sales.first.taxRate, 0.0);
+      expect(salesRepo.sales.first.total, 40.0);
       expect((await itemsRepo.getItemById(1))!.quantity, 2);
     },
   );

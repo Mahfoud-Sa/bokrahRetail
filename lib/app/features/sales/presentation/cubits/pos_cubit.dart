@@ -19,11 +19,7 @@ class PosCubit extends Cubit<PosState> {
        _completeSaleUseCase = completeSaleUseCase,
        super(const PosInitial());
 
-  Future<void> loadCatalog({
-    bool? isTaxEnabled,
-    double? taxRate,
-    String? currencyCode,
-  }) async {
+  Future<void> loadCatalog({String? currencyCode}) async {
     final previous = state is PosLoaded ? state as PosLoaded : null;
     if (previous == null) {
       emit(const PosLoading());
@@ -57,8 +53,6 @@ class PosCubit extends Cubit<PosState> {
           searchQuery: previous?.searchQuery ?? '',
           inStockOnly: previous?.inStockOnly ?? false,
           discount: previous?.discount ?? 0.0,
-          isTaxEnabled: isTaxEnabled ?? previous?.isTaxEnabled ?? true,
-          taxRate: taxRate ?? previous?.taxRate ?? 0.0,
           currencyCode: currencyCode ?? previous?.currencyCode ?? 'YER',
         ),
       );
@@ -67,25 +61,13 @@ class PosCubit extends Cubit<PosState> {
     }
   }
 
-  void updateStorePricingConfig({
-    required bool isTaxEnabled,
-    required double taxRate,
-    required String currencyCode,
-  }) {
+  void updateStorePricingConfig({required String currencyCode}) {
     final current = state;
     if (current is! PosLoaded) return;
-    if (current.isTaxEnabled == isTaxEnabled &&
-        current.taxRate == taxRate &&
-        current.currencyCode == currencyCode) {
+    if (current.currencyCode == currencyCode) {
       return;
     }
-    emit(
-      current.copyWith(
-        isTaxEnabled: isTaxEnabled,
-        taxRate: taxRate,
-        currencyCode: currencyCode,
-      ),
-    );
+    emit(current.copyWith(currencyCode: currencyCode));
   }
 
   void setSearchQuery(String query) {
@@ -235,8 +217,8 @@ class PosCubit extends Cubit<PosState> {
         CompleteSaleParams(
           cartItems: current.cartItems,
           discount: current.discount,
-          isTaxEnabled: current.isTaxEnabled,
-          taxRate: current.taxRate,
+          isTaxEnabled: false,
+          taxRate: 0.0,
           amountReceived: amountReceived,
           paymentMethod: SalePaymentMethod.cash,
           currencyCode: current.currencyCode,

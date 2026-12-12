@@ -1,15 +1,21 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
 import 'package:flutter/material.dart';
 
 /// Top-bar Help menu anchored next to Notifications in [HomeDesktopTopBar].
 ///
 /// Opens a compact [MenuAnchor] dropdown with quick access to the
-/// [KeyboardShortcutsDialog].
+/// [AppOnboardingDialog] and [KeyboardShortcutsDialog].
 class HomeHelpMenu extends StatelessWidget {
   final VoidCallback onOpenKeyboardShortcuts;
+  final VoidCallback? onOpenOnboarding;
 
-  const HomeHelpMenu({super.key, required this.onOpenKeyboardShortcuts});
+  const HomeHelpMenu({
+    super.key,
+    required this.onOpenKeyboardShortcuts,
+    this.onOpenOnboarding,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +38,16 @@ class HomeHelpMenu extends StatelessWidget {
         ),
       ),
       menuChildren: [
+        MenuItemButton(
+          key: const ValueKey('help_menu_onboarding_item'),
+          leadingIcon: const Icon(
+            Icons.rocket_launch_outlined,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed:
+              onOpenOnboarding ?? () => showAppOnboardingDialog(context),
+          child: Text(l10n.helpMenuOnboarding),
+        ),
         MenuItemButton(
           key: const ValueKey('help_menu_keyboard_shortcuts_item'),
           leadingIcon: const Icon(

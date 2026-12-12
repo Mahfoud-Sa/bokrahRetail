@@ -5,6 +5,7 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
+import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/features/settings/data/datasources/settings_local_datasource.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
@@ -71,13 +72,14 @@ Future<SettingsCubit> _createSettingsCubit({
 Widget _buildHarness({
   required SettingsCubit settingsCubit,
   required Widget child,
+  AuthStatus authStatus = AuthStatus.authenticated,
 }) {
   return MultiBlocProvider(
     providers: [
       BlocProvider<SettingsCubit>.value(value: settingsCubit),
       BlocProvider<AuthCubit>.value(
         value: _FakeAuthCubit(
-          AuthState.initial().copyWith(status: AuthStatus.authenticated),
+          AuthState.initial().copyWith(status: authStatus),
         ),
       ),
       BlocProvider<SessionCubit>.value(
@@ -253,6 +255,324 @@ void main() {
         expect(find.text('التنقل'), findsOneWidget);
         expect(find.text('الانتقال إلى نقطة البيع'), findsOneWidget);
         expect(find.text('F1'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'opens AppOnboardingDialog from help menu and steps through all pages in English LTR',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            child: Scaffold(
+              body: HomeDesktopTopBar(
+                selectedIndex: 0,
+                onOpenSync: () {},
+                onOpenNotifications: () {},
+                onOpenUpdates: () {},
+                onOpenProfile: () {},
+                onOpenSettings: () {},
+                onOpenStoreProfile: () {},
+                onAddStore: () {},
+                onShowAppInfo: () {},
+                onSignIn: () {},
+                onRegister: () {},
+                onSignOut: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // Open Help dropdown menu
+        await tester.tap(
+          find.byKey(const ValueKey('header_help_menu_trigger')),
+        );
+        await tester.pumpAndSettle();
+
+        final onboardingItem = find.byKey(
+          const ValueKey('help_menu_onboarding_item'),
+        );
+        expect(onboardingItem, findsOneWidget);
+        expect(find.text('Quick Start Guide'), findsOneWidget);
+
+        // Tap Quick Start Guide to open onboarding dialog
+        await tester.tap(onboardingItem);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('app_onboarding_dialog')),
+          findsOneWidget,
+        );
+        expect(find.text('Step 1 of 4'), findsOneWidget);
+        expect(find.text('Set Up Your Store & Team'), findsOneWidget);
+
+        // Step 2
+        await tester.tap(
+          find.byKey(const ValueKey('app_onboarding_next_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Step 2 of 4'), findsOneWidget);
+        expect(find.text('Catalog, Inventory & Purchases'), findsOneWidget);
+
+        // Step back to Step 1
+        await tester.tap(
+          find.byKey(const ValueKey('app_onboarding_prev_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Step 1 of 4'), findsOneWidget);
+
+        // Advance to final step (Step 4)
+        for (var i = 0; i < 3; i++) {
+          await tester.tap(
+            find.byKey(const ValueKey('app_onboarding_next_button')),
+          );
+          await tester.pumpAndSettle();
+        }
+        expect(find.text('Step 4 of 4'), findsOneWidget);
+        expect(find.text('Document Designer & Printing'), findsOneWidget);
+
+        // Finish onboarding
+        await tester.tap(
+          find.byKey(const ValueKey('app_onboarding_done_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('app_onboarding_dialog')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'invokes custom onOpenOnboarding callback when provided',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        var onboardingOpened = false;
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            child: Scaffold(
+              body: HomeHelpMenu(
+                onOpenKeyboardShortcuts: () {},
+                onOpenOnboarding: () => onboardingOpened = true,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(
+          find.byKey(const ValueKey('header_help_menu_trigger')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('help_menu_onboarding_item')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(onboardingOpened, isTrue);
+      },
+    );
+
+    testWidgets(
+      'renders AppOnboardingDialog cleanly in Arabic RTL and dark mode',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(
+          languageCode: 'ar',
+          themeMode: BkThemeMode.dark,
+        );
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            child: const Scaffold(body: AppOnboardingDialog()),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('مرحباً بك في بكرة للمتاجر'), findsOneWidget);
+        expect(find.text('الخطوة 1 من 4'), findsOneWidget);
+        expect(find.text('تهيئة المتجر وفريق العمل'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'runs TutorialCoachMark spotlight tour across mounted targets and finishes cleanly',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        final posKey = GlobalKey();
+        final purchasesKey = GlobalKey();
+        final itemsKey = GlobalKey();
+        final accountKey = GlobalKey();
+        var finished = false;
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            child: Scaffold(
+              body: Column(
+                children: [
+                  Builder(
+                    builder: (context) => HomeDesktopTopBar(
+                      selectedIndex: 0,
+                      accountMenuKey: accountKey,
+                      onOpenSync: () {},
+                      onOpenNotifications: () {},
+                      onOpenOnboarding: () => showAppOnboardingTour(
+                        context: context,
+                        targets: HomeOnboardingTargets(
+                          posKey: posKey,
+                          purchasesKey: purchasesKey,
+                          itemsKey: itemsKey,
+                          accountMenuKey: accountKey,
+                        ),
+                        onFinish: () => finished = true,
+                      ),
+                      onOpenUpdates: () {},
+                      onOpenProfile: () {},
+                      onOpenSettings: () {},
+                      onOpenStoreProfile: () {},
+                      onAddStore: () {},
+                      onShowAppInfo: () {},
+                      onSignIn: () {},
+                      onRegister: () {},
+                      onSignOut: () {},
+                    ),
+                  ),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 240,
+                          child: Column(
+                            children: [
+                              ListTile(key: posKey, title: const Text('POS')),
+                              ListTile(
+                                key: purchasesKey,
+                                title: const Text('Purchases'),
+                              ),
+                              ListTile(
+                                key: itemsKey,
+                                title: const Text('Items'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Expanded(child: SizedBox()),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        Future<void> pumpCoachMarkTransition() async {
+          for (var i = 0; i < 12; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        // Trigger onboarding tour from Help menu
+        await tester.tap(
+          find.byKey(const ValueKey('header_help_menu_trigger')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('help_menu_onboarding_item')),
+        );
+        await pumpCoachMarkTransition();
+
+        expect(
+          find.byKey(const ValueKey('onboarding_coach_mark_card')),
+          findsOneWidget,
+        );
+        expect(find.text('Step 1 of 4'), findsOneWidget);
+
+        // Advance through remaining steps
+        for (var step = 2; step <= 4; step++) {
+          await tester.tap(
+            find.byKey(const ValueKey('onboarding_coach_next_button')),
+          );
+          await pumpCoachMarkTransition();
+          expect(find.text('Step $step of 4'), findsOneWidget);
+        }
+
+        // Complete the tour
+        await tester.tap(
+          find.byKey(const ValueKey('onboarding_coach_done_button')),
+        );
+        await pumpCoachMarkTransition();
+
+        expect(finished, isTrue);
+        expect(
+          find.byKey(const ValueKey('onboarding_coach_mark_card')),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'hides help icon in HomeDesktopTopBar when user is a guest',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            authStatus: AuthStatus.guest,
+            child: Scaffold(
+              body: HomeDesktopTopBar(
+                selectedIndex: 0,
+                onOpenSync: () {},
+                onOpenNotifications: () {},
+                onOpenUpdates: () {},
+                onOpenProfile: () {},
+                onOpenSettings: () {},
+                onOpenStoreProfile: () {},
+                onAddStore: () {},
+                onShowAppInfo: () {},
+                onSignIn: () {},
+                onRegister: () {},
+                onSignOut: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey('header_help_menu_trigger')),
+          findsNothing,
+        );
+        expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
       },
     );
   });

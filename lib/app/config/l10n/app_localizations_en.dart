@@ -2002,4 +2002,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get docDesignerUnsavedChanges => 'Unsaved changes';
+
+  @override
+  String get helpMenuOnboarding => 'Quick Start Guide';
+
+  @override
+  String get appOnboardingTitle => 'Welcome to Bokrah Retail';
+
+  @override
+  String get appOnboardingSubtitle =>
+      'A quick tour of the core workspace features';
+
+  @override
+  String get appOnboardingStep => 'Step';
+
+  @override
+  String get appOnboardingOf => 'of';
+
+  @override
+  String get appOnboardingPrevious => 'Previous';
+
+  @override
+  String get appOnboardingNext => 'Next';
+
+  @override
+  String get appOnboardingGetStarted => 'Get Started';
+
+  @override
+  String get appOnboardingStep1Title => 'Set Up Your Store & Team';
+
+  @override
+  String get appOnboardingStep1Desc =>
+      'Configure your store profile, warehouses, currencies, and role-based permissions before starting daily operations.';
+
+  @override
+  String get appOnboardingStep1Bullet1 =>
+      'Complete your store details, warranty, and return policies';
+
+  @override
+  String get appOnboardingStep1Bullet2 =>
+      'Define warehouses and manage primary & secondary currencies';
+
+  @override
+  String get appOnboardingStep1Bullet3 =>
+      'Assign Admin, Cashier, or Accountant roles to your team';
+
+  @override
+  String get appOnboardingStep2Title => 'Catalog, Inventory & Purchases';
+
+  @override
+  String get appOnboardingStep2Desc =>
+      'Organize your products cleanly and record stock increases through documented purchase invoices.';
+
+  @override
+  String get appOnboardingStep2Bullet1 =>
+      'Structure items by departments, categories, companies, and units';
+
+  @override
+  String get appOnboardingStep2Bullet2 =>
+      'Link multiple barcodes to items for instant scanning';
+
+  @override
+  String get appOnboardingStep2Bullet3 =>
+      'Create purchase invoices to stock warehouses and update prices';
+
+  @override
+  String get appOnboardingStep3Title => 'Fast Point of Sale (POS)';
+
+  @override
+  String get appOnboardingStep3Desc =>
+      'Serve customers quickly with barcode lookup, live stock protection, discounts, and multi-currency cash checkout.';
+
+  @override
+  String get appOnboardingStep3Bullet1 =>
+      'Search by name or scan barcodes to add items directly to the cart';
+
+  @override
+  String get appOnboardingStep3Bullet2 =>
+      'Automatic stock validation prevents overselling out-of-stock items';
+
+  @override
+  String get appOnboardingStep3Bullet3 =>
+      'Review completed transactions and reprint receipts in Sales History';
+
+  @override
+  String get appOnboardingStep4Title => 'Document Designer & Printing';
+
+  @override
+  String get appOnboardingStep4Desc =>
+      'Tailor receipts and invoices to match your brand and bind each workstation to its preferred printer.';
+
+  @override
+  String get appOnboardingStep4Bullet1 =>
+      'Build custom 80mm thermal receipt and A4 invoice templates';
+
+  @override
+  String get appOnboardingStep4Bullet2 =>
+      'Reorder sections, columns, and choose how product names appear';
+
+  @override
+  String get appOnboardingStep4Bullet3 =>
+      'Export PDFs or print directly with per-workstation printer settings';
 }

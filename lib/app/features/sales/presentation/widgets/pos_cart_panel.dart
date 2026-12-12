@@ -253,15 +253,6 @@ class _PosCartPanelState extends State<PosCartPanel> {
                     valueColor: tokens['success']!,
                   ),
                 ],
-                if (widget.totals.taxRate > 0) ...[
-                  const SizedBox(height: 4),
-                  _SummaryRow(
-                    label:
-                        '${l10n.posTax} (${widget.totals.taxRate.toStringAsFixed(widget.totals.taxRate % 1 == 0 ? 0 : 1)}%)',
-                    value:
-                        '${widget.totals.taxAmount.toStringAsFixed(2)} ${widget.currencyCode}',
-                  ),
-                ],
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: BkSpace.sm),
                   child: Divider(height: 1),

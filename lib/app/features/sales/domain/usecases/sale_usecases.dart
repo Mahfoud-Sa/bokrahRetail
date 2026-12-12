@@ -68,7 +68,7 @@ class CompleteSaleParams {
   const CompleteSaleParams({
     required this.cartItems,
     this.discount = 0.0,
-    this.isTaxEnabled = true,
+    this.isTaxEnabled = false,
     this.taxRate = 0.0,
     required this.amountReceived,
     this.paymentMethod = SalePaymentMethod.cash,

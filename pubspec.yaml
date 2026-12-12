@@ -36,6 +36,7 @@ dependencies:
   image: ^4.3.0
   pdf: ^3.11.3
   printing: ^5.14.2
+  tutorial_coach_mark: ^1.3.4
   bokrah_design_system:
     path: ../../bokrah-design-system/packages/flutter
 

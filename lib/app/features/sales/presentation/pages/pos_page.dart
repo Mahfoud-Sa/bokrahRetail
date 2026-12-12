@@ -48,12 +48,8 @@ class PosPage extends StatelessWidget {
     final primaryCurrency = _readPrimaryCurrencyCode(context, store);
 
     return BlocProvider<PosCubit>(
-      create: (_) => singelton<PosCubit>()
-        ..loadCatalog(
-          isTaxEnabled: store?.isTaxEnabled ?? true,
-          taxRate: store?.taxRate ?? 15.0,
-          currencyCode: primaryCurrency,
-        ),
+      create: (_) =>
+          singelton<PosCubit>()..loadCatalog(currencyCode: primaryCurrency),
       child: _PosView(
         showAppBar: showAppBar,
         onOpenSalesHistory: onOpenSalesHistory,
@@ -297,8 +293,6 @@ class _PosViewState extends State<_PosView> {
               onPressed: () {
                 final store = _readActiveStore();
                 context.read<PosCubit>().loadCatalog(
-                  isTaxEnabled: store?.isTaxEnabled,
-                  taxRate: store?.taxRate,
                   currencyCode: PosPage._readPrimaryCurrencyCode(
                     context,
                     store,

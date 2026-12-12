@@ -136,9 +136,7 @@ class BokrahRetail extends StatelessWidget {
               : RetailTheme.dark(arabic: isArabic);
 
           return MaterialApp.router(
-            title: packageInfo.appName.isEmpty
-                ? 'Bokrah Retail'
-                : packageInfo.appName,
+            title: 'بكرة للمتاجر',
             debugShowCheckedModeBanner: false,
             debugShowMaterialGrid: false,
 

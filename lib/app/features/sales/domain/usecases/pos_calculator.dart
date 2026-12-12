@@ -52,7 +52,7 @@ abstract final class PosCalculator {
   static PosTotals calculate({
     required List<CartItemEntity> items,
     double discount = 0.0,
-    bool isTaxEnabled = true,
+    bool isTaxEnabled = false,
     double taxRate = 0.0,
   }) {
     if (items.isEmpty) {

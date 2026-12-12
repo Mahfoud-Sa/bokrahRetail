@@ -5,6 +5,7 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
+import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
@@ -143,6 +144,8 @@ class HomeDesktopTopBar extends StatelessWidget {
   final VoidCallback onOpenSync;
   final VoidCallback onOpenNotifications;
   final VoidCallback? onOpenKeyboardShortcuts;
+  final VoidCallback? onOpenOnboarding;
+  final GlobalKey? accountMenuKey;
   final VoidCallback onOpenUpdates;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
@@ -159,6 +162,8 @@ class HomeDesktopTopBar extends StatelessWidget {
     required this.onOpenSync,
     required this.onOpenNotifications,
     this.onOpenKeyboardShortcuts,
+    this.onOpenOnboarding,
+    this.accountMenuKey,
     required this.onOpenUpdates,
     required this.onOpenProfile,
     required this.onOpenSettings,
@@ -248,14 +253,19 @@ class HomeDesktopTopBar extends StatelessWidget {
                 icon: Icons.notifications_outlined,
                 onPressed: onOpenNotifications,
               ),
-              const SizedBox(width: BkSpace.xs),
-              HomeHelpMenu(
-                onOpenKeyboardShortcuts:
-                    onOpenKeyboardShortcuts ??
-                    () => showKeyboardShortcutsDialog(context),
-              ),
+              if (!isGuest && (authState?.isAuthenticated ?? false)) ...[
+                const SizedBox(width: BkSpace.xs),
+                HomeHelpMenu(
+                  onOpenKeyboardShortcuts:
+                      onOpenKeyboardShortcuts ??
+                      () => showKeyboardShortcutsDialog(context),
+                  onOpenOnboarding:
+                      onOpenOnboarding ?? () => showAppOnboardingDialog(context),
+                ),
+              ],
               const SizedBox(width: BkSpace.sm),
               HomeUserAccountMenu(
+                key: accountMenuKey,
                 isMobile: false,
                 isGuest: isGuest,
                 onOpenProfile: onOpenProfile,

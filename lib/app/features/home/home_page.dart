@@ -1,8 +1,10 @@
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
@@ -21,6 +23,7 @@ import 'package:bokrah_retailer/app/features/store/presentation/pages/store_info
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/home/notification_page.dart';
 import 'package:bokrah_retailer/app/features/home/side_bar_item.dart';
+import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/core/widgets/pages/coming_soon_page.dart';
@@ -59,6 +62,11 @@ class _HomePageState extends State<HomePage> {
   bool isSettingsExpanded = false;
   bool _hasPromptedUpdateThisSession = false;
   bool _isShortcutsDialogOpen = false;
+  bool _isOnboardingTourOpen = false;
+  final GlobalKey _posTourKey = GlobalKey();
+  final GlobalKey _purchasesTourKey = GlobalKey();
+  final GlobalKey _itemsTourKey = GlobalKey();
+  final GlobalKey _accountMenuTourKey = GlobalKey();
   final PlaygroundController _accountingController = PlaygroundController();
 
   @override
@@ -66,8 +74,40 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _initPackageInfo();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<AppUpdateCubit>().checkForUpdates(isManual: false);
+      _maybeStartFirstLaunchOnboarding();
     });
+  }
+
+  Future<OnboardingLocalDataSource> _resolveOnboardingDataSource() async {
+    if (singelton.isRegistered<OnboardingLocalDataSource>()) {
+      return singelton<OnboardingLocalDataSource>();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    return OnboardingLocalDataSourceImpl(sharedPreferences: prefs);
+  }
+
+  bool _isAuthenticatedUser() {
+    try {
+      final authState = context.read<AuthCubit>().state;
+      return authState.isAuthenticated && !authState.isGuest;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _maybeStartFirstLaunchOnboarding() async {
+    if (!_isAuthenticatedUser()) return;
+    try {
+      final dataSource = await _resolveOnboardingDataSource();
+      if (!mounted || !_isAuthenticatedUser() || dataSource.hasCompletedOnboarding()) {
+        return;
+      }
+      _openOnboarding();
+    } catch (_) {
+      // Never block home startup if preferences cannot be read.
+    }
   }
 
   @override
@@ -95,6 +135,28 @@ class _HomePageState extends State<HomePage> {
         _isShortcutsDialogOpen = false;
       }
     }
+  }
+
+  void _openOnboarding() {
+    if (_isOnboardingTourOpen || !_isAuthenticatedUser()) return;
+    _isOnboardingTourOpen = true;
+    showAppOnboardingTour(
+      context: context,
+      targets: HomeOnboardingTargets(
+        posKey: _posTourKey,
+        purchasesKey: _purchasesTourKey,
+        itemsKey: _itemsTourKey,
+        accountMenuKey: _accountMenuTourKey,
+      ),
+      onFinish: () {
+        _resolveOnboardingDataSource()
+            .then((ds) => ds.markOnboardingCompleted())
+            .catchError((_) {});
+        if (mounted) {
+          _isOnboardingTourOpen = false;
+        }
+      },
+    );
   }
 
   void _showVersionInfo() {
@@ -507,6 +569,7 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
                 SidebarItem(
+                  key: _posTourKey,
                   icon: Icons.point_of_sale_outlined,
                   label: AppLocalizations.of(context)!.posTitle,
                   isSelected: selectedIndex == 17,
@@ -518,6 +581,7 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 SidebarItem(
+                  key: _purchasesTourKey,
                   icon: Icons.local_shipping_outlined,
                   label: AppLocalizations.of(context)!.purchaseInvoicesTitle,
                   isSelected: selectedIndex == 18,
@@ -648,6 +712,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 SidebarItem(
+                  key: _itemsTourKey,
                   icon: Icons.inventory_2_outlined,
                   label: isArabic ? "العناصر والمخزون" : "Items & Stock",
                   isSelected:
@@ -956,6 +1021,8 @@ class _HomePageState extends State<HomePage> {
       onOpenSync: () => context.push('/sync'),
       onOpenNotifications: _openNotifications,
       onOpenKeyboardShortcuts: _openKeyboardShortcuts,
+      onOpenOnboarding: _openOnboarding,
+      accountMenuKey: _accountMenuTourKey,
       onOpenUpdates: _openUpdates,
       onOpenProfile: () => setState(() => selectedIndex = 12),
       onOpenSettings: () => setState(() => selectedIndex = 16),

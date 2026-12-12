@@ -796,6 +796,34 @@ abstract class AppLocalizations {
   String get docDesignerAlignCenter;
   String get docDesignerAlignEnd;
   String get docDesignerUnsavedChanges;
+  String get helpMenuOnboarding;
+  String get appOnboardingTitle;
+  String get appOnboardingSubtitle;
+  String get appOnboardingStep;
+  String get appOnboardingOf;
+  String get appOnboardingPrevious;
+  String get appOnboardingNext;
+  String get appOnboardingGetStarted;
+  String get appOnboardingStep1Title;
+  String get appOnboardingStep1Desc;
+  String get appOnboardingStep1Bullet1;
+  String get appOnboardingStep1Bullet2;
+  String get appOnboardingStep1Bullet3;
+  String get appOnboardingStep2Title;
+  String get appOnboardingStep2Desc;
+  String get appOnboardingStep2Bullet1;
+  String get appOnboardingStep2Bullet2;
+  String get appOnboardingStep2Bullet3;
+  String get appOnboardingStep3Title;
+  String get appOnboardingStep3Desc;
+  String get appOnboardingStep3Bullet1;
+  String get appOnboardingStep3Bullet2;
+  String get appOnboardingStep3Bullet3;
+  String get appOnboardingStep4Title;
+  String get appOnboardingStep4Desc;
+  String get appOnboardingStep4Bullet1;
+  String get appOnboardingStep4Bullet2;
+  String get appOnboardingStep4Bullet3;
 }
 
 class _AppLocalizationsDelegate

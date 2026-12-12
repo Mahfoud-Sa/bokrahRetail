@@ -24,8 +24,6 @@ class PosLoaded extends PosState {
   final String searchQuery;
   final bool inStockOnly;
   final double discount;
-  final bool isTaxEnabled;
-  final double taxRate;
   final String currencyCode;
   final bool isSubmitting;
 
@@ -35,8 +33,6 @@ class PosLoaded extends PosState {
     this.searchQuery = '',
     this.inStockOnly = false,
     this.discount = 0.0,
-    this.isTaxEnabled = true,
-    this.taxRate = 0.0,
     this.currencyCode = 'YER',
     this.isSubmitting = false,
   });
@@ -44,8 +40,8 @@ class PosLoaded extends PosState {
   PosTotals get totals => PosCalculator.calculate(
     items: cartItems,
     discount: discount,
-    isTaxEnabled: isTaxEnabled,
-    taxRate: taxRate,
+    isTaxEnabled: false,
+    taxRate: 0.0,
   );
 
   List<ItemEntity> get filteredCatalogItems {
@@ -99,8 +95,6 @@ class PosLoaded extends PosState {
     String? searchQuery,
     bool? inStockOnly,
     double? discount,
-    bool? isTaxEnabled,
-    double? taxRate,
     String? currencyCode,
     bool? isSubmitting,
   }) {
@@ -110,8 +104,6 @@ class PosLoaded extends PosState {
       searchQuery: searchQuery ?? this.searchQuery,
       inStockOnly: inStockOnly ?? this.inStockOnly,
       discount: discount ?? this.discount,
-      isTaxEnabled: isTaxEnabled ?? this.isTaxEnabled,
-      taxRate: taxRate ?? this.taxRate,
       currencyCode: currencyCode ?? this.currencyCode,
       isSubmitting: isSubmitting ?? this.isSubmitting,
     );
@@ -124,8 +116,6 @@ class PosLoaded extends PosState {
     searchQuery,
     inStockOnly,
     discount,
-    isTaxEnabled,
-    taxRate,
     currencyCode,
     isSubmitting,
   ];

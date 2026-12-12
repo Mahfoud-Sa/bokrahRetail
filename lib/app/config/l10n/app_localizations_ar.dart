@@ -1990,4 +1990,104 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get docDesignerUnsavedChanges => 'توجد تغييرات غير محفوظة';
+
+  @override
+  String get helpMenuOnboarding => 'دليل البدء السريع';
+
+  @override
+  String get appOnboardingTitle => 'مرحباً بك في بكرة للمتاجر';
+
+  @override
+  String get appOnboardingSubtitle => 'جولة سريعة للتعرف على أهم ميزات النظام';
+
+  @override
+  String get appOnboardingStep => 'الخطوة';
+
+  @override
+  String get appOnboardingOf => 'من';
+
+  @override
+  String get appOnboardingPrevious => 'السابق';
+
+  @override
+  String get appOnboardingNext => 'التالي';
+
+  @override
+  String get appOnboardingGetStarted => 'ابدأ الآن';
+
+  @override
+  String get appOnboardingStep1Title => 'تهيئة المتجر وفريق العمل';
+
+  @override
+  String get appOnboardingStep1Desc =>
+      'قم بإعداد ملف المتجر والمستودعات والعملات وصلاحيات الموظفين لبدء العمل اليومي بسلاسة.';
+
+  @override
+  String get appOnboardingStep1Bullet1 =>
+      'أكمل بيانات المتجر وسياسات الضمان والاسترجاع';
+
+  @override
+  String get appOnboardingStep1Bullet2 =>
+      'أضف المستودعات واضبط العملة الأساسية وأسعار الصرف';
+
+  @override
+  String get appOnboardingStep1Bullet3 =>
+      'وزّع الصلاحيات بين المدير والكاشير والمحاسب';
+
+  @override
+  String get appOnboardingStep2Title => 'الكتالوج والمخزون والمشتريات';
+
+  @override
+  String get appOnboardingStep2Desc =>
+      'نظّم أصناف متجرك بدقة وسجّل توريد البضائع عبر فواتير شراء موثّقة لتحديث المخزون تلقائياً.';
+
+  @override
+  String get appOnboardingStep2Bullet1 =>
+      'صنّف المنتجات حسب الأقسام والفئات والشركات ووحدات القياس';
+
+  @override
+  String get appOnboardingStep2Bullet2 =>
+      'اربط باركودات متعددة لكل صنف لسهولة البحث والبيع';
+
+  @override
+  String get appOnboardingStep2Bullet3 =>
+      'أنشئ فواتير الشراء لتغذية المستودعات وتحديث الأسعار';
+
+  @override
+  String get appOnboardingStep3Title => 'نقطة بيع سريعة وسجل مبيعات';
+
+  @override
+  String get appOnboardingStep3Desc =>
+      'أتمم عمليات البيع بسرعة عبر مسح الباركود، حماية تلقائية للمخزون، خصومات مرنة، ودفع بعملات متعددة.';
+
+  @override
+  String get appOnboardingStep3Bullet1 =>
+      'ابحث بالاسم أو امسح الباركود لإضافة الأصناف مباشرة للسلة';
+
+  @override
+  String get appOnboardingStep3Bullet2 =>
+      'تحقق تلقائي من المخزون لمنع بيع الأصناف غير المتوفرة';
+
+  @override
+  String get appOnboardingStep3Bullet3 =>
+      'استعرض سجل المبيعات وأعد طباعة الفواتير في أي وقت';
+
+  @override
+  String get appOnboardingStep4Title => 'مصمم المستندات والطباعة';
+
+  @override
+  String get appOnboardingStep4Desc =>
+      'خصّص قوالب الفواتير والإيصالات بما يناسب متجرك واربط كل جهاز بالطابعة ومقاس الورق المناسب.';
+
+  @override
+  String get appOnboardingStep4Bullet1 =>
+      'صمّم قوالب مخصصة للطابعات الحرارية 80mm أو ورق A4';
+
+  @override
+  String get appOnboardingStep4Bullet2 =>
+      'رتّب الأقسام والأعمدة وتحكم في طريقة عرض اسم الصنف';
+
+  @override
+  String get appOnboardingStep4Bullet3 =>
+      'صدّر الفواتير بصيغة PDF أو اطبعها مباشرة بإعدادات كل جهاز';
 }
