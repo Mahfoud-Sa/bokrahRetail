@@ -249,10 +249,14 @@ class _WorkingDaysSectionState extends State<WorkingDaysSection> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: BkSpace.sm,
+              runSpacing: BkSpace.sm,
               children: [
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.schedule_rounded,
@@ -260,11 +264,13 @@ class _WorkingDaysSectionState extends State<WorkingDaysSection> {
                       size: 24,
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'أيام ومواعيد العمل (Working Days)',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                    const Flexible(
+                      child: Text(
+                        'أيام ومواعيد العمل (Working Days)',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ],

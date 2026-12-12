@@ -437,7 +437,7 @@ class _HomePageState extends State<HomePage> {
                   : 'User profiles are only available for authenticated accounts. Sign in to view and edit your profile.',
               onBackToDashboard: () => setState(() => selectedIndex = 0),
             )
-          : const ProfilePage(),
+          : const ProfilePage(showAppBar: false),
       // 13: Store Info
       isGuest
           ? GuestRestrictedView(
@@ -1023,17 +1023,6 @@ class _HomePageState extends State<HomePage> {
     final Widget topBar = HomeDesktopTopBar(
       selectedIndex: selectedIndex,
       onOpenSync: () => context.push('/sync'),
-      onOpenNotifications: _openNotifications,
-      accountMenuKey: _accountMenuTourKey,
-      onOpenUpdates: _openUpdates,
-      onOpenProfile: () => setState(() => selectedIndex = 12),
-      onOpenSettings: () => setState(() => selectedIndex = 16),
-      onOpenStoreProfile: () => setState(() => selectedIndex = 13),
-      onAddStore: _openAddStore,
-      onShowAppInfo: _showVersionInfo,
-      onSignIn: () => context.go('/login'),
-      onRegister: () => context.go('/register'),
-      onSignOut: _showLogoutDialog,
     );
 
     final isAdmin =
@@ -1051,6 +1040,7 @@ class _HomePageState extends State<HomePage> {
           canAccessAccounting: canAccessAccounting,
           canAccessUsers: canAccessUsers,
           hasUpdate: updateState.hasUnskippedUpdate,
+          accountMenuKey: _accountMenuTourKey,
           onSelectPage: (index) => setState(() => selectedIndex = index),
           onShowSidebar: () {
             if (!_isSidebarVisible) {

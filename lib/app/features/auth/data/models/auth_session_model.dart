@@ -10,6 +10,7 @@ class AuthSessionModel {
   final DateTime expiresAt;
   final String? name;
   final String? email;
+  final String? profilePicture;
   final List<String> roles;
   final bool isEmailVerified;
   final bool isAccountVerified;
@@ -22,10 +23,31 @@ class AuthSessionModel {
     required this.expiresAt,
     this.name,
     this.email,
+    this.profilePicture,
     this.roles = const [],
     this.isEmailVerified = false,
     this.isAccountVerified = false,
   });
+
+  AuthSessionModel copyWith({
+    String? name,
+    String? email,
+    String? profilePicture,
+  }) {
+    return AuthSessionModel(
+      userId: userId,
+      phoneNumber: phoneNumber,
+      accessToken: accessToken,
+      refreshToken: refreshToken,
+      expiresAt: expiresAt,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      profilePicture: profilePicture ?? this.profilePicture,
+      roles: roles,
+      isEmailVerified: isEmailVerified,
+      isAccountVerified: isAccountVerified,
+    );
+  }
 
   bool get isExpired => DateTime.now().isAfter(expiresAt);
 
@@ -61,6 +83,7 @@ class AuthSessionModel {
       'expiresAt': expiresAt.toIso8601String(),
       if (name != null) 'name': name,
       if (email != null) 'email': email,
+      if (profilePicture != null) 'profilePicture': profilePicture,
       'roles': roles,
       'isEmailVerified': isEmailVerified,
       'isAccountVerified': isAccountVerified,
@@ -78,6 +101,7 @@ class AuthSessionModel {
           : DateTime.now().add(const Duration(days: 30)),
       name: map['name'] as String?,
       email: map['email'] as String?,
+      profilePicture: map['profilePicture'] as String?,
       roles: (map['roles'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??

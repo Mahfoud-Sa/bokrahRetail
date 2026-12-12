@@ -2168,4 +2168,165 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shortcutToggleSidebar => 'إظهار أو إخفاء القائمة الجانبية';
+
+  @override
+  String get profileRefreshTooltip => 'تحديث البيانات';
+
+  @override
+  String get profileLoading => 'جاري تحميل بيانات الملف الشخصي...';
+
+  @override
+  String get profileLoadErrorFallback =>
+      'تعذر تحميل بيانات الملف الشخصي من الخادم';
+
+  @override
+  String get profileNoEmail => 'لا يوجد بريد إلكتروني مسجل';
+
+  @override
+  String get profileActiveBadge => 'نشط ومفعل';
+
+  @override
+  String get profileBasicInfoTitle => 'البيانات الأساسية';
+
+  @override
+  String get profileFullNameLabel => 'الاسم الكامل *';
+
+  @override
+  String get profileFullNameHint => 'أدخل الاسم الكامل';
+
+  @override
+  String get profileFullNameRequired => 'الاسم الكامل مطلوب';
+
+  @override
+  String get profileEmailLabel => 'البريد الإلكتروني *';
+
+  @override
+  String get profileEmailRequired => 'البريد الإلكتروني مطلوب';
+
+  @override
+  String get profileBirthDateLabel => 'تاريخ الميلاد';
+
+  @override
+  String get profileSelectBirthDateHelp => 'اختر تاريخ الميلاد';
+
+  @override
+  String get profileConfirm => 'تأكيد';
+
+  @override
+  String get profileAccountTypeLabel => 'نوع الحساب';
+
+  @override
+  String get profileAccountTypeDefault => 'مالك / مدير المتجر';
+
+  @override
+  String get profileSaveButton => 'حفظ البيانات الشخصية';
+
+  @override
+  String get profileSaving => 'جاري الحفظ...';
+
+  @override
+  String get profileSavedSuccess => 'تم حفظ وتحديث بيانات الملف الشخصي بنجاح';
+
+  @override
+  String get profileSaveError => 'حدث خطأ أثناء حفظ الملف الشخصي';
+
+  @override
+  String get profilePhoneNumbersTitle => 'أرقام الهاتف';
+
+  @override
+  String get profileAddPhone => 'إضافة رقم';
+
+  @override
+  String get profilePrimaryPhoneRequired => 'رقم الهاتف الأساسي مطلوب';
+
+  @override
+  String get profilePhoneTypeHint => 'النوع';
+
+  @override
+  String get profilePhoneTypeMobile => 'جوال';
+
+  @override
+  String get profilePhoneTypeWork => 'عمل';
+
+  @override
+  String get profilePhoneTypeWhatsApp => 'واتساب';
+
+  @override
+  String get profilePhoneTypeHome => 'منزل';
+
+  @override
+  String get profileRemovePhoneTooltip => 'حذف الرقم';
+
+  @override
+  String get profileChangePasswordTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get profileNewPasswordLabel => 'كلمة المرور الجديدة *';
+
+  @override
+  String get profileNewPasswordHint => 'أدخل كلمة المرور الجديدة';
+
+  @override
+  String get profileNewPasswordRequired => 'كلمة المرور الجديدة مطلوبة';
+
+  @override
+  String get profileConfirmPasswordLabel => 'تأكيد كلمة المرور الجديدة *';
+
+  @override
+  String get profileConfirmPasswordHint => 'أعد إدخال كلمة المرور';
+
+  @override
+  String get profileConfirmPasswordRequired => 'يرجى تأكيد كلمة المرور';
+
+  @override
+  String get profilePasswordsMismatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get profileUpdatePasswordButton => 'تحديث كلمة المرور';
+
+  @override
+  String get profileUpdatingPassword => 'جاري التغيير...';
+
+  @override
+  String get profilePasswordChangedSuccess => 'تم تغيير كلمة المرور بنجاح';
+
+  @override
+  String get profilePasswordChangeError => 'فشل تغيير كلمة المرور';
+
+  @override
+  String get profileChangePhotoTitle => 'تغيير الصورة الشخصية';
+
+  @override
+  String get profilePickFromDeviceTitle => 'اختيار صورة من الجهاز';
+
+  @override
+  String get profilePickFromDeviceSubtitle =>
+      'استعراض ملف صورة (PNG, JPG, WebP)';
+
+  @override
+  String get profileEnterPathTitle => 'إدخال مسار ملف محلي';
+
+  @override
+  String get profileEnterPathSubtitle => 'كتابة مسار الصورة على جهازك';
+
+  @override
+  String get profilePathDialogTitle => 'إدخال مسار ملف الصورة';
+
+  @override
+  String get profilePathDialogHelper =>
+      'أدخل المسار الكامل لملف الصورة على جهازك:';
+
+  @override
+  String get profileUploadAction => 'رفع';
+
+  @override
+  String get profilePhotoUpdatedSuccess =>
+      'تم رفع وتحديث صورة الملف الشخصي بنجاح';
+
+  @override
+  String get profilePhotoUploadError => 'فشل رفع الصورة';
+
+  @override
+  String get profilePhotoPathNotFound =>
+      'تعذر العثور على الملف بالمسار المحدد';
 }

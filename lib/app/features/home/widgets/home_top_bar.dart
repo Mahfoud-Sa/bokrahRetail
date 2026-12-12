@@ -4,12 +4,12 @@ import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
-import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/widgets/sync_status_badge.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/utils/profile_image_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -142,41 +142,21 @@ class HomePageMeta {
   }
 }
 
-/// Three-zone desktop workspace header for [HomePage].
+/// Calm Fluent page context header (44px) for [HomePage] on desktop.
 ///
-/// - Zone A (Start): Page icon, section breadcrumb, and current page title.
-/// - Zone B (Middle): Progressive-disclosure sync status.
-/// - Zone C (End): Update indicator (conditional), notifications, and user account menu.
+/// - Start: Page icon, section breadcrumb, and current page title ([HomePageMeta]).
+/// - End: Progressive-disclosure [SyncStatusBadge] (hidden for guests).
+///
+/// Global system & account utilities (updates, notifications, account menu) live
+/// in the merged Fluent top bar ([HomeDesktopMenuBar]).
 class HomeDesktopTopBar extends StatelessWidget {
   final int selectedIndex;
   final VoidCallback onOpenSync;
-  final VoidCallback onOpenNotifications;
-  final GlobalKey? accountMenuKey;
-  final VoidCallback onOpenUpdates;
-  final VoidCallback onOpenProfile;
-  final VoidCallback onOpenSettings;
-  final VoidCallback onOpenStoreProfile;
-  final VoidCallback onAddStore;
-  final VoidCallback onShowAppInfo;
-  final VoidCallback onSignIn;
-  final VoidCallback onRegister;
-  final VoidCallback onSignOut;
 
   const HomeDesktopTopBar({
     super.key,
     required this.selectedIndex,
     required this.onOpenSync,
-    required this.onOpenNotifications,
-    this.accountMenuKey,
-    required this.onOpenUpdates,
-    required this.onOpenProfile,
-    required this.onOpenSettings,
-    required this.onOpenStoreProfile,
-    required this.onAddStore,
-    required this.onShowAppInfo,
-    required this.onSignIn,
-    required this.onRegister,
-    required this.onSignOut,
   });
 
   @override
@@ -196,10 +176,9 @@ class HomeDesktopTopBar extends StatelessWidget {
     } catch (_) {}
     final isGuest = authState?.isGuest ?? false;
 
-    final showWorkspaceZone = !isGuest;
-
     return Container(
-      height: 52,
+      key: const ValueKey('home_desktop_top_bar'),
+      height: 44,
       padding: const EdgeInsetsDirectional.symmetric(horizontal: BkSpace.lg),
       decoration: BoxDecoration(
         color: tokens['surface']!,
@@ -212,13 +191,11 @@ class HomeDesktopTopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Zone A — Page Context
+          // Start — Page Context
           Expanded(child: _PageContextBreadcrumb(meta: meta)),
 
-          // Zone B — Workspace Context (Sync Status)
-          if (showWorkspaceZone) ...[
-            const SizedBox(width: BkSpace.md),
-            _ZoneDivider(color: tokens['border']!),
+          // End — Sync Status (hidden for guests)
+          if (!isGuest) ...[
             const SizedBox(width: BkSpace.md),
             BlocBuilder<SyncCubit, SyncState>(
               builder: (context, syncState) {
@@ -230,49 +207,6 @@ class HomeDesktopTopBar extends StatelessWidget {
               },
             ),
           ],
-
-          const SizedBox(width: BkSpace.md),
-          _ZoneDivider(color: tokens['border']!),
-          const SizedBox(width: BkSpace.md),
-
-          // Zone C — System & Account (Update -> Notifications -> User Menu)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              BlocBuilder<AppUpdateCubit, AppUpdateState>(
-                builder: (context, updateState) {
-                  if (!updateState.hasUnskippedUpdate) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsetsDirectional.only(end: BkSpace.sm),
-                    child: _DesktopUpdateButton(onPressed: onOpenUpdates),
-                  );
-                },
-              ),
-              _HeaderIconButton(
-                tooltip:
-                    AppLocalizations.of(context)?.notifications ??
-                    (isArabic ? 'الإشعارات' : 'Notifications'),
-                icon: Icons.notifications_outlined,
-                onPressed: onOpenNotifications,
-              ),
-              const SizedBox(width: BkSpace.sm),
-              HomeUserAccountMenu(
-                key: accountMenuKey,
-                isMobile: false,
-                isGuest: isGuest,
-                onOpenProfile: onOpenProfile,
-                onOpenSettings: onOpenSettings,
-                onOpenStoreProfile: onOpenStoreProfile,
-                onAddStore: onAddStore,
-                onShowAppInfo: onShowAppInfo,
-                onSignIn: onSignIn,
-                onRegister: onRegister,
-                onSignOut: onSignOut,
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -412,15 +346,25 @@ class _PageContextBreadcrumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
     final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          meta.icon,
-          size: BkIconSize.medium,
-          color: Theme.of(context).colorScheme.primary,
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: colorScheme.primary.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(BkRadius.sm),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            meta.icon,
+            size: BkIconSize.small + 2,
+            color: colorScheme.primary,
+          ),
         ),
         const SizedBox(width: BkSpace.sm),
         Flexible(
@@ -452,7 +396,7 @@ class _PageContextBreadcrumb extends StatelessWidget {
             meta.title,
             style: TextStyle(
               fontSize: BkFontSize.body,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               color: tokens['text']!,
             ),
             maxLines: 1,
@@ -460,24 +404,6 @@ class _PageContextBreadcrumb extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ZoneDivider extends StatelessWidget {
-  final Color color;
-
-  const _ZoneDivider({required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 20,
-      child: VerticalDivider(
-        width: BkBorderWidth.hairline,
-        thickness: BkBorderWidth.hairline,
-        color: color,
-      ),
     );
   }
 }
@@ -517,72 +443,16 @@ class _HeaderIconButton extends StatelessWidget {
   }
 }
 
-class _DesktopUpdateButton extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _DesktopUpdateButton({required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final tokens = BkThemeTokens.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Tooltip(
-      message: l10n?.updateAvailableTooltip ?? 'New version available',
-      child: SizedBox(
-        height: 36,
-        child: FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: BkSpace.md),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(BkRadius.md),
-            ),
-            backgroundColor: tokens['infoSurface']!,
-            foregroundColor: tokens['info']!,
-          ),
-          onPressed: onPressed,
-          icon: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              const Icon(
-                Icons.system_update_alt_rounded,
-                size: BkIconSize.small,
-              ),
-              PositionedDirectional(
-                end: -3,
-                top: -3,
-                child: Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: colorScheme.error,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          label: Text(
-            l10n?.updateAvailable ?? 'Update Available',
-            style: const TextStyle(
-              fontSize: BkFontSize.caption,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Unified personal control center anchored at the directional end of the TopBar.
+/// Unified personal control center anchored at the directional end of the shell.
 ///
-/// Supports both authenticated and guest modes, and renders Appearance and
-/// Language submenus directly via [MenuAnchor] + [SubmenuButton].
+/// Supports authenticated and guest modes, compact presentation for the 42px
+/// Fluent desktop menu bar ([compact]), and renders Appearance and Language
+/// submenus directly via [MenuAnchor] + [SubmenuButton].
 class HomeUserAccountMenu extends StatelessWidget {
   final bool isMobile;
   final bool isGuest;
+  final bool compact;
+  final bool showLabel;
   final bool hasUpdate;
   final VoidCallback? onOpenUpdates;
   final VoidCallback onOpenProfile;
@@ -598,6 +468,8 @@ class HomeUserAccountMenu extends StatelessWidget {
     super.key,
     required this.isMobile,
     required this.isGuest,
+    this.compact = false,
+    this.showLabel = true,
     this.hasUpdate = false,
     this.onOpenUpdates,
     required this.onOpenProfile,
@@ -641,13 +513,15 @@ class HomeUserAccountMenu extends StatelessWidget {
     final authEmail = authState?.email.trim() ?? '';
     final displayName = authUserName.isNotEmpty
         ? authUserName
-        : (authEmail.isNotEmpty
-              ? authEmail
-              : (isArabic ? 'المستخدم' : 'User'));
+        : (authEmail.isNotEmpty ? authEmail : (isArabic ? 'المستخدم' : 'User'));
     final roleLabel = (authState != null && authState.roles.isNotEmpty)
         ? authState.roles.first
         : '';
     final initials = _initialsFor(displayName);
+    final avatarImage = resolveProfileImageProvider(
+      localBytes: authState?.profileImageBytes,
+      profilePicture: authState?.profilePicture,
+    );
 
     return MenuAnchor(
       alignmentOffset: const Offset(0, 6),
@@ -662,7 +536,12 @@ class HomeUserAccountMenu extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              BkAvatar(label: displayName, initials: initials, size: 36),
+              BkAvatar(
+                label: displayName,
+                initials: initials,
+                image: avatarImage,
+                size: 36,
+              ),
               const SizedBox(width: BkSpace.sm),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 180),
@@ -718,6 +597,7 @@ class HomeUserAccountMenu extends StatelessWidget {
             ),
           ),
         MenuItemButton(
+          key: const ValueKey('header_account_profile_item'),
           leadingIcon: const Icon(
             Icons.person_outline,
             size: BkIconSize.small + 2,
@@ -731,6 +611,7 @@ class HomeUserAccountMenu extends StatelessWidget {
                 false) ||
             userState == AppUserState.authenticatedWithStore)
           MenuItemButton(
+            key: const ValueKey('header_account_store_profile_item'),
             leadingIcon: const Icon(
               Icons.storefront_outlined,
               size: BkIconSize.small + 2,
@@ -742,6 +623,7 @@ class HomeUserAccountMenu extends StatelessWidget {
             ),
           ),
         MenuItemButton(
+          key: const ValueKey('header_account_settings_item'),
           leadingIcon: const Icon(
             Icons.tune_rounded,
             size: BkIconSize.small + 2,
@@ -790,6 +672,7 @@ class HomeUserAccountMenu extends StatelessWidget {
 
         // Final section: Sign Out
         MenuItemButton(
+          key: const ValueKey('header_account_sign_out_item'),
           leadingIcon: Icon(
             Icons.logout_rounded,
             size: BkIconSize.small + 2,
@@ -806,88 +689,142 @@ class HomeUserAccountMenu extends StatelessWidget {
         ),
       ],
       builder: (context, controller, child) {
+        final isCompactDesktop = compact && !isMobile;
+        final avatarSize = isCompactDesktop ? 28.0 : 36.0;
+        final triggerRadius = BorderRadius.circular(
+          isCompactDesktop ? BkRadius.sm : BkRadius.md,
+        );
+        final hoverColor = isCompactDesktop
+            ? tokens['text']!.withValues(alpha: 0.06)
+            : tokens['surfaceAlt']!;
+
+        final avatarWidget = DefaultTextStyle.merge(
+          style: isCompactDesktop
+              ? const TextStyle(fontSize: BkFontSize.caption - 1, height: 1.0)
+              : const TextStyle(),
+          child: Container(
+            decoration: isCompactDesktop
+                ? BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: tokens['border']!,
+                      width: BkBorderWidth.hairline,
+                    ),
+                  )
+                : null,
+            child: BkAvatar(
+              label: displayName,
+              initials: initials,
+              image: avatarImage,
+              size: avatarSize,
+            ),
+          ),
+        );
+
         return Tooltip(
           message: l10n?.accountMenuTooltip ?? displayName,
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(BkRadius.md),
+            borderRadius: triggerRadius,
             child: InkWell(
               key: const ValueKey('header_user_menu_trigger'),
               splashFactory: InkRipple.splashFactory,
               onTap: () =>
                   controller.isOpen ? controller.close() : controller.open(),
-              borderRadius: BorderRadius.circular(BkRadius.md),
-              hoverColor: tokens['surfaceAlt']!,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isMobile ? 0 : BkSpace.xs,
-                  vertical: 2,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!isMobile) ...[
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 130),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              displayName,
-                              style: TextStyle(
-                                fontSize: BkFontSize.small,
-                                fontWeight: FontWeight.w600,
-                                color: tokens['text']!,
-                                height: 1.2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+              borderRadius: triggerRadius,
+              hoverColor: hoverColor,
+              child: ConstrainedBox(
+                constraints: isCompactDesktop
+                    ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                    : const BoxConstraints(),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.symmetric(
+                    horizontal: isMobile
+                        ? 0
+                        : (isCompactDesktop
+                              ? (showLabel ? BkSpace.xs + 2 : 2)
+                              : BkSpace.xs),
+                    vertical: 2,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (!isMobile && isCompactDesktop && showLabel) ...[
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: Text(
+                            displayName,
+                            style: TextStyle(
+                              fontSize: BkFontSize.small,
+                              fontWeight: FontWeight.w500,
+                              color: tokens['text']!,
+                              height: 1.2,
                             ),
-                            if (roleLabel.isNotEmpty)
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: BkSpace.xs + 2),
+                      ] else if (!isMobile && !isCompactDesktop) ...[
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
                               Text(
-                                roleLabel,
+                                displayName,
                                 style: TextStyle(
-                                  fontSize: BkFontSize.caption - 1,
-                                  color: tokens['muted']!,
+                                  fontSize: BkFontSize.small,
+                                  fontWeight: FontWeight.w600,
+                                  color: tokens['text']!,
                                   height: 1.2,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                          ],
+                              if (roleLabel.isNotEmpty)
+                                Text(
+                                  roleLabel,
+                                  style: TextStyle(
+                                    fontSize: BkFontSize.caption - 1,
+                                    color: tokens['muted']!,
+                                    height: 1.2,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: BkSpace.sm),
-                    ],
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        BkAvatar(
-                          label: displayName,
-                          initials: initials,
-                          size: 36,
-                        ),
-                        if (isMobile && hasUpdate)
-                          PositionedDirectional(
-                            end: 0,
-                            top: 0,
-                            child: Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).colorScheme.error,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: tokens['surface']!,
-                                  width: 1.5,
+                        const SizedBox(width: BkSpace.sm),
+                      ],
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          avatarWidget,
+                          if (isMobile && hasUpdate)
+                            PositionedDirectional(
+                              end: 0,
+                              top: 0,
+                              child: Container(
+                                width: 9,
+                                height: 9,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.error,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: tokens['surface']!,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -971,25 +908,42 @@ class HomeUserAccountMenu extends StatelessWidget {
         ),
       ],
       builder: (context, controller, child) {
+        final isCompactDesktop = compact && !isMobile;
+        final buttonDimension = isCompactDesktop ? 32.0 : 36.0;
+        final iconSize = isCompactDesktop
+            ? BkIconSize.small + 2
+            : BkIconSize.medium;
         return Tooltip(
           message:
               l10n?.accountMenuTooltip ??
               (isArabic ? 'قائمة الحساب' : 'Account menu'),
           child: SizedBox(
-            width: 36,
-            height: 36,
+            width: buttonDimension,
+            height: buttonDimension,
             child: Material(
-              color: tokens['surfaceAlt']!,
-              shape: const CircleBorder(),
+              color: isCompactDesktop
+                  ? tokens['surface']!
+                  : tokens['surfaceAlt']!,
+              shape: CircleBorder(
+                side: isCompactDesktop
+                    ? BorderSide(
+                        color: tokens['border']!,
+                        width: BkBorderWidth.hairline,
+                      )
+                    : BorderSide.none,
+              ),
               child: InkWell(
                 key: const ValueKey('header_guest_menu_trigger'),
                 splashFactory: InkRipple.splashFactory,
                 customBorder: const CircleBorder(),
+                hoverColor: isCompactDesktop
+                    ? tokens['text']!.withValues(alpha: 0.06)
+                    : null,
                 onTap: () =>
                     controller.isOpen ? controller.close() : controller.open(),
                 child: Icon(
                   Icons.person_outline_rounded,
-                  size: BkIconSize.medium,
+                  size: iconSize,
                   color: tokens['text']!,
                 ),
               ),
@@ -1003,31 +957,47 @@ class HomeUserAccountMenu extends StatelessWidget {
       return menu;
     }
 
+    final isCompactDesktop = compact;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: 36,
+          height: isCompactDesktop ? 30 : 36,
           child: FilledButton.icon(
             key: const ValueKey('header_login_button'),
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: BkSpace.md),
+              minimumSize: Size(0, isCompactDesktop ? 30 : 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: isCompactDesktop
+                  ? VisualDensity.compact
+                  : VisualDensity.standard,
+              padding: EdgeInsets.symmetric(
+                horizontal: isCompactDesktop ? BkSpace.sm + 2 : BkSpace.md,
+                vertical: 0,
+              ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(BkRadius.md),
+                borderRadius: BorderRadius.circular(
+                  isCompactDesktop ? BkRadius.sm : BkRadius.md,
+                ),
               ),
             ),
             onPressed: onSignIn,
-            icon: const Icon(Icons.login_rounded, size: BkIconSize.small),
+            icon: Icon(
+              Icons.login_rounded,
+              size: isCompactDesktop ? BkIconSize.small - 1 : BkIconSize.small,
+            ),
             label: Text(
               l10n?.signIn ?? (isArabic ? 'تسجيل الدخول' : 'Sign In'),
-              style: const TextStyle(
-                fontSize: BkFontSize.small,
+              style: TextStyle(
+                fontSize: isCompactDesktop
+                    ? BkFontSize.caption
+                    : BkFontSize.small,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ),
-        const SizedBox(width: BkSpace.sm),
+        SizedBox(width: isCompactDesktop ? BkSpace.xs + 2 : BkSpace.sm),
         menu,
       ],
     );

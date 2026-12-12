@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../data/datasources/auth_token_storage.dart';
 import '../../data/models/auth_dto.dart';
 import '../../data/models/auth_session_model.dart';
 import '../../data/models/country_code_model.dart';
@@ -84,6 +86,58 @@ class AuthCubit extends Cubit<AuthState> {
     emit(state.copyWith(clearError: true));
   }
 
+  /// Synchronizes updated profile details (name, email, avatar) into the
+  /// active [AuthState] and persisted session so the shell reflects changes
+  /// immediately.
+  Future<void> syncProfile({
+    String? userName,
+    String? email,
+    String? profilePicture,
+    Uint8List? profileImageBytes,
+  }) async {
+    final cleanName = userName?.trim();
+    final cleanEmail = email?.trim();
+    final cleanPicture = profilePicture?.trim();
+
+    emit(
+      state.copyWith(
+        userName: (cleanName != null && cleanName.isNotEmpty)
+            ? cleanName
+            : null,
+        email: (cleanEmail != null && cleanEmail.isNotEmpty)
+            ? cleanEmail
+            : null,
+        profilePicture: (cleanPicture != null && cleanPicture.isNotEmpty)
+            ? cleanPicture
+            : null,
+        profileImageBytes: profileImageBytes,
+      ),
+    );
+
+    try {
+      if (singelton.isRegistered<AuthTokenStorage>()) {
+        final storage = singelton<AuthTokenStorage>();
+        final existing = await storage.getSession();
+        if (existing != null) {
+          await storage.saveSession(
+            existing.copyWith(
+              name: (cleanName != null && cleanName.isNotEmpty)
+                  ? cleanName
+                  : null,
+              email: (cleanEmail != null && cleanEmail.isNotEmpty)
+                  ? cleanEmail
+                  : null,
+              profilePicture:
+                  (cleanPicture != null && cleanPicture.isNotEmpty)
+                      ? cleanPicture
+                      : null,
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
   /// Sends a request for password reset link to the backend.
   Future<bool> forgotPassword(String email) async {
     final cleanEmail = email.trim();
@@ -132,6 +186,7 @@ class AuthCubit extends Cubit<AuthState> {
             userName: session.name,
             userId: session.userId,
             email: session.email,
+            profilePicture: session.profilePicture,
             rawPhoneNumber: session.phoneNumber,
             isEmailVerified: session.isEmailVerified,
             isAccountVerified: session.isAccountVerified,

@@ -80,9 +80,7 @@ Widget _buildHarness({
     providers: [
       BlocProvider<SettingsCubit>.value(value: settingsCubit),
       BlocProvider<AuthCubit>.value(
-        value: _FakeAuthCubit(
-          AuthState.initial().copyWith(status: authStatus),
-        ),
+        value: _FakeAuthCubit(AuthState.initial().copyWith(status: authStatus)),
       ),
       BlocProvider<SessionCubit>.value(
         value: _FakeSessionCubit(const SessionState()),
@@ -336,41 +334,36 @@ void main() {
       },
     );
 
-    testWidgets(
-      'invokes custom onOpenOnboarding callback when provided',
-      (tester) async {
-        tester.view.physicalSize = const Size(1280, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+    testWidgets('invokes custom onOpenOnboarding callback when provided', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
-        var onboardingOpened = false;
+      final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+      var onboardingOpened = false;
 
-        await tester.pumpWidget(
-          _buildHarness(
-            settingsCubit: settingsCubit,
-            child: Scaffold(
-              body: HomeHelpMenu(
-                onOpenKeyboardShortcuts: () {},
-                onOpenOnboarding: () => onboardingOpened = true,
-              ),
+      await tester.pumpWidget(
+        _buildHarness(
+          settingsCubit: settingsCubit,
+          child: Scaffold(
+            body: HomeHelpMenu(
+              onOpenKeyboardShortcuts: () {},
+              onOpenOnboarding: () => onboardingOpened = true,
             ),
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        await tester.tap(
-          find.byKey(const ValueKey('header_help_menu_trigger')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(
-          find.byKey(const ValueKey('help_menu_onboarding_item')),
-        );
-        await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('header_help_menu_trigger')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('help_menu_onboarding_item')));
+      await tester.pumpAndSettle();
 
-        expect(onboardingOpened, isTrue);
-      },
-    );
+      expect(onboardingOpened, isTrue);
+    });
 
     testWidgets(
       'renders AppOnboardingDialog cleanly in Arabic RTL and dark mode',
@@ -425,6 +418,7 @@ void main() {
                       isSidebarVisible: true,
                       isGuest: false,
                       userState: AppUserState.authenticatedWithStore,
+                      accountMenuKey: accountKey,
                       onSelectPage: (_) {},
                       onShowSidebar: () {},
                       onToggleSidebar: () {},
@@ -453,21 +447,7 @@ void main() {
                       onSignOut: () {},
                     ),
                   ),
-                  HomeDesktopTopBar(
-                    selectedIndex: 0,
-                    accountMenuKey: accountKey,
-                    onOpenSync: () {},
-                    onOpenNotifications: () {},
-                    onOpenUpdates: () {},
-                    onOpenProfile: () {},
-                    onOpenSettings: () {},
-                    onOpenStoreProfile: () {},
-                    onAddStore: () {},
-                    onShowAppInfo: () {},
-                    onSignIn: () {},
-                    onRegister: () {},
-                    onSignOut: () {},
-                  ),
+                  HomeDesktopTopBar(selectedIndex: 0, onOpenSync: () {}),
                   Expanded(
                     child: Row(
                       children: [
@@ -539,45 +519,31 @@ void main() {
       },
     );
 
-    testWidgets(
-      'does not duplicate help icon in HomeDesktopTopBar',
-      (tester) async {
-        tester.view.physicalSize = const Size(1280, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
+    testWidgets('does not duplicate help icon in HomeDesktopTopBar', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+      final settingsCubit = await _createSettingsCubit(languageCode: 'en');
 
-        await tester.pumpWidget(
-          _buildHarness(
-            settingsCubit: settingsCubit,
-            authStatus: AuthStatus.guest,
-            child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 0,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () {},
-              ),
-            ),
+      await tester.pumpWidget(
+        _buildHarness(
+          settingsCubit: settingsCubit,
+          authStatus: AuthStatus.guest,
+          child: Scaffold(
+            body: HomeDesktopTopBar(selectedIndex: 0, onOpenSync: () {}),
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        expect(
-          find.byKey(const ValueKey('header_help_menu_trigger')),
-          findsNothing,
-        );
-        expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
-      },
-    );
+      expect(
+        find.byKey(const ValueKey('header_help_menu_trigger')),
+        findsNothing,
+      );
+      expect(find.byIcon(Icons.help_outline_rounded), findsNothing);
+    });
   });
 }

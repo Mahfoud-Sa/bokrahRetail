@@ -2181,4 +2181,163 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutToggleSidebar => 'Show or hide sidebar';
+
+  @override
+  String get profileRefreshTooltip => 'Refresh profile';
+
+  @override
+  String get profileLoading => 'Loading profile details...';
+
+  @override
+  String get profileLoadErrorFallback => 'Could not load profile from server';
+
+  @override
+  String get profileNoEmail => 'No email address registered';
+
+  @override
+  String get profileActiveBadge => 'Active & Verified';
+
+  @override
+  String get profileBasicInfoTitle => 'Basic Information';
+
+  @override
+  String get profileFullNameLabel => 'Full Name *';
+
+  @override
+  String get profileFullNameHint => 'Enter full name';
+
+  @override
+  String get profileFullNameRequired => 'Full name is required';
+
+  @override
+  String get profileEmailLabel => 'Email *';
+
+  @override
+  String get profileEmailRequired => 'Email is required';
+
+  @override
+  String get profileBirthDateLabel => 'Birth Date';
+
+  @override
+  String get profileSelectBirthDateHelp => 'Select birth date';
+
+  @override
+  String get profileConfirm => 'Confirm';
+
+  @override
+  String get profileAccountTypeLabel => 'Account Type';
+
+  @override
+  String get profileAccountTypeDefault => 'Store Owner / Manager';
+
+  @override
+  String get profileSaveButton => 'Save Personal Details';
+
+  @override
+  String get profileSaving => 'Saving...';
+
+  @override
+  String get profileSavedSuccess => 'Profile updated successfully';
+
+  @override
+  String get profileSaveError => 'Failed to save profile';
+
+  @override
+  String get profilePhoneNumbersTitle => 'Phone Numbers';
+
+  @override
+  String get profileAddPhone => 'Add Number';
+
+  @override
+  String get profilePrimaryPhoneRequired => 'Primary phone number is required';
+
+  @override
+  String get profilePhoneTypeHint => 'Type';
+
+  @override
+  String get profilePhoneTypeMobile => 'Mobile';
+
+  @override
+  String get profilePhoneTypeWork => 'Work';
+
+  @override
+  String get profilePhoneTypeWhatsApp => 'WhatsApp';
+
+  @override
+  String get profilePhoneTypeHome => 'Home';
+
+  @override
+  String get profileRemovePhoneTooltip => 'Remove number';
+
+  @override
+  String get profileChangePasswordTitle => 'Change Password';
+
+  @override
+  String get profileNewPasswordLabel => 'New Password *';
+
+  @override
+  String get profileNewPasswordHint => 'Enter new password';
+
+  @override
+  String get profileNewPasswordRequired => 'New password is required';
+
+  @override
+  String get profileConfirmPasswordLabel => 'Confirm New Password *';
+
+  @override
+  String get profileConfirmPasswordHint => 'Re-enter new password';
+
+  @override
+  String get profileConfirmPasswordRequired => 'Please confirm your password';
+
+  @override
+  String get profilePasswordsMismatch => 'Passwords do not match';
+
+  @override
+  String get profileUpdatePasswordButton => 'Update Password';
+
+  @override
+  String get profileUpdatingPassword => 'Updating...';
+
+  @override
+  String get profilePasswordChangedSuccess => 'Password changed successfully';
+
+  @override
+  String get profilePasswordChangeError => 'Failed to change password';
+
+  @override
+  String get profileChangePhotoTitle => 'Change Profile Photo';
+
+  @override
+  String get profilePickFromDeviceTitle => 'Choose image from device';
+
+  @override
+  String get profilePickFromDeviceSubtitle =>
+      'Browse an image file (PNG, JPG, WebP)';
+
+  @override
+  String get profileEnterPathTitle => 'Enter local file path';
+
+  @override
+  String get profileEnterPathSubtitle => 'Type the image path on your computer';
+
+  @override
+  String get profilePathDialogTitle => 'Enter Image File Path';
+
+  @override
+  String get profilePathDialogHelper =>
+      'Enter the full path to the image file on your device:';
+
+  @override
+  String get profileUploadAction => 'Upload';
+
+  @override
+  String get profilePhotoUpdatedSuccess => 'Profile photo updated successfully';
+
+  @override
+  String get profilePhotoUploadError => 'Failed to upload photo';
+
+  @override
+  String get profilePhotoPathNotFound =>
+      'Could not find the file at the specified path';
 }

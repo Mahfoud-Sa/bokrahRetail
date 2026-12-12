@@ -48,8 +48,8 @@ Future<void> showNotificationsPanel(BuildContext context) {
             alignment: AlignmentDirectional.topEnd,
             child: Padding(
               padding: const EdgeInsetsDirectional.only(
-                top: 64,
-                end: BkSpace.lg,
+                top: 48,
+                end: BkSpace.md,
               ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(

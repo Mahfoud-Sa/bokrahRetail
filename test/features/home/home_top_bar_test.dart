@@ -1,11 +1,12 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
-import 'package:bokrah_retailer/app/features/autoUpdate/domain/entities/app_release.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_state.dart';
 import 'package:bokrah_retailer/app/features/home/notification_page.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_desktop_menu_bar.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/features/settings/data/datasources/settings_local_datasource.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
@@ -175,7 +176,7 @@ Widget _buildHarness({
 void main() {
   group('HomeDesktopTopBar', () {
     testWidgets(
-      'renders three zones with breadcrumb, store switcher, healthy sync, and account menu in English LTR',
+      'renders calm 44px Fluent page context header with breadcrumb at start and healthy sync at end in English LTR',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -187,25 +188,16 @@ void main() {
           nameAr: 'متجر النور',
           nameEn: 'Al-Noor POS',
         );
-        final store2 = _makeStore(
-          id: '2',
-          nameAr: 'فرع الشمال',
-          nameEn: 'North Branch',
-          role: 'Manager',
-        );
         final storeCubit = _FakeStoreCubit(
           StoreLoaded(
             store: store1,
             hasStore: true,
             activeStoreId: 1,
-            accessibleStores: [store1, store2],
+            accessibleStores: [store1],
           ),
         );
 
-        var notificationsTapped = false;
         var syncTapped = false;
-        var signOutTapped = false;
-        var settingsTapped = false;
 
         await tester.pumpWidget(
           _buildHarness(
@@ -222,87 +214,45 @@ void main() {
               body: HomeDesktopTopBar(
                 selectedIndex: 6,
                 onOpenSync: () => syncTapped = true,
-                onOpenNotifications: () => notificationsTapped = true,
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () => settingsTapped = true,
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () => signOutTapped = true,
               ),
             ),
           ),
         );
         await tester.pump();
 
-        // Zone A: Real section breadcrumb + page title (no redundant "Bokrah /")
+        // 44px Fluent page header
+        final barSize = tester.getSize(
+          find.byKey(const ValueKey('home_desktop_top_bar')),
+        );
+        expect(barSize.height, 44);
+
+        // Start: Page icon + section breadcrumb + page title
+        expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
         expect(find.text('Inventory & Operations'), findsOneWidget);
         expect(find.text('Items Catalogue'), findsOneWidget);
         expect(find.text('Bokrah / '), findsNothing);
         expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
 
-        // Zone B: Quiet healthy sync (no store switcher in single-store system)
+        // End: Quiet healthy sync anchored at far right in LTR
         expect(find.text('Synced'), findsOneWidget);
-
-        // Zone C: User menu anchored at far right in LTR
         final titleRect = tester.getRect(find.text('Items Catalogue'));
-        final userRect = tester.getRect(
-          find.byKey(const ValueKey('header_user_menu_trigger')),
-        );
-        expect(userRect.left, greaterThan(titleRect.right));
+        final syncRect = tester.getRect(find.byType(SyncStatusBadge));
+        expect(syncRect.left, greaterThan(titleRect.right));
 
-        // Tap sync & notifications
+        // Zone C utilities live in HomeDesktopMenuBar, not HomeDesktopTopBar
+        expect(find.byIcon(Icons.notifications_outlined), findsNothing);
+        expect(
+          find.byKey(const ValueKey('header_user_menu_trigger')),
+          findsNothing,
+        );
+
         await tester.tap(find.text('Synced'));
         expect(syncTapped, isTrue);
-
-        await tester.tap(find.byIcon(Icons.notifications_outlined));
-        expect(notificationsTapped, isTrue);
-
-        // Open User Account Menu and verify structure
-        await tester.tap(
-          find.byKey(const ValueKey('header_user_menu_trigger')),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('My Profile'), findsOneWidget);
-        expect(find.text('Store Profile'), findsOneWidget);
-        expect(find.text('Settings'), findsOneWidget);
-        expect(find.text('Appearance'), findsOneWidget);
-        expect(find.text('Language'), findsOneWidget);
-        expect(find.text('App Information'), findsOneWidget);
-        expect(find.text('Sign Out'), findsOneWidget);
-
-        // Switch theme via Appearance submenu
-        await tester.tap(find.text('Appearance'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Dark'));
-        await tester.pumpAndSettle();
-        expect(settingsCubit.state.bkThemeMode, BkThemeMode.dark);
-
-        // Reopen menu and test Settings & Sign Out callbacks
-        await tester.tap(
-          find.byKey(const ValueKey('header_user_menu_trigger')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Settings'));
-        await tester.pumpAndSettle();
-        expect(settingsTapped, isTrue);
-
-        await tester.tap(
-          find.byKey(const ValueKey('header_user_menu_trigger')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Sign Out'));
-        await tester.pumpAndSettle();
-        expect(signOutTapped, isTrue);
       },
     );
 
     testWidgets(
-      'mirrors naturally in Arabic RTL with user menu anchored on the left and language switching works',
+      'mirrors naturally in Arabic RTL with SyncStatusBadge anchored on the left',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -336,20 +286,7 @@ void main() {
             syncState: const SyncState(phase: SyncPhase.synced),
             updateState: const AppUpdateInitial(),
             child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 6,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () {},
-              ),
+              body: HomeDesktopTopBar(selectedIndex: 6, onOpenSync: () {}),
             ),
           ),
         );
@@ -359,37 +296,21 @@ void main() {
         expect(find.text('قائمة العناصر'), findsOneWidget);
         expect(find.byIcon(Icons.chevron_left_rounded), findsOneWidget);
 
-        // In RTL, User Menu must be anchored on the LEFT of the page title
+        // In RTL, SyncStatusBadge is anchored on the LEFT of the page title
         final titleRect = tester.getRect(find.text('قائمة العناصر'));
-        final userRect = tester.getRect(
-          find.byKey(const ValueKey('header_user_menu_trigger')),
-        );
-        expect(userRect.right, lessThan(titleRect.left));
-
-        // Switch language to English via Language submenu
-        await tester.tap(
-          find.byKey(const ValueKey('header_user_menu_trigger')),
-        );
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('اللغة'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('English'));
-        await tester.pumpAndSettle();
-
-        expect(settingsCubit.state.locale.languageCode, 'en');
+        final syncRect = tester.getRect(find.byType(SyncStatusBadge));
+        expect(syncRect.right, lessThan(titleRect.left));
       },
     );
 
     testWidgets(
-      'simplifies guest mode without duplicate guest badges or duplicate Sign In',
+      'hides SyncStatusBadge in guest mode while keeping page breadcrumb clean',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
         final settingsCubit = await _createSettingsCubit(languageCode: 'en');
-        var signInTapped = false;
-        var registerTapped = false;
 
         await tester.pumpWidget(
           _buildHarness(
@@ -400,78 +321,28 @@ void main() {
             syncState: const SyncState(phase: SyncPhase.guestReadOnly),
             updateState: const AppUpdateInitial(),
             child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 0,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () => signInTapped = true,
-                onRegister: () => registerTapped = true,
-                onSignOut: () {},
-              ),
+              body: HomeDesktopTopBar(selectedIndex: 0, onOpenSync: () {}),
             ),
           ),
         );
         await tester.pump();
 
-        // Single Sign In button, no guest SyncStatusBadge, no redundant Guest label
-        expect(
-          find.byKey(const ValueKey('header_login_button')),
-          findsOneWidget,
-        );
+        expect(find.text('Accounting Dashboard'), findsOneWidget);
+        expect(find.byType(SyncStatusBadge), findsNothing);
         expect(find.text('Guest User'), findsNothing);
         expect(find.text('Guest Mode'), findsNothing);
-
-        await tester.tap(find.byKey(const ValueKey('header_login_button')));
-        expect(signInTapped, isTrue);
-
-        // Open guest menu: has Create Account, Appearance, Language, App Information, NO duplicate Sign In
-        await tester.tap(
-          find.byKey(const ValueKey('header_guest_menu_trigger')),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.text('Create Account'), findsOneWidget);
-        expect(find.text('Appearance'), findsOneWidget);
-        expect(find.text('Language'), findsOneWidget);
-        expect(find.text('App Information'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('mobile_guest_login_item')),
-          findsNothing,
-        );
-
-        await tester.tap(find.text('Create Account'));
-        await tester.pumpAndSettle();
-        expect(registerTapped, isTrue);
       },
     );
 
     testWidgets(
-      'displays progressive sync states and conditional update indicator',
+      'displays progressive sync conflict state and invokes onOpenSync',
       (tester) async {
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
         final settingsCubit = await _createSettingsCubit(languageCode: 'en');
-        var updateTapped = false;
-
-        final updateAvailable = AppUpdateAvailable(
-          installedVersion: '3.5.0',
-          release: AppRelease(
-            version: '3.6.0',
-            tagName: 'v3.6.0',
-            name: 'Release 3.6.0',
-            body: 'Fixes',
-            downloadUrl: 'https://example.com/release.exe',
-            publishedAt: DateTime(2026),
-          ),
-        );
+        var syncTapped = false;
 
         await tester.pumpWidget(
           _buildHarness(
@@ -495,21 +366,11 @@ void main() {
                 ),
               ],
             ),
-            updateState: updateAvailable,
+            updateState: const AppUpdateInitial(),
             child: Scaffold(
               body: HomeDesktopTopBar(
                 selectedIndex: 3,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () => updateTapped = true,
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () {},
+                onOpenSync: () => syncTapped = true,
               ),
             ),
           ),
@@ -517,25 +378,21 @@ void main() {
         await tester.pump();
 
         expect(find.text('Conflict (1)'), findsOneWidget);
-        expect(find.text('Update Available'), findsOneWidget);
-
-        await tester.tap(find.text('Update Available'));
-        expect(updateTapped, isTrue);
+        await tester.tap(find.text('Conflict (1)'));
+        expect(syncTapped, isTrue);
       },
     );
 
     testWidgets(
-      'handles very long store name, user name, and page title without overflow',
+      'handles long page title cleanly at narrow desktop width across dark and high contrast themes',
       (tester) async {
-        tester.view.physicalSize = const Size(900, 700);
+        tester.view.physicalSize = const Size(800, 700);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
 
-        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
-        final longStore = _makeStore(
-          id: '1',
-          nameAr: 'متجر بكرة التجاري الكبير جداً للفروع المتعددة',
-          nameEn: 'Bokrah Super Long Enterprise Retail Store Name Branch 01',
+        final settingsCubit = await _createSettingsCubit(
+          languageCode: 'en',
+          themeMode: BkThemeMode.highContrast,
         );
 
         await tester.pumpWidget(
@@ -544,40 +401,19 @@ void main() {
             authState: AuthState.initial().copyWith(
               status: AuthStatus.authenticated,
             ),
-            sessionState: SessionState(
-              currentOperator: _makeOperator(
-                name: 'Alexander Bartholomew Very Long Administrator Name',
-              ),
-            ),
-            storeState: StoreLoaded(
-              store: longStore,
-              hasStore: true,
-              activeStoreId: 1,
-              accessibleStores: [longStore],
-            ),
+            sessionState: SessionState(currentOperator: _makeOperator()),
+            storeState: const StoreInitial(),
             syncState: const SyncState(phase: SyncPhase.synced),
             updateState: const AppUpdateInitial(),
             child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 15,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
-                onOpenProfile: () {},
-                onOpenSettings: () {},
-                onOpenStoreProfile: () {},
-                onAddStore: () {},
-                onShowAppInfo: () {},
-                onSignIn: () {},
-                onRegister: () {},
-                onSignOut: () {},
-              ),
+              body: HomeDesktopTopBar(selectedIndex: 21, onOpenSync: () {}),
             ),
           ),
         );
         await tester.pump();
 
         expect(tester.takeException(), isNull);
+        expect(find.text('Document Designer & Templates'), findsOneWidget);
       },
     );
   });
@@ -727,8 +563,14 @@ void main() {
             updateState: const AppUpdateInitial(),
             child: Scaffold(
               body: Builder(
-                builder: (ctx) => HomeDesktopTopBar(
+                builder: (ctx) => HomeDesktopMenuBar(
                   selectedIndex: 0,
+                  isSidebarVisible: true,
+                  isGuest: false,
+                  userState: AppUserState.authenticatedWithStore,
+                  onSelectPage: (_) {},
+                  onShowSidebar: () {},
+                  onToggleSidebar: () {},
                   onOpenSync: () {},
                   onOpenNotifications: () => showNotificationsPanel(ctx),
                   onOpenUpdates: () {},
@@ -736,6 +578,9 @@ void main() {
                   onOpenSettings: () {},
                   onOpenStoreProfile: () {},
                   onAddStore: () {},
+                  onOpenDocumentDesigner: () {},
+                  onOpenOnboarding: () {},
+                  onOpenKeyboardShortcuts: () {},
                   onShowAppInfo: () {},
                   onSignIn: () {},
                   onRegister: () {},
@@ -747,7 +592,9 @@ void main() {
         );
         await tester.pump();
 
-        await tester.tap(find.byIcon(Icons.notifications_outlined));
+        await tester.tap(
+          find.byKey(const ValueKey('menu_bar_notifications_button')),
+        );
         await tester.pumpAndSettle();
 
         final panelFinder = find.byKey(const ValueKey('notifications_panel'));
@@ -861,11 +708,11 @@ void main() {
             syncState: const SyncState(phase: SyncPhase.synced),
             updateState: const AppUpdateInitial(),
             child: Scaffold(
-              body: HomeDesktopTopBar(
-                selectedIndex: 0,
-                onOpenSync: () {},
-                onOpenNotifications: () {},
-                onOpenUpdates: () {},
+              body: HomeUserAccountMenu(
+                isMobile: false,
+                compact: true,
+                showLabel: true,
+                isGuest: false,
                 onOpenProfile: () {},
                 onOpenSettings: () {},
                 onOpenStoreProfile: () {},
@@ -882,6 +729,98 @@ void main() {
 
         expect(find.text('Current Logged User'), findsOneWidget);
         expect(find.text('Other Seeded Operator'), findsNothing);
+        expect(tester.widget<BkAvatar>(find.byType(BkAvatar)).size, 28);
+      },
+    );
+
+    testWidgets(
+      'HomeUserAccountMenu compact mode collapses label when showLabel is false and supports guest mode',
+      (tester) async {
+        tester.view.physicalSize = const Size(900, 700);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        var signInTapped = false;
+
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            authState: AuthState.initial().copyWith(
+              status: AuthStatus.authenticated,
+              userName: 'Compact User',
+            ),
+            sessionState: const SessionState(),
+            storeState: const StoreInitial(),
+            syncState: const SyncState(phase: SyncPhase.synced),
+            updateState: const AppUpdateInitial(),
+            child: Scaffold(
+              body: HomeUserAccountMenu(
+                isMobile: false,
+                compact: true,
+                showLabel: false,
+                isGuest: false,
+                onOpenProfile: () {},
+                onOpenSettings: () {},
+                onOpenStoreProfile: () {},
+                onAddStore: () {},
+                onShowAppInfo: () {},
+                onSignIn: () {},
+                onRegister: () {},
+                onSignOut: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Compact User'), findsNothing);
+        expect(tester.widget<BkAvatar>(find.byType(BkAvatar)).size, 28);
+
+        // Compact guest mode
+        await tester.pumpWidget(
+          _buildHarness(
+            settingsCubit: settingsCubit,
+            authState: AuthState.initial().copyWith(status: AuthStatus.guest),
+            sessionState: const SessionState(),
+            storeState: const StoreInitial(),
+            syncState: const SyncState(phase: SyncPhase.guestReadOnly),
+            updateState: const AppUpdateInitial(),
+            child: Scaffold(
+              body: HomeUserAccountMenu(
+                isMobile: false,
+                compact: true,
+                isGuest: true,
+                onOpenProfile: () {},
+                onOpenSettings: () {},
+                onOpenStoreProfile: () {},
+                onAddStore: () {},
+                onShowAppInfo: () {},
+                onSignIn: () => signInTapped = true,
+                onRegister: () {},
+                onSignOut: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey('header_login_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('header_guest_menu_trigger')),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSize(
+            find.byKey(const ValueKey('header_guest_menu_trigger')),
+          ),
+          const Size(32, 32),
+        );
+        await tester.tap(find.byKey(const ValueKey('header_login_button')));
+        expect(signInTapped, isTrue);
       },
     );
   });

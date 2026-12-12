@@ -1,25 +1,28 @@
-import 'dart:io';
-import 'dart:typed_data';
+import 'package:bokrah_design_system/bokrah_design_system.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/features/auth/data/datasources/auth_token_storage.dart';
+import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
+import 'package:bokrah_retailer/app/features/users/data/entities/user_entity.dart';
+import 'package:bokrah_retailer/app/features/users/data/models/user_profile_dto.dart';
+import 'package:bokrah_retailer/app/features/users/data/services/profile_service.dart';
+import 'package:bokrah_retailer/app/features/users/data/services/users_service.dart';
+import 'package:bokrah_retailer/app/features/users/data/services/working_days_service.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/utils/profile_file_picker.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/utils/profile_image_provider.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/widgets/working_days_section.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:bokrah_design_system/bokrah_design_system.dart';
-import '../../../../config/app_config.dart';
-import '../../../../initialzation_dependencies.dart';
-import '../../../auth/data/datasources/auth_token_storage.dart';
-import '../../data/entities/user_entity.dart';
-import '../../data/models/user_profile_dto.dart';
-import '../../data/services/profile_service.dart';
-import '../../data/services/users_service.dart';
-import '../../data/services/working_days_service.dart';
-import '../utils/profile_file_picker.dart';
-import '../widgets/working_days_section.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class _PhoneEntry {
+  final int id;
   final TextEditingController controller;
   String type;
 
-  _PhoneEntry({required String number, required this.type})
-      : controller = TextEditingController(text: number);
+  _PhoneEntry({required this.id, required String number, required this.type})
+    : controller = TextEditingController(text: number);
 
   void dispose() {
     controller.dispose();
@@ -28,8 +31,15 @@ class _PhoneEntry {
 
 class ProfilePage extends StatefulWidget {
   final ProfileService? profileService;
+  final WorkingDaysService? workingDaysService;
+  final bool showAppBar;
 
-  const ProfilePage({super.key, this.profileService});
+  const ProfilePage({
+    super.key,
+    this.profileService,
+    this.workingDaysService,
+    this.showAppBar = true,
+  });
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -40,6 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
   late final WorkingDaysService _workingDaysService;
   final UsersService _usersService = UsersService();
   int _userId = 0;
+  int _nextPhoneEntryId = 0;
 
   final _formKey = GlobalKey<FormState>();
   final _passwordFormKey = GlobalKey<FormState>();
@@ -63,26 +74,25 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = true;
   bool _isSaving = false;
   bool _isUploadingImage = false;
+  bool _hasLoadError = false;
   String? _errorMessage;
-
-  static const Map<String, String> _phoneTypeLabels = {
-    'Mobile': 'جوال',
-    'Work': 'عمل',
-    'WhatsApp': 'واتساب',
-    'Home': 'منزل',
-  };
 
   @override
   void initState() {
     super.initState();
-    _profileService = widget.profileService ??
+    _profileService =
+        widget.profileService ??
         (singelton.isRegistered<ProfileService>()
             ? singelton<ProfileService>()
             : ApiProfileService(tokenStorage: singelton<AuthTokenStorage>()));
 
-    _workingDaysService = singelton.isRegistered<WorkingDaysService>()
-        ? singelton<WorkingDaysService>()
-        : ApiWorkingDaysService(tokenStorage: singelton<AuthTokenStorage>());
+    _workingDaysService =
+        widget.workingDaysService ??
+        (singelton.isRegistered<WorkingDaysService>()
+            ? singelton<WorkingDaysService>()
+            : ApiWorkingDaysService(
+                tokenStorage: singelton<AuthTokenStorage>(),
+              ));
 
     _nameController = TextEditingController();
     _emailController = TextEditingController();
@@ -106,14 +116,39 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
+  Map<String, String> _phoneTypeLabels(AppLocalizations l10n) => {
+    'Mobile': l10n.profilePhoneTypeMobile,
+    'Work': l10n.profilePhoneTypeWork,
+    'WhatsApp': l10n.profilePhoneTypeWhatsApp,
+    'Home': l10n.profilePhoneTypeHome,
+  };
+
   String _formatDate(DateTime? date) {
     if (date == null) return '';
     return '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
 
+  void _syncAuthProfile({
+    String? userName,
+    String? email,
+    String? profilePicture,
+    Uint8List? profileImageBytes,
+  }) {
+    if (!mounted) return;
+    try {
+      context.read<AuthCubit>().syncProfile(
+        userName: userName,
+        email: email,
+        profilePicture: profilePicture,
+        profileImageBytes: profileImageBytes,
+      );
+    } catch (_) {}
+  }
+
   Future<void> _loadProfile() async {
     setState(() {
       _isLoading = true;
+      _hasLoadError = false;
       _errorMessage = null;
     });
 
@@ -128,13 +163,20 @@ class _ProfilePageState extends State<ProfilePage> {
 
     try {
       final profile = await _profileService.getProfile();
+      if (!mounted) return;
       if (profile.id != null && profile.id! > 0) {
         _userId = profile.id!;
       }
       _populateForm(profile);
+      _syncAuthProfile(
+        userName: profile.fullName,
+        email: profile.email,
+        profilePicture: profile.profilePicture,
+      );
     } catch (e) {
       debugPrint('Failed to load profile from API: $e');
-      _errorMessage = e is ProfileApiException ? e.message : 'تعذر تحميل بيانات الملف الشخصي من الخادم';
+      _hasLoadError = true;
+      _errorMessage = e is ProfileApiException ? e.message : null;
 
       // Fallback to local cached user data if available
       try {
@@ -150,15 +192,25 @@ class _ProfilePageState extends State<ProfilePage> {
             _birthDateController.text = first.birthDate!;
             _selectedBirthDate = DateTime.tryParse(first.birthDate!);
           }
-          if (_phoneEntries.isEmpty && first.phoneNumber != null && first.phoneNumber!.isNotEmpty) {
-            _phoneEntries.add(_PhoneEntry(number: first.phoneNumber!, type: 'Mobile'));
+          if (_phoneEntries.isEmpty &&
+              first.phoneNumber != null &&
+              first.phoneNumber!.isNotEmpty) {
+            _phoneEntries.add(
+              _PhoneEntry(
+                id: _nextPhoneEntryId++,
+                number: first.phoneNumber!,
+                type: 'Mobile',
+              ),
+            );
           }
           _profilePicture = first.profileImage;
         }
       } catch (_) {}
 
       if (_phoneEntries.isEmpty) {
-        _phoneEntries.add(_PhoneEntry(number: '', type: 'Mobile'));
+        _phoneEntries.add(
+          _PhoneEntry(id: _nextPhoneEntryId++, number: '', type: 'Mobile'),
+        );
       }
     } finally {
       if (mounted) {
@@ -181,16 +233,22 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (profile.phoneNumbers.isNotEmpty) {
       for (final p in profile.phoneNumbers) {
-        _phoneEntries.add(_PhoneEntry(number: p.number, type: p.type));
+        _phoneEntries.add(
+          _PhoneEntry(id: _nextPhoneEntryId++, number: p.number, type: p.type),
+        );
       }
     } else {
-      _phoneEntries.add(_PhoneEntry(number: '', type: 'Mobile'));
+      _phoneEntries.add(
+        _PhoneEntry(id: _nextPhoneEntryId++, number: '', type: 'Mobile'),
+      );
     }
   }
 
   void _addPhoneField() {
     setState(() {
-      _phoneEntries.add(_PhoneEntry(number: '', type: 'Mobile'));
+      _phoneEntries.add(
+        _PhoneEntry(id: _nextPhoneEntryId++, number: '', type: 'Mobile'),
+      );
     });
   }
 
@@ -203,6 +261,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _selectBirthDate() async {
+    final l10n = AppLocalizations.of(context)!;
     final now = DateTime.now();
     final initialDate = _selectedBirthDate ?? DateTime(now.year - 25, 1, 1);
     final picked = await showDatePicker(
@@ -210,12 +269,12 @@ class _ProfilePageState extends State<ProfilePage> {
       initialDate: initialDate.isAfter(now) ? now : initialDate,
       firstDate: DateTime(1920),
       lastDate: now,
-      helpText: 'اختر تاريخ الميلاد',
-      cancelText: 'إلغاء',
-      confirmText: 'تأكيد',
+      helpText: l10n.profileSelectBirthDateHelp,
+      cancelText: l10n.cancel,
+      confirmText: l10n.profileConfirm,
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _selectedBirthDate = picked;
         _birthDateController.text = _formatDate(picked);
@@ -223,19 +282,54 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  void _showStatusSnackBar({required String message, required bool isError}) {
+    if (!mounted) return;
+    final tokens = BkThemeTokens.of(context);
+    final bg = isError ? tokens['danger']! : tokens['success']!;
+    final fg = isError ? tokens['onDanger']! : tokens['onSuccess']!;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(
+              isError
+                  ? Icons.error_outline_rounded
+                  : Icons.check_circle_outline_rounded,
+              color: fg,
+              size: BkIconSize.medium,
+            ),
+            const SizedBox(width: BkSpace.sm),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(color: fg, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: bg,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() {
       _isSaving = true;
+      _hasLoadError = false;
       _errorMessage = null;
     });
 
     final phoneDtos = _phoneEntries
-        .map((e) => ProfilePhoneNumberDto(
-              number: e.controller.text.trim(),
-              type: e.type,
-            ))
+        .map(
+          (e) => ProfilePhoneNumberDto(
+            number: e.controller.text.trim(),
+            type: e.type,
+          ),
+        )
         .where((p) => p.number.isNotEmpty)
         .toList();
 
@@ -249,6 +343,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
     try {
       final updated = await _profileService.updateProfile(profileDto);
+      if (!mounted) return;
+
       _populateForm(updated);
 
       // Synchronize with local storage cache so other parts of the app stay fresh
@@ -263,38 +359,22 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       );
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 8),
-                Text('تم حفظ وتحديث بيانات الملف الشخصي بنجاح'),
-              ],
-            ),
-            backgroundColor: Color(0xFF16A34A),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (!mounted) return;
+      _syncAuthProfile(
+        userName: updated.fullName,
+        email: updated.email,
+        profilePicture: updated.profilePicture ?? _profilePicture,
+      );
+
+      final l10n = AppLocalizations.of(context)!;
+      _showStatusSnackBar(message: l10n.profileSavedSuccess, isError: false);
     } catch (e) {
-      final errorMsg = e is ProfileApiException ? e.message : 'حدث خطأ أثناء حفظ الملف الشخصي: $e';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(child: Text(errorMsg)),
-              ],
-            ),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final errorMsg = e is ProfileApiException
+          ? e.message
+          : '${l10n.profileSaveError}: $e';
+      _showStatusSnackBar(message: errorMsg, isError: true);
     } finally {
       if (mounted) {
         setState(() => _isSaving = false);
@@ -316,38 +396,19 @@ class _ProfilePageState extends State<ProfilePage> {
       _newPasswordController.clear();
       _confirmedPasswordController.clear();
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 8),
-                Text('تم تغيير كلمة المرور بنجاح'),
-              ],
-            ),
-            backgroundColor: Color(0xFF16A34A),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      _showStatusSnackBar(
+        message: l10n.profilePasswordChangedSuccess,
+        isError: false,
+      );
     } catch (e) {
-      final errorMsg = e is ProfileApiException ? e.message : 'فشل تغيير كلمة المرور: $e';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(child: Text(errorMsg)),
-              ],
-            ),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final errorMsg = e is ProfileApiException
+          ? e.message
+          : '${l10n.profilePasswordChangeError}: $e';
+      _showStatusSnackBar(message: errorMsg, isError: true);
     } finally {
       if (mounted) {
         setState(() => _isChangingPassword = false);
@@ -364,45 +425,34 @@ class _ProfilePageState extends State<ProfilePage> {
         fileName: fileName,
       );
 
+      if (!mounted) return;
+      final imageBytes = Uint8List.fromList(bytes);
       setState(() {
-        _localImageBytes = Uint8List.fromList(bytes);
+        _localImageBytes = imageBytes;
         if (newUrl != null && newUrl.isNotEmpty) {
           _profilePicture = newUrl;
         }
       });
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 8),
-                Text('تم رفع وتحديث صورة الملف الشخصي بنجاح'),
-              ],
-            ),
-            backgroundColor: Color(0xFF16A34A),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      _syncAuthProfile(
+        profilePicture: (newUrl != null && newUrl.isNotEmpty)
+            ? newUrl
+            : _profilePicture,
+        profileImageBytes: imageBytes,
+      );
+
+      final l10n = AppLocalizations.of(context)!;
+      _showStatusSnackBar(
+        message: l10n.profilePhotoUpdatedSuccess,
+        isError: false,
+      );
     } catch (e) {
-      final errorMsg = e is ProfileApiException ? e.message : 'فشل رفع الصورة: $e';
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.white),
-                const SizedBox(width: 8),
-                Expanded(child: Text(errorMsg)),
-              ],
-            ),
-            backgroundColor: Colors.red.shade700,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      final errorMsg = e is ProfileApiException
+          ? e.message
+          : '${l10n.profilePhotoUploadError}: $e';
+      _showStatusSnackBar(message: errorMsg, isError: true);
     } finally {
       if (mounted) {
         setState(() => _isUploadingImage = false);
@@ -411,42 +461,78 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showImagePickerOptions() {
+    final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final direction = Directionality.of(context);
+
     showModalBottomSheet(
       context: context,
+      backgroundColor: tokens['surface']!,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BkRadius.xl)),
       ),
       builder: (ctx) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: direction,
           child: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+              padding: const EdgeInsets.symmetric(
+                vertical: BkSpace.lg,
+                horizontal: BkSpace.lg,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'تغيير الصورة الشخصية',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  Text(
+                    l10n.profileChangePhotoTitle,
+                    style: TextStyle(
+                      fontSize: BkFontSize.body,
+                      fontWeight: FontWeight.w700,
+                      color: tokens['text']!,
+                    ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: BkSpace.md),
                   ListTile(
-                    leading: const Icon(Icons.folder_open, color: Color(0xFF0284C7)),
-                    title: const Text('اختيار صورة من الجهاز'),
-                    subtitle: const Text('استعراض ملف صورة (PNG, JPG, WebP)'),
+                    leading: Icon(
+                      Icons.folder_open_rounded,
+                      color: tokens['info']!,
+                    ),
+                    title: Text(
+                      l10n.profilePickFromDeviceTitle,
+                      style: TextStyle(color: tokens['text']!),
+                    ),
+                    subtitle: Text(
+                      l10n.profilePickFromDeviceSubtitle,
+                      style: TextStyle(color: tokens['muted']!),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.md),
+                    ),
                     onTap: () async {
                       Navigator.pop(ctx);
                       final picked = await ProfileFilePicker.pickImageFile();
-                      if (picked != null) {
+                      if (picked != null && mounted) {
                         await _handleUploadImage(picked.bytes, picked.fileName);
                       }
                     },
                   ),
                   ListTile(
-                    leading: const Icon(Icons.edit_note, color: Color(0xFF16A34A)),
-                    title: const Text('إدخال مسار ملف محلي'),
-                    subtitle: const Text('كتابة مسار الصورة على جهازك'),
+                    leading: Icon(
+                      Icons.edit_note_rounded,
+                      color: tokens['success']!,
+                    ),
+                    title: Text(
+                      l10n.profileEnterPathTitle,
+                      style: TextStyle(color: tokens['text']!),
+                    ),
+                    subtitle: Text(
+                      l10n.profileEnterPathSubtitle,
+                      style: TextStyle(color: tokens['muted']!),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.md),
+                    ),
                     onTap: () {
                       Navigator.pop(ctx);
                       _showPathInputDialog();
@@ -462,28 +548,52 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showPathInputDialog() {
+    final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final direction = Directionality.of(context);
     final controller = TextEditingController();
-    showDialog(
+
+    showDialog<void>(
       context: context,
       builder: (ctx) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: direction,
           child: AlertDialog(
-            title: const Text('إدخال مسار ملف الصورة'),
+            backgroundColor: tokens['surface']!,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(BkRadius.lg),
+              side: BorderSide(
+                color: tokens['border']!,
+                width: BkBorderWidth.hairline,
+              ),
+            ),
+            title: Text(
+              l10n.profilePathDialogTitle,
+              style: TextStyle(
+                color: tokens['text']!,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'أدخل المسار الكامل لملف الصورة على جهازك:',
-                  style: TextStyle(fontSize: 13, color: Colors.grey),
+                Text(
+                  l10n.profilePathDialogHelper,
+                  style: TextStyle(
+                    fontSize: BkFontSize.small,
+                    color: tokens['muted']!,
+                  ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: BkSpace.md),
                 TextField(
                   controller: controller,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     hintText: r'C:\Users\...\avatar.png',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.link),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.md),
+                    ),
+                    prefixIcon: const Icon(Icons.link_rounded),
                   ),
                 ),
               ],
@@ -491,53 +601,43 @@ class _ProfilePageState extends State<ProfilePage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إلغاء'),
+                child: Text(l10n.cancel),
               ),
-              ElevatedButton(
+              FilledButton(
                 onPressed: () async {
                   final path = controller.text.trim();
                   Navigator.pop(ctx);
                   if (path.isNotEmpty) {
                     final picked = await ProfileFilePicker.loadFromPath(path);
+                    if (!mounted) return;
                     if (picked != null) {
                       await _handleUploadImage(picked.bytes, picked.fileName);
                     } else {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('تعذر العثور على الملف بالمسار المحدد'),
-                            backgroundColor: Colors.red,
-                          ),
-                        );
-                      }
+                      _showStatusSnackBar(
+                        message: l10n.profilePhotoPathNotFound,
+                        isError: true,
+                      );
                     }
                   }
                 },
-                child: const Text('رفع'),
+                child: Text(l10n.profileUploadAction),
               ),
             ],
           ),
         );
       },
-    );
+    ).whenComplete(controller.dispose);
   }
 
-  Widget _buildAvatarWidget({double size = 110}) {
-    ImageProvider? imageProvider;
-    if (_localImageBytes != null) {
-      imageProvider = MemoryImage(_localImageBytes!);
-    } else if (_profilePicture != null && _profilePicture!.isNotEmpty) {
-      final pic = _profilePicture!;
-      if (pic.startsWith('http://') || pic.startsWith('https://')) {
-        imageProvider = NetworkImage(pic);
-      } else if (pic.startsWith('/') || pic.contains(RegExp(r'^[a-zA-Z]:'))) {
-        imageProvider = FileImage(File(pic));
-      } else {
-        final base = AppConfig.apiBaseUrl.replaceAll(RegExp(r'/+$'), '');
-        imageProvider = NetworkImage('$base/$pic');
-      }
-    }
-
+  Widget _buildAvatarWidget({
+    required Map<String, Color> tokens,
+    required ColorScheme colorScheme,
+    double size = 96,
+  }) {
+    final imageProvider = resolveProfileImageProvider(
+      localBytes: _localImageBytes,
+      profilePicture: _profilePicture,
+    );
     final buttonSize = size * 0.32;
 
     return Center(
@@ -549,18 +649,12 @@ class _ProfilePageState extends State<ProfilePage> {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              color: tokens['surfaceAlt']!,
               border: Border.all(
-                color: Theme.of(context).colorScheme.primary.withAlpha(50),
-                width: 3,
+                color: colorScheme.primary.withValues(alpha: 0.28),
+                width: BkBorderWidth.strong,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: const [BkShadow.raised],
             ),
             child: ClipOval(
               child: imageProvider != null
@@ -571,16 +665,16 @@ class _ProfilePageState extends State<ProfilePage> {
                       height: size,
                       errorBuilder: (context, error, stackTrace) {
                         return Icon(
-                          Icons.person,
-                          size: size * 0.55,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          Icons.person_outline_rounded,
+                          size: size * 0.52,
+                          color: tokens['muted']!,
                         );
                       },
                     )
                   : Icon(
-                      Icons.person,
-                      size: size * 0.55,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      Icons.person_outline_rounded,
+                      size: size * 0.52,
+                      color: tokens['muted']!,
                     ),
             ),
           ),
@@ -590,31 +684,39 @@ class _ProfilePageState extends State<ProfilePage> {
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.black.withAlpha(120),
+                color: Colors.black.withValues(alpha: 0.45),
               ),
-              child: const Center(
+              child: Center(
                 child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    colorScheme.onPrimary,
+                  ),
                 ),
               ),
             ),
-          Positioned(
+          PositionedDirectional(
             bottom: 0,
-            left: 0,
+            end: 0,
             child: Material(
-              color: Theme.of(context).colorScheme.primary,
-              shape: const CircleBorder(),
-              elevation: 4,
+              color: colorScheme.primary,
+              shape: CircleBorder(
+                side: BorderSide(
+                  color: tokens['surface']!,
+                  width: BkBorderWidth.strong,
+                ),
+              ),
+              elevation: BkElevation.raised,
               child: InkWell(
+                key: const ValueKey('profile_change_photo_button'),
                 customBorder: const CircleBorder(),
                 onTap: _isUploadingImage ? null : _showImagePickerOptions,
                 child: Padding(
                   padding: EdgeInsets.all(buttonSize * 0.22),
                   child: Icon(
-                    Icons.camera_alt,
-                    color: Colors.white,
-                    size: buttonSize * 0.55,
+                    Icons.camera_alt_outlined,
+                    color: colorScheme.onPrimary,
+                    size: buttonSize * 0.54,
                   ),
                 ),
               ),
@@ -625,12 +727,11 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  /// Builds a responsive grid row with 2 columns on wide screens and 1 column on mobile.
   Widget _buildGridRow({
     required bool isWide,
     required Widget first,
     required Widget second,
-    double gap = 16,
+    double gap = BkSpace.lg,
   }) {
     if (isWide) {
       return Row(
@@ -654,6 +755,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildFieldGroup({
     required String label,
+    required Map<String, Color> tokens,
     required Widget child,
   }) {
     return Column(
@@ -662,127 +764,231 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
+          style: TextStyle(
+            fontSize: BkFontSize.caption + 1,
+            fontWeight: FontWeight.w600,
+            color: tokens['text']!,
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: BkSpace.xs + 2),
         child,
       ],
     );
   }
 
   InputDecoration _inputDecoration({
+    required Map<String, Color> tokens,
     required String hint,
     required IconData icon,
     Widget? suffix,
   }) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, size: 20),
+      prefixIcon: Icon(icon, size: BkIconSize.medium),
       suffixIcon: suffix,
       isDense: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: BkSpace.md,
+        vertical: BkSpace.md,
+      ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(BkRadius.md),
+        borderSide: BorderSide(color: tokens['border']!),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(BkRadius.md),
+        borderSide: BorderSide(color: tokens['border']!),
       ),
       filled: true,
-      fillColor: Theme.of(context).colorScheme.surface,
+      fillColor: tokens['surface']!,
     );
   }
 
-  Widget _buildHeaderCard(bool isWide) {
-    final theme = Theme.of(context);
+  Widget _buildSectionHeader({
+    required IconData icon,
+    required String title,
+    required Map<String, Color> tokens,
+    required ColorScheme colorScheme,
+    Widget? trailing,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: colorScheme.primary.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(BkRadius.sm),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            icon,
+            size: BkIconSize.small + 2,
+            color: colorScheme.primary,
+          ),
+        ),
+        const SizedBox(width: BkSpace.sm),
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: BkFontSize.body,
+              fontWeight: FontWeight.w600,
+              color: tokens['text']!,
+            ),
+          ),
+        ),
+        if (trailing != null) trailing,
+      ],
+    );
+  }
+
+  Widget _buildHeaderCard({
+    required bool isWide,
+    required AppLocalizations l10n,
+    required Map<String, Color> tokens,
+    required ColorScheme colorScheme,
+  }) {
     final displayName = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()
-        : 'الملف الشخصي';
+        : l10n.myProfile;
     final displayEmail = _emailController.text.trim().isNotEmpty
         ? _emailController.text.trim()
-        : 'لا يوجد بريد إلكتروني مسجل';
+        : l10n.profileNoEmail;
+
+    final activeBadge = Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: BkSpace.sm + 2,
+        vertical: 3,
+      ),
+      decoration: BoxDecoration(
+        color: tokens['successSurface']!,
+        borderRadius: BorderRadius.circular(BkRadius.pill),
+        border: Border.all(
+          color: tokens['success']!.withValues(alpha: 0.35),
+          width: BkBorderWidth.hairline,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.check_circle_outline_rounded,
+            size: BkIconSize.small - 2,
+            color: tokens['success']!,
+          ),
+          const SizedBox(width: BkSpace.xs),
+          Text(
+            l10n.profileActiveBadge,
+            style: TextStyle(
+              fontSize: BkFontSize.caption,
+              fontWeight: FontWeight.w600,
+              color: tokens['success']!,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final refreshButton = !widget.showAppBar
+        ? Tooltip(
+            message: l10n.profileRefreshTooltip,
+            child: SizedBox(
+              width: 34,
+              height: 34,
+              child: Material(
+                color: tokens['surfaceAlt']!,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(BkRadius.sm),
+                  side: BorderSide(
+                    color: tokens['border']!,
+                    width: BkBorderWidth.hairline,
+                  ),
+                ),
+                child: InkWell(
+                  key: const ValueKey('profile_refresh_button'),
+                  onTap: _isLoading ? null : _loadProfile,
+                  borderRadius: BorderRadius.circular(BkRadius.sm),
+                  child: Icon(
+                    Icons.refresh_rounded,
+                    size: BkIconSize.small + 2,
+                    color: tokens['text']!,
+                  ),
+                ),
+              ),
+            ),
+          )
+        : null;
 
     return BkCard(
       child: Padding(
-        padding: EdgeInsets.all(isWide ? 24 : 18),
+        padding: EdgeInsets.all(isWide ? BkSpace.xl : BkSpace.lg),
         child: isWide
             ? Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  _buildAvatarWidget(size: 105),
-                  const SizedBox(width: 24),
+                  _buildAvatarWidget(
+                    tokens: tokens,
+                    colorScheme: colorScheme,
+                    size: 96,
+                  ),
+                  const SizedBox(width: BkSpace.xl),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: BkSpace.sm,
+                          runSpacing: BkSpace.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               displayName,
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
+                              style: TextStyle(
+                                fontSize: BkFontSize.body + 4,
+                                fontWeight: FontWeight.w700,
+                                color: tokens['text']!,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF16A34A).withAlpha(30),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: const Color(0xFF16A34A).withAlpha(80),
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.check_circle, size: 14, color: Color(0xFF16A34A)),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'نشط ومفعل',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF16A34A),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            activeBadge,
                           ],
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: BkSpace.xs + 2),
                         Row(
                           children: [
                             Icon(
                               Icons.email_outlined,
-                              size: 16,
-                              color: theme.colorScheme.onSurfaceVariant,
+                              size: BkIconSize.small,
+                              color: tokens['muted']!,
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              displayEmail,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: theme.colorScheme.onSurfaceVariant,
+                            const SizedBox(width: BkSpace.xs + 2),
+                            Expanded(
+                              child: Text(
+                                displayEmail,
+                                style: TextStyle(
+                                  fontSize: BkFontSize.small,
+                                  color: tokens['muted']!,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
                         ),
                         if (_selectedBirthDate != null) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: BkSpace.xs),
                           Row(
                             children: [
                               Icon(
                                 Icons.cake_outlined,
-                                size: 16,
-                                color: theme.colorScheme.onSurfaceVariant,
+                                size: BkIconSize.small,
+                                color: tokens['muted']!,
                               ),
-                              const SizedBox(width: 6),
+                              const SizedBox(width: BkSpace.xs + 2),
                               Text(
                                 _formatDate(_selectedBirthDate),
                                 style: TextStyle(
-                                  fontSize: 13,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  fontSize: BkFontSize.caption + 1,
+                                  color: tokens['muted']!,
                                 ),
                               ),
                             ],
@@ -791,589 +997,716 @@ class _ProfilePageState extends State<ProfilePage> {
                       ],
                     ),
                   ),
+                  if (refreshButton != null) ...[
+                    const SizedBox(width: BkSpace.md),
+                    refreshButton,
+                  ],
                 ],
               )
             : Column(
                 children: [
-                  _buildAvatarWidget(size: 96),
-                  const SizedBox(height: 12),
+                  if (refreshButton != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: refreshButton,
+                    ),
+                  _buildAvatarWidget(
+                    tokens: tokens,
+                    colorScheme: colorScheme,
+                    size: 88,
+                  ),
+                  const SizedBox(height: BkSpace.md),
                   Text(
                     displayName,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: BkFontSize.body + 2,
+                      fontWeight: FontWeight.w700,
+                      color: tokens['text']!,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: BkSpace.xs),
                   Text(
                     displayEmail,
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 13,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      fontSize: BkFontSize.small,
+                      color: tokens['muted']!,
                     ),
                   ),
+                  const SizedBox(height: BkSpace.sm),
+                  activeBadge,
                 ],
               ),
       ),
     );
   }
 
+  String _resolveAccountTypeLabel(BuildContext context, AppLocalizations l10n) {
+    AuthState? authState;
+    try {
+      authState = context.watch<AuthCubit>().state;
+    } catch (_) {}
+    if (authState != null && authState.roles.isNotEmpty) {
+      return authState.roles.join(' · ');
+    }
+    return l10n.profileAccountTypeDefault;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            'الملف الشخصي',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'تحديث البيانات',
-              onPressed: _isLoading ? null : _loadProfile,
-            ),
-          ],
-        ),
-        body: _isLoading
-            ? const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 16),
-                    Text('جاري تحميل بيانات الملف الشخصي...'),
-                  ],
+    final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final phoneTypeLabels = _phoneTypeLabels(l10n);
+    final accountTypeLabel = _resolveAccountTypeLabel(context, l10n);
+
+    return Scaffold(
+      key: const ValueKey('profile_page'),
+      backgroundColor: tokens['background']!,
+      appBar: widget.showAppBar
+          ? AppBar(
+              backgroundColor: tokens['surface']!,
+              foregroundColor: tokens['text']!,
+              surfaceTintColor: Colors.transparent,
+              elevation: BkElevation.flat,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(BkBorderWidth.hairline),
+                child: Container(
+                  height: BkBorderWidth.hairline,
+                  color: tokens['border']!,
                 ),
-              )
-            : LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth >= 640;
-                  final cardMaxWidth = isWide ? 820.0 : 480.0;
-                  final horizontalPadding = isWide ? 28.0 : 16.0;
+              ),
+              title: Text(
+                l10n.myProfile,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: tokens['text']!,
+                ),
+              ),
+              actions: [
+                IconButton(
+                  key: const ValueKey('profile_refresh_button'),
+                  icon: const Icon(Icons.refresh_rounded),
+                  tooltip: l10n.profileRefreshTooltip,
+                  onPressed: _isLoading ? null : _loadProfile,
+                ),
+              ],
+            )
+          : null,
+      body: _isLoading
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: BkSpace.lg),
+                  Text(
+                    l10n.profileLoading,
+                    style: TextStyle(
+                      fontSize: BkFontSize.small,
+                      color: tokens['muted']!,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 640;
+                final cardMaxWidth = isWide ? 840.0 : 480.0;
+                final horizontalPadding = isWide ? BkSpace.xl : BkSpace.lg;
 
-                  return Center(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: horizontalPadding,
-                        vertical: 24,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: cardMaxWidth),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_errorMessage != null) ...[
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                margin: const EdgeInsets.only(bottom: 20),
-                                decoration: BoxDecoration(
-                                  color: Colors.amber.shade50,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: Colors.amber.shade300),
+                return Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                      vertical: BkSpace.xl,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: cardMaxWidth),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_hasLoadError) ...[
+                            Container(
+                              padding: const EdgeInsets.all(BkSpace.md),
+                              margin: const EdgeInsets.only(bottom: BkSpace.lg),
+                              decoration: BoxDecoration(
+                                color: tokens['warningSurface']!,
+                                borderRadius: BorderRadius.circular(
+                                  BkRadius.md,
                                 ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.info_outline, color: Colors.amber.shade800),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        _errorMessage!,
-                                        style: TextStyle(
-                                          color: Colors.amber.shade900,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                    TextButton(
-                                      onPressed: _loadProfile,
-                                      child: const Text('إعادة المحاولة'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-
-                            // Responsive Profile Header Overview
-                            _buildHeaderCard(isWide),
-                            const SizedBox(height: 20),
-
-                            // Personal Information Card (Using Grid System)
-                            BkCard(
-                              child: Padding(
-                                padding: EdgeInsets.all(isWide ? 24 : 18),
-                                child: Form(
-                                  key: _formKey,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.person_outline,
-                                            color: Theme.of(context).colorScheme.primary,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const Text(
-                                            'البيانات الأساسية',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const Divider(height: 24),
-
-                                      // Grid Row 1: Full Name & Email
-                                      _buildGridRow(
-                                        isWide: isWide,
-                                        first: _buildFieldGroup(
-                                          label: 'الاسم الكامل *',
-                                          child: TextFormField(
-                                            controller: _nameController,
-                                            decoration: _inputDecoration(
-                                              hint: 'أدخل الاسم الكامل',
-                                              icon: Icons.badge_outlined,
-                                            ),
-                                            validator: (v) {
-                                              if (v == null || v.trim().isEmpty) {
-                                                return 'الاسم الكامل مطلوب';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                        second: _buildFieldGroup(
-                                          label: 'البريد الإلكتروني *',
-                                          child: TextFormField(
-                                            controller: _emailController,
-                                            keyboardType: TextInputType.emailAddress,
-                                            decoration: _inputDecoration(
-                                              hint: 'example@domain.com',
-                                              icon: Icons.email_outlined,
-                                            ),
-                                            validator: (v) {
-                                              if (v == null || v.trim().isEmpty) {
-                                                return 'البريد الإلكتروني مطلوب';
-                                              }
-                                              if (!v.contains('@') || !v.contains('.')) {
-                                                return 'يرجى إدخال بريد إلكتروني صحيح';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-
-                                      // Grid Row 2: Birth Date & Account Status
-                                      _buildGridRow(
-                                        isWide: isWide,
-                                        first: _buildFieldGroup(
-                                          label: 'تاريخ الميلاد',
-                                          child: TextFormField(
-                                            controller: _birthDateController,
-                                            readOnly: true,
-                                            onTap: _selectBirthDate,
-                                            decoration: _inputDecoration(
-                                              hint: 'YYYY-MM-DD',
-                                              icon: Icons.cake_outlined,
-                                              suffix: IconButton(
-                                                icon: const Icon(Icons.calendar_month_outlined),
-                                                onPressed: _selectBirthDate,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        second: _buildFieldGroup(
-                                          label: 'نوع الحساب',
-                                          child: Container(
-                                            height: 48,
-                                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                                            decoration: BoxDecoration(
-                                              color: Theme.of(context).colorScheme.surface,
-                                              borderRadius: BorderRadius.circular(10),
-                                              border: Border.all(
-                                                color: Theme.of(context)
-                                                    .dividerColor
-                                                    .withAlpha(50),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.shield_outlined,
-                                                  color: Theme.of(context).colorScheme.primary,
-                                                  size: 20,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                const Text(
-                                                  'مالك / مدير المتجر',
-                                                  style: TextStyle(
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 24),
-
-                                      // Save Basic Info Button
-                                      Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: ElevatedButton(
-                                          onPressed: (_isSaving || _isLoading)
-                                              ? null
-                                              : _saveProfile,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
-                                            foregroundColor: Theme.of(
-                                              context,
-                                            ).colorScheme.onPrimary,
-                                            minimumSize: const Size(0, 46),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 24,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              _isSaving
-                                                  ? const SizedBox(
-                                                      width: 18,
-                                                      height: 18,
-                                                      child: CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                        valueColor:
-                                                            AlwaysStoppedAnimation<
-                                                              Color
-                                                            >(Colors.white),
-                                                      ),
-                                                    )
-                                                  : const Icon(
-                                                      Icons.check,
-                                                      size: 20,
-                                                    ),
-                                              const SizedBox(width: 8),
-                                              Flexible(
-                                                child: Text(
-                                                  _isSaving
-                                                      ? 'جاري الحفظ...'
-                                                      : 'حفظ البيانات الشخصية',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                                border: Border.all(
+                                  color: tokens['warning']!.withValues(
+                                    alpha: 0.35,
                                   ),
+                                  width: BkBorderWidth.hairline,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 20),
-
-                            // Phone Numbers Card
-                            BkCard(
-                              child: Padding(
-                                padding: EdgeInsets.all(isWide ? 24 : 18),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.phone_outlined,
-                                              color: Theme.of(context).colorScheme.primary,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            const Text(
-                                              'أرقام الهاتف',
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        TextButton.icon(
-                                          onPressed: _addPhoneField,
-                                          icon: const Icon(Icons.add, size: 18),
-                                          label: const Text('إضافة رقم'),
-                                        ),
-                                      ],
-                                    ),
-                                    const Divider(height: 24),
-                                    ..._phoneEntries.asMap().entries.map((entry) {
-                                      final index = entry.key;
-                                      final item = entry.value;
-                                      return Padding(
-                                        padding: const EdgeInsets.only(bottom: 12),
-                                        child: Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            // Phone number input
-                                            Expanded(
-                                              flex: 3,
-                                              child: TextFormField(
-                                                controller: item.controller,
-                                                keyboardType: TextInputType.phone,
-                                                decoration: _inputDecoration(
-                                                  hint: '05xxxxxxxx',
-                                                  icon: Icons.phone,
-                                                ),
-                                                validator: (v) {
-                                                  if (index == 0 &&
-                                                      (v == null || v.trim().isEmpty)) {
-                                                    return 'رقم الهاتف الأساسي مطلوب';
-                                                  }
-                                                  return null;
-                                                },
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-
-                                            // Phone type dropdown
-                                            Expanded(
-                                              flex: 2,
-                                              child: DropdownButtonFormField<String>(
-                                                value: _phoneTypeLabels.containsKey(item.type)
-                                                    ? item.type
-                                                    : 'Mobile',
-                                                decoration: _inputDecoration(
-                                                  hint: 'النوع',
-                                                  icon: Icons.label_outline,
-                                                ),
-                                                items: _phoneTypeLabels.entries.map((e) {
-                                                  return DropdownMenuItem<String>(
-                                                    value: e.key,
-                                                    child: Text(e.value),
-                                                  );
-                                                }).toList(),
-                                                onChanged: (val) {
-                                                  if (val != null) {
-                                                    setState(() => item.type = val);
-                                                  }
-                                                },
-                                              ),
-                                            ),
-
-                                            // Delete button (if more than 1 item)
-                                            if (_phoneEntries.length > 1) ...[
-                                              const SizedBox(width: 4),
-                                              IconButton(
-                                                icon: const Icon(Icons.delete_outline,
-                                                    color: Colors.red),
-                                                tooltip: 'حذف الرقم',
-                                                onPressed: () => _removePhoneField(index),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-
-                            // Working Days & Shift Schedule Card
-                            WorkingDaysSection(
-                              userId: _userId,
-                              workingDaysService: _workingDaysService,
-                              isWide: isWide,
-                            ),
-                            const SizedBox(height: 20),
-
-                            // Change Password Card (Using Grid System)
-                            BkCard(
-                              child: Padding(
-                                padding: EdgeInsets.all(isWide ? 24 : 18),
-                                child: Form(
-                                  key: _passwordFormKey,
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            Icons.lock_outline,
-                                            color: Theme.of(context).colorScheme.primary,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          const Text(
-                                            'تغيير كلمة المرور',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const Divider(height: 24),
-
-                                      // Grid Row: New Password & Confirmed Password
-                                      _buildGridRow(
-                                        isWide: isWide,
-                                        first: _buildFieldGroup(
-                                          label: 'كلمة المرور الجديدة *',
-                                          child: TextFormField(
-                                            controller: _newPasswordController,
-                                            obscureText: _obscureNewPassword,
-                                            decoration: _inputDecoration(
-                                              hint: 'أدخل كلمة المرور الجديدة',
-                                              icon: Icons.lock_outline,
-                                              suffix: IconButton(
-                                                icon: Icon(
-                                                  _obscureNewPassword
-                                                      ? Icons.visibility_off
-                                                      : Icons.visibility,
-                                                ),
-                                                onPressed: () {
-                                                  setState(() =>
-                                                      _obscureNewPassword = !_obscureNewPassword);
-                                                },
-                                              ),
-                                            ),
-                                            validator: (v) {
-                                              if (v == null || v.trim().isEmpty) {
-                                                return 'كلمة المرور الجديدة مطلوبة';
-                                              }
-                                              if (v.trim().length < 6) {
-                                                return 'يجب أن لا تقل كلمة المرور عن 6 أحرف';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                        second: _buildFieldGroup(
-                                          label: 'تأكيد كلمة المرور الجديدة *',
-                                          child: TextFormField(
-                                            controller: _confirmedPasswordController,
-                                            obscureText: _obscureConfirmedPassword,
-                                            decoration: _inputDecoration(
-                                              hint: 'أعد إدخال كلمة المرور',
-                                              icon: Icons.lock_reset,
-                                              suffix: IconButton(
-                                                icon: Icon(
-                                                  _obscureConfirmedPassword
-                                                      ? Icons.visibility_off
-                                                      : Icons.visibility,
-                                                ),
-                                                onPressed: () {
-                                                  setState(() => _obscureConfirmedPassword =
-                                                      !_obscureConfirmedPassword);
-                                                },
-                                              ),
-                                            ),
-                                            validator: (v) {
-                                              if (v == null || v.trim().isEmpty) {
-                                                return 'يرجى تأكيد كلمة المرور';
-                                              }
-                                              if (v != _newPasswordController.text) {
-                                                return 'كلمتا المرور غير متطابقتين';
-                                              }
-                                              return null;
-                                            },
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 20),
-
-                                      // Action Button
-                                      Align(
-                                        alignment: Alignment.centerLeft,
-                                        child: ElevatedButton(
-                                          onPressed: _isChangingPassword
-                                              ? null
-                                              : _changePassword,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: Theme.of(
-                                              context,
-                                            ).colorScheme.secondary,
-                                            foregroundColor: Theme.of(
-                                              context,
-                                            ).colorScheme.onSecondary,
-                                            minimumSize: const Size(0, 46),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 24,
-                                            ),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              _isChangingPassword
-                                                  ? const SizedBox(
-                                                      width: 18,
-                                                      height: 18,
-                                                      child: CircularProgressIndicator(
-                                                        strokeWidth: 2,
-                                                        valueColor:
-                                                            AlwaysStoppedAnimation<
-                                                              Color
-                                                            >(Colors.white),
-                                                      ),
-                                                    )
-                                                  : const Icon(
-                                                      Icons.key,
-                                                      size: 20,
-                                                    ),
-                                              const SizedBox(width: 8),
-                                              Flexible(
-                                                child: Text(
-                                                  _isChangingPassword
-                                                      ? 'جاري التغيير...'
-                                                      : 'تحديث كلمة المرور',
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ],
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline_rounded,
+                                    color: tokens['warning']!,
                                   ),
-                                ),
+                                  const SizedBox(width: BkSpace.sm),
+                                  Expanded(
+                                    child: Text(
+                                      _errorMessage ??
+                                          l10n.profileLoadErrorFallback,
+                                      style: TextStyle(
+                                        color: tokens['warning']!,
+                                        fontSize: BkFontSize.small,
+                                      ),
+                                    ),
+                                  ),
+                                  TextButton(
+                                    onPressed: _loadProfile,
+                                    child: Text(l10n.retry),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
+
+                          // Responsive Profile Header Overview
+                          _buildHeaderCard(
+                            isWide: isWide,
+                            l10n: l10n,
+                            tokens: tokens,
+                            colorScheme: colorScheme,
+                          ),
+                          const SizedBox(height: BkSpace.lg),
+
+                          // Personal Information Card
+                          BkCard(
+                            child: Padding(
+                              padding: EdgeInsets.all(
+                                isWide ? BkSpace.xl : BkSpace.lg,
+                              ),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildSectionHeader(
+                                      icon: Icons.person_outline_rounded,
+                                      title: l10n.profileBasicInfoTitle,
+                                      tokens: tokens,
+                                      colorScheme: colorScheme,
+                                    ),
+                                    Divider(
+                                      height: BkSpace.xl,
+                                      color: tokens['border']!,
+                                    ),
+
+                                    // Grid Row 1: Full Name & Email
+                                    _buildGridRow(
+                                      isWide: isWide,
+                                      first: _buildFieldGroup(
+                                        label: l10n.profileFullNameLabel,
+                                        tokens: tokens,
+                                        child: TextFormField(
+                                          key: const ValueKey(
+                                            'profile_full_name_field',
+                                          ),
+                                          controller: _nameController,
+                                          decoration: _inputDecoration(
+                                            tokens: tokens,
+                                            hint: l10n.profileFullNameHint,
+                                            icon: Icons.badge_outlined,
+                                          ),
+                                          validator: (v) {
+                                            if (v == null || v.trim().isEmpty) {
+                                              return l10n
+                                                  .profileFullNameRequired;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      second: _buildFieldGroup(
+                                        label: l10n.profileEmailLabel,
+                                        tokens: tokens,
+                                        child: TextFormField(
+                                          key: const ValueKey(
+                                            'profile_email_field',
+                                          ),
+                                          controller: _emailController,
+                                          keyboardType:
+                                              TextInputType.emailAddress,
+                                          decoration: _inputDecoration(
+                                            tokens: tokens,
+                                            hint: l10n.emailHint,
+                                            icon: Icons.email_outlined,
+                                          ),
+                                          validator: (v) {
+                                            if (v == null || v.trim().isEmpty) {
+                                              return l10n.profileEmailRequired;
+                                            }
+                                            if (!v.contains('@') ||
+                                                !v.contains('.')) {
+                                              return l10n.invalidEmail;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: BkSpace.lg),
+
+                                    // Grid Row 2: Birth Date & Account Type
+                                    _buildGridRow(
+                                      isWide: isWide,
+                                      first: _buildFieldGroup(
+                                        label: l10n.profileBirthDateLabel,
+                                        tokens: tokens,
+                                        child: TextFormField(
+                                          controller: _birthDateController,
+                                          readOnly: true,
+                                          onTap: _selectBirthDate,
+                                          decoration: _inputDecoration(
+                                            tokens: tokens,
+                                            hint: 'YYYY-MM-DD',
+                                            icon: Icons.cake_outlined,
+                                            suffix: IconButton(
+                                              icon: const Icon(
+                                                Icons.calendar_month_outlined,
+                                              ),
+                                              onPressed: _selectBirthDate,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      second: _buildFieldGroup(
+                                        label: l10n.profileAccountTypeLabel,
+                                        tokens: tokens,
+                                        child: Container(
+                                          height: 48,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: BkSpace.md,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: tokens['surfaceAlt']!,
+                                            borderRadius: BorderRadius.circular(
+                                              BkRadius.md,
+                                            ),
+                                            border: Border.all(
+                                              color: tokens['border']!,
+                                              width: BkBorderWidth.hairline,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.shield_outlined,
+                                                color: colorScheme.primary,
+                                                size: BkIconSize.medium,
+                                              ),
+                                              const SizedBox(width: BkSpace.sm),
+                                              Expanded(
+                                                child: Text(
+                                                  accountTypeLabel,
+                                                  style: TextStyle(
+                                                    fontSize: BkFontSize.small,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: tokens['text']!,
+                                                  ),
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: BkSpace.xl),
+
+                                    // Save Basic Info Button
+                                    Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: FilledButton(
+                                        key: const ValueKey(
+                                          'profile_save_button',
+                                        ),
+                                        onPressed: (_isSaving || _isLoading)
+                                            ? null
+                                            : _saveProfile,
+                                        style: FilledButton.styleFrom(
+                                          minimumSize: const Size(0, 44),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: BkSpace.xl,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              BkRadius.md,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _isSaving
+                                                ? SizedBox(
+                                                    width: 18,
+                                                    height: 18,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      valueColor:
+                                                          AlwaysStoppedAnimation<
+                                                            Color
+                                                          >(
+                                                            colorScheme
+                                                                .onPrimary,
+                                                          ),
+                                                    ),
+                                                  )
+                                                : const Icon(
+                                                    Icons.check_rounded,
+                                                    size: BkIconSize.medium,
+                                                  ),
+                                            const SizedBox(width: BkSpace.sm),
+                                            Flexible(
+                                              child: Text(
+                                                _isSaving
+                                                    ? l10n.profileSaving
+                                                    : l10n.profileSaveButton,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: BkSpace.lg),
+
+                          // Phone Numbers Card
+                          BkCard(
+                            child: Padding(
+                              padding: EdgeInsets.all(
+                                isWide ? BkSpace.xl : BkSpace.lg,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildSectionHeader(
+                                    icon: Icons.phone_outlined,
+                                    title: l10n.profilePhoneNumbersTitle,
+                                    tokens: tokens,
+                                    colorScheme: colorScheme,
+                                    trailing: TextButton.icon(
+                                      onPressed: _addPhoneField,
+                                      icon: const Icon(
+                                        Icons.add_rounded,
+                                        size: BkIconSize.small + 2,
+                                      ),
+                                      label: Text(l10n.profileAddPhone),
+                                    ),
+                                  ),
+                                  Divider(
+                                    height: BkSpace.xl,
+                                    color: tokens['border']!,
+                                  ),
+                                  ..._phoneEntries.asMap().entries.map((entry) {
+                                    final index = entry.key;
+                                    final item = entry.value;
+                                    return Padding(
+                                      key: ValueKey('phone_row_${item.id}'),
+                                      padding: const EdgeInsets.only(
+                                        bottom: BkSpace.md,
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          // Phone number input
+                                          Expanded(
+                                            flex: 3,
+                                            child: TextFormField(
+                                              controller: item.controller,
+                                              keyboardType: TextInputType.phone,
+                                              decoration: _inputDecoration(
+                                                tokens: tokens,
+                                                hint: l10n.phoneHint,
+                                                icon: Icons.phone_outlined,
+                                              ),
+                                              validator: (v) {
+                                                if (index == 0 &&
+                                                    (v == null ||
+                                                        v.trim().isEmpty)) {
+                                                  return l10n
+                                                      .profilePrimaryPhoneRequired;
+                                                }
+                                                return null;
+                                              },
+                                            ),
+                                          ),
+                                          const SizedBox(width: BkSpace.sm),
+
+                                          // Phone type dropdown
+                                          Expanded(
+                                            flex: 2,
+                                            child:
+                                                DropdownButtonFormField<String>(
+                                                  key: ValueKey(
+                                                    'phone_type_${item.id}',
+                                                  ),
+                                                  initialValue:
+                                                      phoneTypeLabels
+                                                          .containsKey(
+                                                            item.type,
+                                                          )
+                                                      ? item.type
+                                                      : 'Mobile',
+                                                  decoration: _inputDecoration(
+                                                    tokens: tokens,
+                                                    hint: l10n
+                                                        .profilePhoneTypeHint,
+                                                    icon: Icons.label_outline,
+                                                  ),
+                                                  items: phoneTypeLabels.entries
+                                                      .map((e) {
+                                                        return DropdownMenuItem<
+                                                          String
+                                                        >(
+                                                          value: e.key,
+                                                          child: Text(e.value),
+                                                        );
+                                                      })
+                                                      .toList(),
+                                                  onChanged: (val) {
+                                                    if (val != null) {
+                                                      setState(
+                                                        () => item.type = val,
+                                                      );
+                                                    }
+                                                  },
+                                                ),
+                                          ),
+
+                                          // Delete button (if more than 1 item)
+                                          if (_phoneEntries.length > 1) ...[
+                                            const SizedBox(width: BkSpace.xs),
+                                            IconButton(
+                                              icon: Icon(
+                                                Icons.delete_outline_rounded,
+                                                color: tokens['danger']!,
+                                              ),
+                                              tooltip: l10n
+                                                  .profileRemovePhoneTooltip,
+                                              onPressed: () =>
+                                                  _removePhoneField(index),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: BkSpace.lg),
+
+                          // Working Days & Shift Schedule Card
+                          WorkingDaysSection(
+                            userId: _userId,
+                            workingDaysService: _workingDaysService,
+                            isWide: isWide,
+                          ),
+                          const SizedBox(height: BkSpace.lg),
+
+                          // Change Password Card
+                          BkCard(
+                            child: Padding(
+                              padding: EdgeInsets.all(
+                                isWide ? BkSpace.xl : BkSpace.lg,
+                              ),
+                              child: Form(
+                                key: _passwordFormKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildSectionHeader(
+                                      icon: Icons.lock_outline_rounded,
+                                      title: l10n.profileChangePasswordTitle,
+                                      tokens: tokens,
+                                      colorScheme: colorScheme,
+                                    ),
+                                    Divider(
+                                      height: BkSpace.xl,
+                                      color: tokens['border']!,
+                                    ),
+
+                                    // Grid Row: New Password & Confirmed Password
+                                    _buildGridRow(
+                                      isWide: isWide,
+                                      first: _buildFieldGroup(
+                                        label: l10n.profileNewPasswordLabel,
+                                        tokens: tokens,
+                                        child: TextFormField(
+                                          controller: _newPasswordController,
+                                          obscureText: _obscureNewPassword,
+                                          decoration: _inputDecoration(
+                                            tokens: tokens,
+                                            hint: l10n.profileNewPasswordHint,
+                                            icon: Icons.lock_outline_rounded,
+                                            suffix: IconButton(
+                                              icon: Icon(
+                                                _obscureNewPassword
+                                                    ? Icons.visibility_off
+                                                    : Icons.visibility,
+                                              ),
+                                              onPressed: () {
+                                                setState(
+                                                  () => _obscureNewPassword =
+                                                      !_obscureNewPassword,
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          validator: (v) {
+                                            if (v == null || v.trim().isEmpty) {
+                                              return l10n
+                                                  .profileNewPasswordRequired;
+                                            }
+                                            if (v.trim().length < 6) {
+                                              return l10n.passwordTooShort;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                      second: _buildFieldGroup(
+                                        label: l10n.profileConfirmPasswordLabel,
+                                        tokens: tokens,
+                                        child: TextFormField(
+                                          controller:
+                                              _confirmedPasswordController,
+                                          obscureText:
+                                              _obscureConfirmedPassword,
+                                          decoration: _inputDecoration(
+                                            tokens: tokens,
+                                            hint:
+                                                l10n.profileConfirmPasswordHint,
+                                            icon: Icons.lock_reset_rounded,
+                                            suffix: IconButton(
+                                              icon: Icon(
+                                                _obscureConfirmedPassword
+                                                    ? Icons.visibility_off
+                                                    : Icons.visibility,
+                                              ),
+                                              onPressed: () {
+                                                setState(
+                                                  () => _obscureConfirmedPassword =
+                                                      !_obscureConfirmedPassword,
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                          validator: (v) {
+                                            if (v == null || v.trim().isEmpty) {
+                                              return l10n
+                                                  .profileConfirmPasswordRequired;
+                                            }
+                                            if (v !=
+                                                _newPasswordController.text) {
+                                              return l10n
+                                                  .profilePasswordsMismatch;
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: BkSpace.lg),
+
+                                    // Update Password Button
+                                    Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: FilledButton(
+                                        onPressed: _isChangingPassword
+                                            ? null
+                                            : _changePassword,
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor:
+                                              colorScheme.secondary,
+                                          foregroundColor:
+                                              colorScheme.onSecondary,
+                                          minimumSize: const Size(0, 44),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: BkSpace.xl,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              BkRadius.md,
+                                            ),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            _isChangingPassword
+                                                ? SizedBox(
+                                                    width: 18,
+                                                    height: 18,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      valueColor:
+                                                          AlwaysStoppedAnimation<
+                                                            Color
+                                                          >(
+                                                            colorScheme
+                                                                .onSecondary,
+                                                          ),
+                                                    ),
+                                                  )
+                                                : const Icon(
+                                                    Icons.key_rounded,
+                                                    size: BkIconSize.medium,
+                                                  ),
+                                            const SizedBox(width: BkSpace.sm),
+                                            Flexible(
+                                              child: Text(
+                                                _isChangingPassword
+                                                    ? l10n.profileUpdatingPassword
+                                                    : l10n.profileUpdatePasswordButton,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
-      ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

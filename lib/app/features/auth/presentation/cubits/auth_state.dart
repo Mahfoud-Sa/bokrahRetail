@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import '../../data/models/country_code_model.dart';
 import '../../data/models/otp_response_model.dart';
 
@@ -44,6 +45,8 @@ class AuthState extends Equatable {
   final Map<String, List<String>>? fieldErrors;
   final String? userName;
   final String? userId;
+  final String? profilePicture;
+  final Uint8List? profileImageBytes;
   final List<String> roles;
   final bool isEmailVerified;
   final bool isAccountVerified;
@@ -67,6 +70,8 @@ class AuthState extends Equatable {
     this.fieldErrors,
     this.userName,
     this.userId,
+    this.profilePicture,
+    this.profileImageBytes,
     this.roles = const [],
     this.isEmailVerified = false,
     this.isAccountVerified = false,
@@ -137,6 +142,8 @@ class AuthState extends Equatable {
     Map<String, List<String>>? fieldErrors,
     String? userName,
     String? userId,
+    String? profilePicture,
+    Uint8List? profileImageBytes,
     List<String>? roles,
     bool? isEmailVerified,
     bool? isAccountVerified,
@@ -162,6 +169,8 @@ class AuthState extends Equatable {
       fieldErrors: clearError ? null : (fieldErrors ?? this.fieldErrors),
       userName: userName ?? this.userName,
       userId: userId ?? this.userId,
+      profilePicture: profilePicture ?? this.profilePicture,
+      profileImageBytes: profileImageBytes ?? this.profileImageBytes,
       roles: roles ?? this.roles,
       isEmailVerified: isEmailVerified ?? this.isEmailVerified,
       isAccountVerified: isAccountVerified ?? this.isAccountVerified,
@@ -188,6 +197,8 @@ class AuthState extends Equatable {
         fieldErrors,
         userName,
         userId,
+        profilePicture,
+        profileImageBytes,
         roles,
         isEmailVerified,
         isAccountVerified,

@@ -1,18 +1,25 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Classic desktop application [MenuBar] rendered above the workspace shell
-/// on wide screens.
+/// Merged Fluent 2 / Windows 11 desktop top bar (42px) rendered above the
+/// workspace shell on wide screens.
 ///
-/// Mirrors the application's core modules (File, Sales & Purchases, Inventory,
-/// Accounting, View, Settings, Help), respects role permissions and guest/store
-/// access tiers, and allows toggling the navigation sidebar.
+/// - Start: `Home` tab (shows sidebar, with Fluent active pill) + vertical
+///   divider + [MenuBar] command menus (`File`, `Sales & Purchases`,
+///   `Inventory`, `Accounting`, `View`, `Settings`, `Help`).
+/// - End (Fluent Global Utility Cluster): conditional compact Update Available
+///   pill, `32x32` Notifications icon button, and compact [HomeUserAccountMenu]
+///   (`28px` avatar + operator name on screens `>= 1100px`, collapsing to
+///   avatar-only on `800–1099px` so menus never overflow).
 class HomeDesktopMenuBar extends StatelessWidget {
+  static const double _operatorNameBreakpoint = 1100;
+
   final int selectedIndex;
   final bool isSidebarVisible;
   final bool isGuest;
@@ -21,6 +28,7 @@ class HomeDesktopMenuBar extends StatelessWidget {
   final bool canAccessAccounting;
   final bool canAccessUsers;
   final bool hasUpdate;
+  final GlobalKey? accountMenuKey;
   final ValueChanged<int> onSelectPage;
   final VoidCallback onShowSidebar;
   final VoidCallback onToggleSidebar;
@@ -49,6 +57,7 @@ class HomeDesktopMenuBar extends StatelessWidget {
     this.canAccessAccounting = true,
     this.canAccessUsers = true,
     this.hasUpdate = false,
+    this.accountMenuKey,
     required this.onSelectPage,
     required this.onShowSidebar,
     required this.onToggleSidebar,
@@ -78,106 +87,162 @@ class HomeDesktopMenuBar extends StatelessWidget {
     final dropdownStyle = _dropdownMenuStyle(tokens);
     final topButtonStyle = _topLevelButtonStyle(tokens);
 
-    return Container(
-      key: const ValueKey('home_desktop_menu_bar'),
-      height: 36,
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: BkSpace.sm),
-      decoration: BoxDecoration(
-        color: tokens['surfaceAlt']!,
-        border: Border(
-          bottom: BorderSide(
-            color: tokens['border']!,
-            width: BkBorderWidth.hairline,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showOperatorName =
+            constraints.maxWidth >= _operatorNameBreakpoint;
+
+        return Container(
+          key: const ValueKey('home_desktop_menu_bar'),
+          height: 42,
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: BkSpace.sm,
           ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: MenuBar(
-                style: const MenuStyle(
-                  backgroundColor: WidgetStatePropertyAll(Colors.transparent),
-                  elevation: WidgetStatePropertyAll(0),
-                  padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
-                ),
-                children: [
-                  _buildHomeTab(
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    buttonStyle: topButtonStyle,
-                  ),
-                  Container(
-                    width: 1,
-                    height: 16,
-                    margin: const EdgeInsetsDirectional.symmetric(
-                      horizontal: BkSpace.xs,
-                    ),
-                    color: tokens['border']!,
-                  ),
-                  _buildFileMenu(
-                    context,
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    isArabic: isArabic,
-                    buttonStyle: topButtonStyle,
-                    menuStyle: dropdownStyle,
-                  ),
-                  _buildSalesAndPurchasesMenu(
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    buttonStyle: topButtonStyle,
-                    menuStyle: dropdownStyle,
-                  ),
-                  _buildInventoryMenu(
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    buttonStyle: topButtonStyle,
-                    menuStyle: dropdownStyle,
-                  ),
-                  if (canAccessAccounting)
-                    _buildAccountingMenu(
-                      l10n: l10n,
-                      tokens: tokens,
-                      colorScheme: colorScheme,
-                      buttonStyle: topButtonStyle,
-                      menuStyle: dropdownStyle,
-                    ),
-                  _buildViewMenu(
-                    context,
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    settingsState: settingsState,
-                    buttonStyle: topButtonStyle,
-                    menuStyle: dropdownStyle,
-                  ),
-                  _buildSettingsMenu(
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    buttonStyle: topButtonStyle,
-                    menuStyle: dropdownStyle,
-                  ),
-                  _buildHelpMenu(
-                    l10n: l10n,
-                    tokens: tokens,
-                    colorScheme: colorScheme,
-                    buttonStyle: topButtonStyle,
-                    menuStyle: dropdownStyle,
-                  ),
-                ],
+          decoration: BoxDecoration(
+            color: tokens['surfaceAlt']!,
+            border: Border(
+              bottom: BorderSide(
+                color: tokens['border']!,
+                width: BkBorderWidth.hairline,
               ),
             ),
           ),
-        ],
-      ),
+          child: Row(
+            children: [
+              // Start — Home tab + Fluent command MenuBar
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: MenuBar(
+                    style: const MenuStyle(
+                      backgroundColor: WidgetStatePropertyAll(
+                        Colors.transparent,
+                      ),
+                      elevation: WidgetStatePropertyAll(0),
+                      padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                      shape: WidgetStatePropertyAll(RoundedRectangleBorder()),
+                    ),
+                    children: [
+                      _buildHomeTab(
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        buttonStyle: topButtonStyle,
+                      ),
+                      Container(
+                        width: BkBorderWidth.hairline,
+                        height: 16,
+                        margin: const EdgeInsetsDirectional.symmetric(
+                          horizontal: BkSpace.xs,
+                        ),
+                        color: tokens['border']!,
+                      ),
+                      _buildFileMenu(
+                        context,
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        isArabic: isArabic,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
+                      _buildSalesAndPurchasesMenu(
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
+                      _buildInventoryMenu(
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
+                      if (canAccessAccounting)
+                        _buildAccountingMenu(
+                          l10n: l10n,
+                          tokens: tokens,
+                          colorScheme: colorScheme,
+                          buttonStyle: topButtonStyle,
+                          menuStyle: dropdownStyle,
+                        ),
+                      _buildViewMenu(
+                        context,
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        settingsState: settingsState,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
+                      _buildSettingsMenu(
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
+                      _buildHelpMenu(
+                        l10n: l10n,
+                        tokens: tokens,
+                        colorScheme: colorScheme,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: BkSpace.xs + 2),
+              Container(
+                width: BkBorderWidth.hairline,
+                height: 18,
+                color: tokens['border']!,
+              ),
+              const SizedBox(width: BkSpace.xs + 2),
+
+              // End — Fluent Global Utility Cluster
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasUpdate) ...[
+                    _FluentUpdatePill(
+                      key: const ValueKey('menu_bar_update_pill'),
+                      onPressed: onOpenUpdates,
+                    ),
+                    const SizedBox(width: BkSpace.xs + 2),
+                  ],
+                  _FluentUtilityIconButton(
+                    key: const ValueKey('menu_bar_notifications_button'),
+                    tooltip: l10n.notifications,
+                    icon: Icons.notifications_outlined,
+                    onPressed: onOpenNotifications,
+                  ),
+                  const SizedBox(width: BkSpace.xs),
+                  HomeUserAccountMenu(
+                    key: accountMenuKey,
+                    isMobile: false,
+                    compact: true,
+                    showLabel: showOperatorName,
+                    isGuest: isGuest,
+                    onOpenProfile: onOpenProfile,
+                    onOpenSettings: onOpenSettings,
+                    onOpenStoreProfile: onOpenStoreProfile,
+                    onAddStore: onAddStore,
+                    onShowAppInfo: onShowAppInfo,
+                    onSignIn: onSignIn,
+                    onRegister: onRegister,
+                    onSignOut: onSignOut,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -193,12 +258,30 @@ class HomeDesktopMenuBar extends StatelessWidget {
     return MenuItemButton(
       key: const ValueKey('menu_bar_home'),
       style: buttonStyle.copyWith(
-        backgroundColor: WidgetStatePropertyAll(
-          isSidebarVisible
-              ? colorScheme.primary.withValues(alpha: 0.10)
-              : Colors.transparent,
-        ),
+        backgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (!isSidebarVisible) {
+            return Colors.transparent;
+          }
+          if (states.contains(WidgetState.pressed)) {
+            return colorScheme.primary.withValues(alpha: 0.18);
+          }
+          if (states.contains(WidgetState.hovered)) {
+            return colorScheme.primary.withValues(alpha: 0.15);
+          }
+          return colorScheme.primary.withValues(alpha: 0.11);
+        }),
         foregroundColor: WidgetStatePropertyAll(activeColor),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(BkRadius.sm),
+            side: isSidebarVisible
+                ? BorderSide(
+                    color: colorScheme.primary.withValues(alpha: 0.25),
+                    width: BkBorderWidth.hairline,
+                  )
+                : BorderSide.none,
+          ),
+        ),
         textStyle: WidgetStatePropertyAll(
           TextStyle(
             fontSize: BkFontSize.small,
@@ -206,10 +289,27 @@ class HomeDesktopMenuBar extends StatelessWidget {
           ),
         ),
       ),
-      leadingIcon: Icon(
-        isSidebarVisible ? Icons.home_rounded : Icons.home_outlined,
-        size: BkIconSize.small + 1,
-        color: activeColor,
+      leadingIcon: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isSidebarVisible) ...[
+            Container(
+              key: const ValueKey('menu_bar_home_active_pill'),
+              width: 3,
+              height: 14,
+              decoration: BoxDecoration(
+                color: colorScheme.primary,
+                borderRadius: BorderRadius.circular(BkRadius.pill),
+              ),
+            ),
+            const SizedBox(width: BkSpace.xs),
+          ],
+          Icon(
+            isSidebarVisible ? Icons.home_rounded : Icons.home_outlined,
+            size: BkIconSize.small + 1,
+            color: activeColor,
+          ),
+        ],
       ),
       onPressed: onShowSidebar,
       child: Text(l10n.menuBarHome),
@@ -882,14 +982,20 @@ class HomeDesktopMenuBar extends StatelessWidget {
     return ButtonStyle(
       visualDensity: VisualDensity.compact,
       padding: const WidgetStatePropertyAll(
-        EdgeInsetsDirectional.symmetric(
-          horizontal: BkSpace.sm,
-          vertical: 4,
-        ),
+        EdgeInsetsDirectional.symmetric(horizontal: BkSpace.sm, vertical: 4),
       ),
-      minimumSize: const WidgetStatePropertyAll(Size(0, 28)),
+      minimumSize: const WidgetStatePropertyAll(Size(0, 30)),
       foregroundColor: WidgetStatePropertyAll(tokens['text']!),
-      overlayColor: WidgetStatePropertyAll(tokens['surface']!),
+      overlayColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.pressed)) {
+          return tokens['text']!.withValues(alpha: 0.10);
+        }
+        if (states.contains(WidgetState.hovered) ||
+            states.contains(WidgetState.focused)) {
+          return tokens['text']!.withValues(alpha: 0.06);
+        }
+        return Colors.transparent;
+      }),
       textStyle: const WidgetStatePropertyAll(
         TextStyle(fontSize: BkFontSize.small, fontWeight: FontWeight.w500),
       ),
@@ -911,6 +1017,127 @@ class HomeDesktopMenuBar extends StatelessWidget {
           side: BorderSide(
             color: tokens['border']!,
             width: BkBorderWidth.hairline,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FluentUtilityIconButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  const _FluentUtilityIconButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = BkThemeTokens.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(BkRadius.sm),
+          child: InkWell(
+            onTap: onPressed,
+            splashFactory: InkRipple.splashFactory,
+            borderRadius: BorderRadius.circular(BkRadius.sm),
+            hoverColor: tokens['text']!.withValues(alpha: 0.06),
+            highlightColor: tokens['text']!.withValues(alpha: 0.10),
+            child: Center(
+              child: Icon(
+                icon,
+                size: BkIconSize.small + 2,
+                color: tokens['text']!,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FluentUpdatePill extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _FluentUpdatePill({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Tooltip(
+      message: l10n.updateAvailableTooltip,
+      child: Material(
+        color: tokens['infoSurface']!,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(BkRadius.pill),
+          side: BorderSide(
+            color: tokens['info']!.withValues(alpha: 0.30),
+            width: BkBorderWidth.hairline,
+          ),
+        ),
+        child: InkWell(
+          onTap: onPressed,
+          splashFactory: InkRipple.splashFactory,
+          borderRadius: BorderRadius.circular(BkRadius.pill),
+          hoverColor: tokens['info']!.withValues(alpha: 0.08),
+          child: SizedBox(
+            height: 28,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: BkSpace.sm + 2,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
+                        Icons.system_update_alt_rounded,
+                        size: BkIconSize.small - 2,
+                        color: tokens['info']!,
+                      ),
+                      PositionedDirectional(
+                        end: -2,
+                        top: -2,
+                        child: Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: colorScheme.error,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: BkSpace.xs + 2),
+                  Text(
+                    l10n.updateAvailable,
+                    style: TextStyle(
+                      fontSize: BkFontSize.caption,
+                      fontWeight: FontWeight.w600,
+                      color: tokens['info']!,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
