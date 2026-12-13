@@ -13,7 +13,9 @@ import '../cubits/store_state.dart';
 import '../widgets/retail_receipt_preview.dart';
 
 class StoreInfoPage extends StatelessWidget {
-  const StoreInfoPage({super.key});
+  final bool embedded;
+
+  const StoreInfoPage({super.key, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class StoreInfoPage extends StatelessWidget {
     }
 
     if (cubit != null) {
-      return const _StoreInfoView();
+      return _StoreInfoView(embedded: embedded);
     }
 
     final service = singelton.isRegistered<StoreService>()
@@ -36,13 +38,15 @@ class StoreInfoPage extends StatelessWidget {
 
     return BlocProvider<StoreCubit>(
       create: (_) => StoreCubit(service: service)..loadStore(),
-      child: const _StoreInfoView(),
+      child: _StoreInfoView(embedded: embedded),
     );
   }
 }
 
 class _StoreInfoView extends StatefulWidget {
-  const _StoreInfoView();
+  final bool embedded;
+
+  const _StoreInfoView({this.embedded = false});
 
   @override
   State<_StoreInfoView> createState() => _StoreInfoViewState();
@@ -392,45 +396,51 @@ class _StoreInfoViewState extends State<_StoreInfoView>
                   ? 'بيانات وإعدادات المتجر'
                   : 'Store Profile & Settings'),
               centerTitle: false,
-              leading: IconButton(
-                icon: Icon(
-                  isArabic ? Icons.arrow_forward : Icons.arrow_back,
-                ),
-                tooltip: isArabic ? 'الرجوع إلى لوحة التحكم' : 'Back to Dashboard',
-                onPressed: () {
-                  if (Navigator.of(context).canPop()) {
-                    Navigator.of(context).pop();
-                  } else {
-                    try {
-                      context.go('/store/dashboard');
-                    } catch (_) {
-                      context.go('/home');
-                    }
-                  }
-                },
-              ),
+              automaticallyImplyLeading: !widget.embedded,
+              leading: widget.embedded
+                  ? null
+                  : IconButton(
+                      icon: Icon(
+                        isArabic ? Icons.arrow_forward : Icons.arrow_back,
+                      ),
+                      tooltip: isArabic
+                          ? 'الرجوع إلى لوحة التحكم'
+                          : 'Back to Dashboard',
+                      onPressed: () {
+                        if (Navigator.of(context).canPop()) {
+                          Navigator.of(context).pop();
+                        } else {
+                          try {
+                            context.go('/store/dashboard');
+                          } catch (_) {
+                            context.go('/home');
+                          }
+                        }
+                      },
+                    ),
               actions: [
-                TextButton.icon(
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.primary,
-                  ),
-                  icon: const Icon(Icons.dashboard_outlined, size: 16),
-                  label: Text(
-                    isArabic ? 'تخطي للرئيسية' : 'Skip to Dashboard',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onPressed: () {
-                    if (Navigator.of(context).canPop()) {
-                      Navigator.of(context).pop();
-                    } else {
-                      try {
-                        context.go('/store/dashboard');
-                      } catch (_) {
-                        context.go('/home');
+                if (!widget.embedded)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.primary,
+                    ),
+                    icon: const Icon(Icons.dashboard_outlined, size: 16),
+                    label: Text(
+                      isArabic ? 'تخطي للرئيسية' : 'Skip to Dashboard',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        try {
+                          context.go('/store/dashboard');
+                        } catch (_) {
+                          context.go('/home');
+                        }
                       }
-                    }
-                  },
-                ),
+                    },
+                  ),
                 if (canEdit) ...[
                   IconButton(
                     tooltip: isArabic ? 'استعادة الافتراضي' : 'Reset Defaults',
@@ -556,64 +566,67 @@ class _StoreInfoViewState extends State<_StoreInfoView>
                             ],
                           ),
                         ),
-                      Container(
-                        margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
+                      if (!widget.embedded)
+                        Container(
+                          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary
+                                .withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
                               color: theme.colorScheme.primary
-                                  .withValues(alpha: 0.15)),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.info_outline,
-                                color: theme.colorScheme.primary, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                isArabic
-                                    ? 'الخطوة 2 اختيارية: يمكنك حفظ بيانات المتجر والضرائب الآن أو في أي وقت لاحقاً.'
-                                    : 'Step 2 is optional: You can fill in store profile and tax settings now or anytime later.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                                  .withValues(alpha: 0.15),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.info_outline,
+                                  color: theme.colorScheme.primary, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  isArabic
+                                      ? 'الخطوة 2 اختيارية: يمكنك حفظ بيانات المتجر والضرائب الآن أو في أي وقت لاحقاً.'
+                                      : 'Step 2 is optional: You can fill in store profile and tax settings now or anytime later.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              onPressed: () {
-                                if (Navigator.of(context).canPop()) {
-                                  Navigator.of(context).pop();
-                                } else {
-                                  try {
-                                    context.go('/store/dashboard');
-                                  } catch (_) {
-                                    context.go('/home');
+                              const SizedBox(width: 8),
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () {
+                                  if (Navigator.of(context).canPop()) {
+                                    Navigator.of(context).pop();
+                                  } else {
+                                    try {
+                                      context.go('/store/dashboard');
+                                    } catch (_) {
+                                      context.go('/home');
+                                    }
                                   }
-                                }
-                              },
-                              child: Text(
-                                isArabic ? 'إكمال لاحقاً' : 'Complete Later',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.primary,
+                                },
+                                child: Text(
+                                  isArabic ? 'إكمال لاحقاً' : 'Complete Later',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.colorScheme.primary,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                       Expanded(
                         child: IgnorePointer(
                           ignoring: !canEdit,
@@ -738,19 +751,25 @@ class _StoreInfoViewState extends State<_StoreInfoView>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: isArabic ? Alignment.centerLeft : Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    try {
-                      context.go('/home');
-                    } catch (_) {}
-                  },
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: Text(isArabic ? 'المتابعة للرئيسية' : 'Go to Dashboard'),
+              if (!widget.embedded) ...[
+                const SizedBox(height: 16),
+                Align(
+                  alignment: isArabic
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      try {
+                        context.go('/home');
+                      } catch (_) {}
+                    },
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(
+                      isArabic ? 'المتابعة للرئيسية' : 'Go to Dashboard',
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -958,19 +977,25 @@ class _StoreInfoViewState extends State<_StoreInfoView>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: isArabic ? Alignment.centerLeft : Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    try {
-                      context.go('/home');
-                    } catch (_) {}
-                  },
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: Text(isArabic ? 'المتابعة للرئيسية' : 'Go to Dashboard'),
+              if (!widget.embedded) ...[
+                const SizedBox(height: 16),
+                Align(
+                  alignment: isArabic
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      try {
+                        context.go('/home');
+                      } catch (_) {}
+                    },
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(
+                      isArabic ? 'المتابعة للرئيسية' : 'Go to Dashboard',
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -1174,19 +1199,25 @@ class _StoreInfoViewState extends State<_StoreInfoView>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Align(
-                alignment: isArabic ? Alignment.centerLeft : Alignment.centerRight,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    try {
-                      context.go('/home');
-                    } catch (_) {}
-                  },
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: Text(isArabic ? 'المتابعة للرئيسية' : 'Go to Dashboard'),
+              if (!widget.embedded) ...[
+                const SizedBox(height: 16),
+                Align(
+                  alignment: isArabic
+                      ? Alignment.centerLeft
+                      : Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      try {
+                        context.go('/home');
+                      } catch (_) {}
+                    },
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(
+                      isArabic ? 'المتابعة للرئيسية' : 'Go to Dashboard',
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

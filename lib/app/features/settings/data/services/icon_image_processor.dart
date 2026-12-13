@@ -73,7 +73,12 @@ class IconImageProcessor {
   }
 
   ProcessedIconResult _processRaster(Uint8List bytes) {
-    final decoded = img.decodeImage(bytes);
+    img.Image? decoded;
+    try {
+      decoded = img.decodeImage(bytes);
+    } catch (_) {
+      decoded = null;
+    }
     if (decoded == null || decoded.width <= 0 || decoded.height <= 0) {
       throw const IconValidationException(
         IconValidationErrorCode.invalidImageData,

@@ -1040,6 +1040,7 @@ class _HomePageState extends State<HomePage> {
           canAccessAccounting: canAccessAccounting,
           canAccessUsers: canAccessUsers,
           hasUpdate: updateState.hasUnskippedUpdate,
+          packageInfo: _packageInfo,
           accountMenuKey: _accountMenuTourKey,
           onSelectPage: (index) => setState(() => selectedIndex = index),
           onShowSidebar: () {
@@ -1112,6 +1113,7 @@ class _HomePageState extends State<HomePage> {
           appBar: isMobile
               ? HomeMobileAppBar(
                   selectedIndex: selectedIndex,
+                  packageInfo: _packageInfo,
                   onOpenSync: () => context.push('/sync'),
                   onOpenNotifications: _openNotifications,
                   onOpenUpdates: _openUpdates,

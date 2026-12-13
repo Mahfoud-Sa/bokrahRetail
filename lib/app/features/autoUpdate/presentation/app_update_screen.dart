@@ -11,8 +11,13 @@ import 'widgets/current_version_card.dart';
 
 class AppUpdateScreen extends StatefulWidget {
   final PackageInfo? packageInfo;
+  final bool showAppBar;
 
-  const AppUpdateScreen({super.key, this.packageInfo});
+  const AppUpdateScreen({
+    super.key,
+    this.packageInfo,
+    this.showAppBar = true,
+  });
 
   @override
   State<AppUpdateScreen> createState() => _AppUpdateScreenState();
@@ -61,6 +66,44 @@ class _AppUpdateScreenState extends State<AppUpdateScreen> {
         ? widget.packageInfo!.appName
         : (isArabic ? 'تحديثات التطبيق' : 'App Updates');
 
+    final body = BlocBuilder<AppUpdateCubit, AppUpdateState>(
+      builder: (context, state) {
+        final installedVersion = state.installedVersion.isNotEmpty
+            ? state.installedVersion
+            : (widget.packageInfo?.version ?? '');
+        final buildNumber = widget.packageInfo?.buildNumber ?? '';
+
+        return Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: ListView(
+            shrinkWrap: !widget.showAppBar,
+            physics: widget.showAppBar
+                ? null
+                : const NeverScrollableScrollPhysics(),
+            children: [
+              // 1. Current version info card
+              CurrentVersionCard(
+                installedVersion: installedVersion,
+                buildNumber: buildNumber,
+                isArabic: isArabic,
+              ),
+              const SizedBox(height: 24),
+
+              // 2. Dynamic Update Status View
+              _buildStatusContent(state, isArabic),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!widget.showAppBar) {
+      return Directionality(
+        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: body,
+      );
+    }
+
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
@@ -76,32 +119,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen> {
             ),
           ],
         ),
-        body: BlocBuilder<AppUpdateCubit, AppUpdateState>(
-          builder: (context, state) {
-            final installedVersion = state.installedVersion.isNotEmpty
-                ? state.installedVersion
-                : (widget.packageInfo?.version ?? '');
-            final buildNumber = widget.packageInfo?.buildNumber ?? '';
-
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: ListView(
-                children: [
-                  // 1. Current version info card
-                  CurrentVersionCard(
-                    installedVersion: installedVersion,
-                    buildNumber: buildNumber,
-                    isArabic: isArabic,
-                  ),
-                  const SizedBox(height: 24),
-
-                  // 2. Dynamic Update Status View
-                  _buildStatusContent(state, isArabic),
-                ],
-              ),
-            );
-          },
-        ),
+        body: body,
       ),
     );
   }

@@ -1,17 +1,17 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
-import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_account_backstage.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
-import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/widgets/sync_status_badge.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/utils/profile_image_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 /// Resolved navigation metadata for a page in [HomePage].
 class HomePageMeta {
@@ -219,6 +219,7 @@ class HomeDesktopTopBar extends StatelessWidget {
 /// 3. User Account Menu (includes auth actions for guests and update item when available)
 class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int selectedIndex;
+  final PackageInfo? packageInfo;
   final VoidCallback onOpenSync;
   final VoidCallback onOpenNotifications;
   final VoidCallback onOpenUpdates;
@@ -234,6 +235,7 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
   const HomeMobileAppBar({
     super.key,
     required this.selectedIndex,
+    this.packageInfo,
     required this.onOpenSync,
     required this.onOpenNotifications,
     required this.onOpenUpdates,
@@ -322,6 +324,7 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
             isMobile: true,
             isGuest: isGuest,
             hasUpdate: hasUpdate,
+            packageInfo: packageInfo,
             onOpenUpdates: onOpenUpdates,
             onOpenProfile: onOpenProfile,
             onOpenSettings: onOpenSettings,
@@ -443,17 +446,20 @@ class _HeaderIconButton extends StatelessWidget {
   }
 }
 
-/// Unified personal control center anchored at the directional end of the shell.
+/// Unified operator identity trigger anchored at the directional end of the
+/// shell.
 ///
-/// Supports authenticated and guest modes, compact presentation for the 42px
-/// Fluent desktop menu bar ([compact]), and renders Appearance and Language
-/// submenus directly via [MenuAnchor] + [SubmenuButton].
+/// Clicking the operator's name/avatar (or guest trigger) opens the
+/// full-workspace Microsoft Office Backstage View ([HomeAccountBackstage],
+/// ADR-0010) covering the workspace while preserving active screen state
+/// underneath.
 class HomeUserAccountMenu extends StatelessWidget {
   final bool isMobile;
   final bool isGuest;
   final bool compact;
   final bool showLabel;
   final bool hasUpdate;
+  final PackageInfo? packageInfo;
   final VoidCallback? onOpenUpdates;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
@@ -471,6 +477,7 @@ class HomeUserAccountMenu extends StatelessWidget {
     this.compact = false,
     this.showLabel = true,
     this.hasUpdate = false,
+    this.packageInfo,
     this.onOpenUpdates,
     required this.onOpenProfile,
     required this.onOpenSettings,
@@ -481,6 +488,21 @@ class HomeUserAccountMenu extends StatelessWidget {
     required this.onRegister,
     required this.onSignOut,
   });
+
+  void _openBackstage(BuildContext context) {
+    showHomeAccountBackstage(
+      context,
+      isMobile: isMobile,
+      isGuest: isGuest,
+      hasUpdate: hasUpdate,
+      packageInfo: packageInfo,
+      onOpenUpdates: onOpenUpdates,
+      onAddStore: onAddStore,
+      onSignIn: onSignIn,
+      onRegister: onRegister,
+      onSignOut: onSignOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -494,7 +516,6 @@ class HomeUserAccountMenu extends StatelessWidget {
         context,
         l10n: l10n,
         tokens: tokens,
-        settingsState: settingsState,
         isArabic: isArabic,
       );
     }
@@ -502,11 +523,6 @@ class HomeUserAccountMenu extends StatelessWidget {
     AuthState? authState;
     try {
       authState = context.watch<AuthCubit>().state;
-    } catch (_) {}
-
-    AppUserState userState = AppUserState.authenticatedWithStore;
-    try {
-      userState = AppAccessGuard.getUserState(context);
     } catch (_) {}
 
     final authUserName = authState?.userName?.trim() ?? '';
@@ -523,314 +539,145 @@ class HomeUserAccountMenu extends StatelessWidget {
       profilePicture: authState?.profilePicture,
     );
 
-    return MenuAnchor(
-      alignmentOffset: const Offset(0, 6),
-      style: _menuStyle(tokens),
-      menuChildren: [
-        // Header: Avatar + Name + Role
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: BkSpace.md,
-            vertical: BkSpace.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              BkAvatar(
-                label: displayName,
-                initials: initials,
-                image: avatarImage,
-                size: 36,
+    final isCompactDesktop = compact && !isMobile;
+    final avatarSize = isCompactDesktop ? 28.0 : 36.0;
+    final triggerRadius = BorderRadius.circular(
+      isCompactDesktop ? BkRadius.sm : BkRadius.md,
+    );
+    final hoverColor = isCompactDesktop
+        ? tokens['text']!.withValues(alpha: 0.06)
+        : tokens['surfaceAlt']!;
+
+    final avatarWidget = DefaultTextStyle.merge(
+      style: isCompactDesktop
+          ? const TextStyle(fontSize: BkFontSize.caption - 1, height: 1.0)
+          : const TextStyle(),
+      child: Container(
+        decoration: isCompactDesktop
+            ? BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: tokens['border']!,
+                  width: BkBorderWidth.hairline,
+                ),
+              )
+            : null,
+        child: BkAvatar(
+          label: displayName,
+          initials: initials,
+          image: avatarImage,
+          size: avatarSize,
+        ),
+      ),
+    );
+
+    return Tooltip(
+      message: l10n?.accountMenuTooltip ?? displayName,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: triggerRadius,
+        child: InkWell(
+          key: const ValueKey('header_user_menu_trigger'),
+          splashFactory: InkRipple.splashFactory,
+          onTap: () => _openBackstage(context),
+          borderRadius: triggerRadius,
+          hoverColor: hoverColor,
+          child: ConstrainedBox(
+            constraints: isCompactDesktop
+                ? const BoxConstraints(minWidth: 32, minHeight: 32)
+                : const BoxConstraints(),
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: isMobile
+                    ? 0
+                    : (isCompactDesktop
+                          ? (showLabel ? BkSpace.xs + 2 : 2)
+                          : BkSpace.xs),
+                vertical: 2,
               ),
-              const SizedBox(width: BkSpace.sm),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 180),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      displayName,
-                      style: TextStyle(
-                        fontSize: BkFontSize.small,
-                        fontWeight: FontWeight.w600,
-                        color: tokens['text']!,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (roleLabel.isNotEmpty)
-                      Text(
-                        roleLabel,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (!isMobile && isCompactDesktop && showLabel) ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 130),
+                      child: Text(
+                        displayName,
                         style: TextStyle(
-                          fontSize: BkFontSize.caption,
-                          color: tokens['muted']!,
+                          fontSize: BkFontSize.small,
+                          fontWeight: FontWeight.w500,
+                          color: tokens['text']!,
+                          height: 1.2,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-
-        // Account section
-        if (userState == AppUserState.authenticatedWithoutStore)
-          MenuItemButton(
-            leadingIcon: Icon(
-              Icons.add_business_outlined,
-              size: BkIconSize.small + 2,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            onPressed: onAddStore,
-            child: Text(
-              isArabic
-                  ? AppAccessGuard.storeNoticeButtonAr
-                  : AppAccessGuard.storeNoticeButtonEn,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
-          ),
-        MenuItemButton(
-          key: const ValueKey('header_account_profile_item'),
-          leadingIcon: const Icon(
-            Icons.person_outline,
-            size: BkIconSize.small + 2,
-          ),
-          onPressed: onOpenProfile,
-          child: Text(
-            l10n?.myProfile ?? (isArabic ? 'ملفي الشخصي' : 'My Profile'),
-          ),
-        ),
-        if ((authState?.roles.any((r) => r.toLowerCase() == 'admin') ??
-                false) ||
-            userState == AppUserState.authenticatedWithStore)
-          MenuItemButton(
-            key: const ValueKey('header_account_store_profile_item'),
-            leadingIcon: const Icon(
-              Icons.storefront_outlined,
-              size: BkIconSize.small + 2,
-            ),
-            onPressed: onOpenStoreProfile,
-            child: Text(
-              l10n?.storeProfile ??
-                  (isArabic ? 'بيانات المتجر' : 'Store Profile'),
-            ),
-          ),
-        MenuItemButton(
-          key: const ValueKey('header_account_settings_item'),
-          leadingIcon: const Icon(
-            Icons.tune_rounded,
-            size: BkIconSize.small + 2,
-          ),
-          onPressed: onOpenSettings,
-          child: Text(l10n?.settings ?? (isArabic ? 'الإعدادات' : 'Settings')),
-        ),
-        const Divider(height: 1),
-
-        // Preferences section (Appearance & Language submenus)
-        _buildAppearanceSubmenu(context, l10n, tokens, settingsState, isArabic),
-        _buildLanguageSubmenu(context, l10n, tokens, settingsState, isArabic),
-        const Divider(height: 1),
-
-        // Application section
-        if (isMobile && hasUpdate && onOpenUpdates != null)
-          MenuItemButton(
-            key: const ValueKey('mobile_update_menu_item'),
-            leadingIcon: Icon(
-              Icons.system_update_alt_rounded,
-              size: BkIconSize.small + 2,
-              color: tokens['info']!,
-            ),
-            onPressed: onOpenUpdates,
-            child: Text(
-              l10n?.updateAvailable ??
-                  (isArabic ? 'تحديث جديد' : 'Update Available'),
-              style: TextStyle(
-                color: tokens['info']!,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        MenuItemButton(
-          leadingIcon: const Icon(
-            Icons.info_outline,
-            size: BkIconSize.small + 2,
-          ),
-          onPressed: onShowAppInfo,
-          child: Text(
-            l10n?.appInformation ??
-                (isArabic ? 'معلومات التطبيق' : 'App Information'),
-          ),
-        ),
-        const Divider(height: 1),
-
-        // Final section: Sign Out
-        MenuItemButton(
-          key: const ValueKey('header_account_sign_out_item'),
-          leadingIcon: Icon(
-            Icons.logout_rounded,
-            size: BkIconSize.small + 2,
-            color: tokens['danger']!,
-          ),
-          onPressed: onSignOut,
-          child: Text(
-            l10n?.signOut ?? (isArabic ? 'تسجيل الخروج' : 'Sign Out'),
-            style: TextStyle(
-              color: tokens['danger']!,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
-      builder: (context, controller, child) {
-        final isCompactDesktop = compact && !isMobile;
-        final avatarSize = isCompactDesktop ? 28.0 : 36.0;
-        final triggerRadius = BorderRadius.circular(
-          isCompactDesktop ? BkRadius.sm : BkRadius.md,
-        );
-        final hoverColor = isCompactDesktop
-            ? tokens['text']!.withValues(alpha: 0.06)
-            : tokens['surfaceAlt']!;
-
-        final avatarWidget = DefaultTextStyle.merge(
-          style: isCompactDesktop
-              ? const TextStyle(fontSize: BkFontSize.caption - 1, height: 1.0)
-              : const TextStyle(),
-          child: Container(
-            decoration: isCompactDesktop
-                ? BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: tokens['border']!,
-                      width: BkBorderWidth.hairline,
                     ),
-                  )
-                : null,
-            child: BkAvatar(
-              label: displayName,
-              initials: initials,
-              image: avatarImage,
-              size: avatarSize,
-            ),
-          ),
-        );
-
-        return Tooltip(
-          message: l10n?.accountMenuTooltip ?? displayName,
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: triggerRadius,
-            child: InkWell(
-              key: const ValueKey('header_user_menu_trigger'),
-              splashFactory: InkRipple.splashFactory,
-              onTap: () =>
-                  controller.isOpen ? controller.close() : controller.open(),
-              borderRadius: triggerRadius,
-              hoverColor: hoverColor,
-              child: ConstrainedBox(
-                constraints: isCompactDesktop
-                    ? const BoxConstraints(minWidth: 32, minHeight: 32)
-                    : const BoxConstraints(),
-                child: Padding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: isMobile
-                        ? 0
-                        : (isCompactDesktop
-                              ? (showLabel ? BkSpace.xs + 2 : 2)
-                              : BkSpace.xs),
-                    vertical: 2,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (!isMobile && isCompactDesktop && showLabel) ...[
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 130),
-                          child: Text(
+                    const SizedBox(width: BkSpace.xs + 2),
+                  ] else if (!isMobile && !isCompactDesktop) ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 130),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
                             displayName,
                             style: TextStyle(
                               fontSize: BkFontSize.small,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: FontWeight.w600,
                               color: tokens['text']!,
                               height: 1.2,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        const SizedBox(width: BkSpace.xs + 2),
-                      ] else if (!isMobile && !isCompactDesktop) ...[
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 130),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                displayName,
-                                style: TextStyle(
-                                  fontSize: BkFontSize.small,
-                                  fontWeight: FontWeight.w600,
-                                  color: tokens['text']!,
-                                  height: 1.2,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                          if (roleLabel.isNotEmpty)
+                            Text(
+                              roleLabel,
+                              style: TextStyle(
+                                fontSize: BkFontSize.caption - 1,
+                                color: tokens['muted']!,
+                                height: 1.2,
                               ),
-                              if (roleLabel.isNotEmpty)
-                                Text(
-                                  roleLabel,
-                                  style: TextStyle(
-                                    fontSize: BkFontSize.caption - 1,
-                                    color: tokens['muted']!,
-                                    height: 1.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: BkSpace.sm),
-                      ],
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          avatarWidget,
-                          if (isMobile && hasUpdate)
-                            PositionedDirectional(
-                              end: 0,
-                              top: 0,
-                              child: Container(
-                                width: 9,
-                                height: 9,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).colorScheme.error,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: tokens['surface']!,
-                                    width: 1.5,
-                                  ),
-                                ),
-                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                         ],
                       ),
+                    ),
+                    const SizedBox(width: BkSpace.sm),
+                  ],
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      avatarWidget,
+                      if (isMobile && hasUpdate)
+                        PositionedDirectional(
+                          end: 0,
+                          top: 0,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.error,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: tokens['surface']!,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -838,126 +685,53 @@ class HomeUserAccountMenu extends StatelessWidget {
     BuildContext context, {
     required AppLocalizations? l10n,
     required Map<String, Color> tokens,
-    required SettingsState settingsState,
     required bool isArabic,
   }) {
-    final menu = MenuAnchor(
-      alignmentOffset: const Offset(0, 6),
-      style: _menuStyle(tokens),
-      menuChildren: [
-        if (isMobile)
-          MenuItemButton(
-            key: const ValueKey('mobile_guest_login_item'),
-            leadingIcon: Icon(
-              Icons.login_rounded,
-              size: BkIconSize.small + 2,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            onPressed: onSignIn,
-            child: Text(
-              l10n?.signIn ?? (isArabic ? 'تسجيل الدخول' : 'Sign In'),
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-            ),
+    final isCompactDesktop = compact && !isMobile;
+    final buttonDimension = isCompactDesktop ? 32.0 : 36.0;
+    final iconSize = isCompactDesktop
+        ? BkIconSize.small + 2
+        : BkIconSize.medium;
+
+    final backstageTrigger = Tooltip(
+      message:
+          l10n?.accountMenuTooltip ??
+          (isArabic ? 'قائمة الحساب' : 'Account menu'),
+      child: SizedBox(
+        width: buttonDimension,
+        height: buttonDimension,
+        child: Material(
+          color: isCompactDesktop ? tokens['surface']! : tokens['surfaceAlt']!,
+          shape: CircleBorder(
+            side: isCompactDesktop
+                ? BorderSide(
+                    color: tokens['border']!,
+                    width: BkBorderWidth.hairline,
+                  )
+                : BorderSide.none,
           ),
-        MenuItemButton(
-          key: const ValueKey('header_register_menu_item'),
-          leadingIcon: const Icon(
-            Icons.person_add_outlined,
-            size: BkIconSize.small + 2,
-          ),
-          onPressed: onRegister,
-          child: Text(
-            l10n?.createAccount ?? (isArabic ? 'إنشاء حساب' : 'Create Account'),
+          child: InkWell(
+            key: const ValueKey('header_guest_menu_trigger'),
+            splashFactory: InkRipple.splashFactory,
+            customBorder: const CircleBorder(),
+            hoverColor: isCompactDesktop
+                ? tokens['text']!.withValues(alpha: 0.06)
+                : null,
+            onTap: () => _openBackstage(context),
+            child: Icon(
+              Icons.person_outline_rounded,
+              size: iconSize,
+              color: tokens['text']!,
+            ),
           ),
         ),
-        const Divider(height: 1),
-        _buildAppearanceSubmenu(context, l10n, tokens, settingsState, isArabic),
-        _buildLanguageSubmenu(context, l10n, tokens, settingsState, isArabic),
-        const Divider(height: 1),
-        if (isMobile && hasUpdate && onOpenUpdates != null)
-          MenuItemButton(
-            key: const ValueKey('mobile_update_menu_item'),
-            leadingIcon: Icon(
-              Icons.system_update_alt_rounded,
-              size: BkIconSize.small + 2,
-              color: tokens['info']!,
-            ),
-            onPressed: onOpenUpdates,
-            child: Text(
-              l10n?.updateAvailable ??
-                  (isArabic ? 'تحديث جديد' : 'Update Available'),
-              style: TextStyle(
-                color: tokens['info']!,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        MenuItemButton(
-          leadingIcon: const Icon(
-            Icons.info_outline,
-            size: BkIconSize.small + 2,
-          ),
-          onPressed: onShowAppInfo,
-          child: Text(
-            l10n?.appInformation ??
-                (isArabic ? 'معلومات التطبيق' : 'App Information'),
-          ),
-        ),
-      ],
-      builder: (context, controller, child) {
-        final isCompactDesktop = compact && !isMobile;
-        final buttonDimension = isCompactDesktop ? 32.0 : 36.0;
-        final iconSize = isCompactDesktop
-            ? BkIconSize.small + 2
-            : BkIconSize.medium;
-        return Tooltip(
-          message:
-              l10n?.accountMenuTooltip ??
-              (isArabic ? 'قائمة الحساب' : 'Account menu'),
-          child: SizedBox(
-            width: buttonDimension,
-            height: buttonDimension,
-            child: Material(
-              color: isCompactDesktop
-                  ? tokens['surface']!
-                  : tokens['surfaceAlt']!,
-              shape: CircleBorder(
-                side: isCompactDesktop
-                    ? BorderSide(
-                        color: tokens['border']!,
-                        width: BkBorderWidth.hairline,
-                      )
-                    : BorderSide.none,
-              ),
-              child: InkWell(
-                key: const ValueKey('header_guest_menu_trigger'),
-                splashFactory: InkRipple.splashFactory,
-                customBorder: const CircleBorder(),
-                hoverColor: isCompactDesktop
-                    ? tokens['text']!.withValues(alpha: 0.06)
-                    : null,
-                onTap: () =>
-                    controller.isOpen ? controller.close() : controller.open(),
-                child: Icon(
-                  Icons.person_outline_rounded,
-                  size: iconSize,
-                  color: tokens['text']!,
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      ),
     );
 
     if (isMobile) {
-      return menu;
+      return backstageTrigger;
     }
 
-    final isCompactDesktop = compact;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -998,163 +772,8 @@ class HomeUserAccountMenu extends StatelessWidget {
           ),
         ),
         SizedBox(width: isCompactDesktop ? BkSpace.xs + 2 : BkSpace.sm),
-        menu,
+        backstageTrigger,
       ],
-    );
-  }
-
-  Widget _buildAppearanceSubmenu(
-    BuildContext context,
-    AppLocalizations? l10n,
-    Map<String, Color> tokens,
-    SettingsState settingsState,
-    bool isArabic,
-  ) {
-    final current = settingsState.bkThemeMode;
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return SubmenuButton(
-      leadingIcon: Icon(switch (current) {
-        BkThemeMode.light => Icons.light_mode_outlined,
-        BkThemeMode.dark => Icons.dark_mode_outlined,
-        BkThemeMode.highContrast => Icons.contrast_rounded,
-      }, size: BkIconSize.small + 2),
-      menuStyle: _menuStyle(tokens),
-      menuChildren: [
-        _themeOption(
-          context,
-          mode: BkThemeMode.light,
-          current: current,
-          label: l10n?.settingsThemeLight ?? (isArabic ? 'فاتح' : 'Light'),
-          icon: Icons.light_mode_outlined,
-          primary: primary,
-        ),
-        _themeOption(
-          context,
-          mode: BkThemeMode.dark,
-          current: current,
-          label: l10n?.settingsThemeDark ?? (isArabic ? 'داكن' : 'Dark'),
-          icon: Icons.dark_mode_outlined,
-          primary: primary,
-        ),
-        _themeOption(
-          context,
-          mode: BkThemeMode.highContrast,
-          current: current,
-          label:
-              l10n?.settingsThemeHighContrast ??
-              (isArabic ? 'تباين عالٍ' : 'High Contrast'),
-          icon: Icons.contrast_rounded,
-          primary: primary,
-        ),
-      ],
-      child: Text(l10n?.appearance ?? (isArabic ? 'المظهر' : 'Appearance')),
-    );
-  }
-
-  Widget _themeOption(
-    BuildContext context, {
-    required BkThemeMode mode,
-    required BkThemeMode current,
-    required String label,
-    required IconData icon,
-    required Color primary,
-  }) {
-    final selected = mode == current;
-    return MenuItemButton(
-      leadingIcon: Icon(
-        icon,
-        size: BkIconSize.small + 2,
-        color: selected ? primary : null,
-      ),
-      trailingIcon: selected
-          ? Icon(Icons.check_rounded, size: BkIconSize.small, color: primary)
-          : null,
-      onPressed: () => context.read<SettingsCubit>().updateBkThemeMode(mode),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-          color: selected ? primary : null,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLanguageSubmenu(
-    BuildContext context,
-    AppLocalizations? l10n,
-    Map<String, Color> tokens,
-    SettingsState settingsState,
-    bool isArabic,
-  ) {
-    final currentCode = settingsState.locale.languageCode;
-    final primary = Theme.of(context).colorScheme.primary;
-
-    return SubmenuButton(
-      leadingIcon: const Icon(
-        Icons.language_rounded,
-        size: BkIconSize.small + 2,
-      ),
-      menuStyle: _menuStyle(tokens),
-      menuChildren: [
-        _languageOption(
-          context,
-          code: 'ar',
-          currentCode: currentCode,
-          label: l10n?.settingsLanguageArabic ?? 'العربية',
-          primary: primary,
-        ),
-        _languageOption(
-          context,
-          code: 'en',
-          currentCode: currentCode,
-          label: l10n?.settingsLanguageEnglish ?? 'English',
-          primary: primary,
-        ),
-      ],
-      child: Text(
-        l10n?.settingsLanguageLabel ?? (isArabic ? 'اللغة' : 'Language'),
-      ),
-    );
-  }
-
-  Widget _languageOption(
-    BuildContext context, {
-    required String code,
-    required String currentCode,
-    required String label,
-    required Color primary,
-  }) {
-    final selected = code == currentCode;
-    return MenuItemButton(
-      trailingIcon: selected
-          ? Icon(Icons.check_rounded, size: BkIconSize.small, color: primary)
-          : null,
-      onPressed: () => context.read<SettingsCubit>().updateLanguageCode(code),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-          color: selected ? primary : null,
-        ),
-      ),
-    );
-  }
-
-  MenuStyle _menuStyle(Map<String, Color> tokens) {
-    return MenuStyle(
-      backgroundColor: WidgetStatePropertyAll(tokens['surface']!),
-      elevation: const WidgetStatePropertyAll(BkElevation.floating),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BkRadius.lg),
-          side: BorderSide(
-            color: tokens['border']!,
-            width: BkBorderWidth.hairline,
-          ),
-        ),
-      ),
     );
   }
 

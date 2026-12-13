@@ -67,6 +67,7 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
           printerConfigs: printerConfigs,
           bindings: bindings,
           availableOsPrinters: osPrinters,
+          formSyncRevision: 1,
         ),
       );
     } catch (e) {
@@ -88,7 +89,10 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
       current.copyWith(
         selectedType: type,
         activeTemplate: active,
+        clearPreviewPrinterOverride: true,
+        clearActionError: true,
         hasUnsavedChanges: false,
+        formSyncRevision: current.formSyncRevision + 1,
       ),
     );
   }
@@ -102,12 +106,30 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
         emit(
           current.copyWith(
             activeTemplate: template,
+            clearActionError: true,
             hasUnsavedChanges: false,
+            formSyncRevision: current.formSyncRevision + 1,
           ),
         );
         return;
       }
     }
+  }
+
+  void clearActionError() {
+    final current = state;
+    if (current is! DocumentDesignerLoaded) return;
+    emit(current.copyWith(clearActionError: true));
+  }
+
+  void setPreviewPrinterDraft(PrinterConfiguration? config) {
+    final current = state;
+    if (current is! DocumentDesignerLoaded) return;
+    emit(
+      config == null
+          ? current.copyWith(clearPreviewPrinterOverride: true)
+          : current.copyWith(previewPrinterOverride: config),
+    );
   }
 
   void updateDraft(DocumentTemplate updated) {
@@ -232,7 +254,7 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
   Future<bool> saveActiveTemplate() async {
     final current = state;
     if (current is! DocumentDesignerLoaded) return false;
-    emit(current.copyWith(isSaving: true));
+    emit(current.copyWith(isSaving: true, clearActionError: true));
     try {
       final saved = await _templateRepository.saveTemplate(
         storeId: current.storeId,
@@ -247,11 +269,12 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
           activeTemplate: saved,
           hasUnsavedChanges: false,
           isSaving: false,
+          clearActionError: true,
         ),
       );
       return true;
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(isSaving: false, actionError: e.toString()));
       return false;
     }
   }
@@ -259,12 +282,21 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
   Future<bool> duplicateActiveTemplate(String newName) async {
     final current = state;
     if (current is! DocumentDesignerLoaded) return false;
-    emit(current.copyWith(isSaving: true));
+    emit(current.copyWith(isSaving: true, clearActionError: true));
     try {
-      final duplicated = await _templateRepository.duplicateTemplate(
+      final trimmedName = newName.trim().isEmpty
+          ? '${current.activeTemplate.name} (2)'
+          : newName.trim();
+      final draftCopy = current.activeTemplate.copyWith(
+        id: 'tpl_${DateTime.now().microsecondsSinceEpoch}',
+        name: trimmedName,
+        isDefault: false,
+        isSystemTemplate: false,
+        updatedAt: DateTime.now(),
+      );
+      final duplicated = await _templateRepository.saveTemplate(
         storeId: current.storeId,
-        sourceTemplateId: current.activeTemplate.id,
-        newName: newName,
+        template: draftCopy,
       );
       final refreshed = await _templateRepository.getTemplates(
         storeId: current.storeId,
@@ -275,11 +307,13 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
           activeTemplate: duplicated,
           hasUnsavedChanges: false,
           isSaving: false,
+          clearActionError: true,
+          formSyncRevision: current.formSyncRevision + 1,
         ),
       );
       return true;
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(isSaving: false, actionError: e.toString()));
       return false;
     }
   }
@@ -288,7 +322,7 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
     final current = state;
     if (current is! DocumentDesignerLoaded) return false;
     if (current.activeTemplate.isSystemTemplate) return false;
-    emit(current.copyWith(isSaving: true));
+    emit(current.copyWith(isSaving: true, clearActionError: true));
     try {
       await _templateRepository.deleteTemplate(
         storeId: current.storeId,
@@ -308,11 +342,13 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
           activeTemplate: nextActive,
           hasUnsavedChanges: false,
           isSaving: false,
+          clearActionError: true,
+          formSyncRevision: current.formSyncRevision + 1,
         ),
       );
       return true;
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(isSaving: false, actionError: e.toString()));
       return false;
     }
   }
@@ -320,7 +356,7 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
   Future<void> setActiveAsStoreDefault() async {
     final current = state;
     if (current is! DocumentDesignerLoaded) return;
-    emit(current.copyWith(isSaving: true));
+    emit(current.copyWith(isSaving: true, clearActionError: true));
     try {
       await _templateRepository.setDefaultTemplate(
         storeId: current.storeId,
@@ -330,26 +366,24 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
       final refreshed = await _templateRepository.getTemplates(
         storeId: current.storeId,
       );
-      final updatedActive = refreshed.firstWhere(
-        (t) => t.id == current.activeTemplate.id,
-        orElse: () => current.activeTemplate.copyWith(isDefault: true),
-      );
+      final updatedActive = current.activeTemplate.copyWith(isDefault: true);
       emit(
         current.copyWith(
           allTemplates: refreshed,
           activeTemplate: updatedActive,
           isSaving: false,
+          clearActionError: true,
         ),
       );
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(isSaving: false, actionError: e.toString()));
     }
   }
 
   Future<void> resetSelectedTypeDefaults() async {
     final current = state;
     if (current is! DocumentDesignerLoaded) return;
-    emit(current.copyWith(isSaving: true));
+    emit(current.copyWith(isSaving: true, clearActionError: true));
     try {
       await _templateRepository.resetDefaults(
         storeId: current.storeId,
@@ -369,32 +403,42 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
           activeTemplate: nextActive,
           hasUnsavedChanges: false,
           isSaving: false,
+          clearActionError: true,
+          formSyncRevision: current.formSyncRevision + 1,
         ),
       );
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(isSaving: false, actionError: e.toString()));
     }
   }
 
-  Future<void> savePrinterConfiguration(PrinterConfiguration config) async {
+  Future<bool> savePrinterConfiguration(PrinterConfiguration config) async {
     final current = state;
-    if (current is! DocumentDesignerLoaded) return;
+    if (current is! DocumentDesignerLoaded) return false;
     try {
       await _printerRepository.savePrinterConfiguration(config);
       final refreshedConfigs = await _printerRepository
           .getPrinterConfigurations();
-      emit(current.copyWith(printerConfigs: refreshedConfigs));
+      emit(
+        current.copyWith(
+          printerConfigs: refreshedConfigs,
+          clearPreviewPrinterOverride: true,
+          clearActionError: true,
+        ),
+      );
+      return true;
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(actionError: e.toString()));
+      return false;
     }
   }
 
-  Future<void> bindWorkstation({
+  Future<bool> bindWorkstation({
     required String templateId,
     required String printerConfigId,
   }) async {
     final current = state;
-    if (current is! DocumentDesignerLoaded) return;
+    if (current is! DocumentDesignerLoaded) return false;
     try {
       final binding = WorkstationDocumentBinding(
         documentType: current.selectedType,
@@ -403,9 +447,17 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
       );
       await _printerRepository.saveDocumentBinding(binding);
       final refreshedBindings = await _printerRepository.getDocumentBindings();
-      emit(current.copyWith(bindings: refreshedBindings));
+      emit(
+        current.copyWith(
+          bindings: refreshedBindings,
+          clearPreviewPrinterOverride: true,
+          clearActionError: true,
+        ),
+      );
+      return true;
     } catch (e) {
-      emit(DocumentDesignerError(e.toString()));
+      emit(current.copyWith(actionError: e.toString()));
+      return false;
     }
   }
 
@@ -415,9 +467,7 @@ class DocumentDesignerCubit extends Cubit<DocumentDesignerState> {
     required List<WorkstationDocumentBinding> bindings,
   }) {
     final matching = templates.where((t) => t.documentType == type).toList();
-    final binding = bindings
-        .where((b) => b.documentType == type)
-        .firstOrNull;
+    final binding = bindings.where((b) => b.documentType == type).firstOrNull;
     if (binding != null) {
       for (final t in matching) {
         if (t.id == binding.templateId) return t;

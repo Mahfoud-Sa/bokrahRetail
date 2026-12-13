@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
@@ -10,7 +12,9 @@ import 'package:bokrah_retailer/app/features/items/domain/entities/item_entity.d
 import 'package:bokrah_retailer/app/features/items/presentation/widgets/barcode_scanner_dialog.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/entities/purchase_invoice_entity.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/usecases/purchase_calculator.dart';
+import 'package:bokrah_retailer/app/features/purchases/domain/usecases/purchase_excel_importer.dart';
 import 'package:bokrah_retailer/app/features/purchases/domain/usecases/purchase_invoice_usecases.dart';
+import 'package:bokrah_retailer/app/features/purchases/presentation/widgets/purchase_excel_import_dialog.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_state.dart';
 import 'package:bokrah_retailer/app/features/suppliers/domain/entities/supplier_entity.dart';
@@ -24,9 +28,18 @@ import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_c
 import 'package:bokrah_retailer/app/features/warehouses/domain/entities/warehouse_entity.dart';
 import 'package:bokrah_retailer/app/features/warehouses/domain/repositories/warehouse_repository.dart';
 import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+/// File payload returned when picking an Excel workbook for purchase import.
+class PurchaseExcelPickedFile {
+  final String name;
+  final Uint8List bytes;
+
+  const PurchaseExcelPickedFile({required this.name, required this.bytes});
+}
 
 class CreatePurchaseInvoicePage extends StatefulWidget {
   final ItemsService? itemsService;
@@ -34,6 +47,9 @@ class CreatePurchaseInvoicePage extends StatefulWidget {
   final CreatePurchaseInvoiceUseCase? createUseCase;
   final UnitRepository? unitRepository;
   final SuppliersRepository? suppliersRepository;
+  final Future<PurchaseExcelPickedFile?> Function()? excelFilePicker;
+  final Future<String?> Function(Uint8List bytes, String defaultFileName)?
+  excelTemplateSaver;
 
   const CreatePurchaseInvoicePage({
     super.key,
@@ -42,6 +58,8 @@ class CreatePurchaseInvoicePage extends StatefulWidget {
     this.createUseCase,
     this.unitRepository,
     this.suppliersRepository,
+    this.excelFilePicker,
+    this.excelTemplateSaver,
   });
 
   @override
@@ -307,6 +325,160 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
       context: context,
       builder: (_) => const BarcodeScannerDialog(),
     );
+  }
+
+  Future<PurchaseExcelPickedFile?> _pickExcelFile() async {
+    if (widget.excelFilePicker != null) {
+      return widget.excelFilePicker!();
+    }
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['xlsx'],
+      withData: true,
+    );
+    if (picked == null || picked.files.isEmpty) return null;
+    final file = picked.files.first;
+    Uint8List? bytes = file.bytes;
+    if (bytes == null && file.path != null) {
+      bytes = await File(file.path!).readAsBytes();
+    }
+    if (bytes == null) return null;
+    return PurchaseExcelPickedFile(name: file.name, bytes: bytes);
+  }
+
+  Future<void> _importFromExcel() async {
+    if (_isLoading || _isSaving) return;
+    final l10n = AppLocalizations.of(context)!;
+
+    PurchaseExcelPickedFile? picked;
+    try {
+      picked = await _pickExcelFile();
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack(l10n.purchaseExcelErrorReadFailed, isError: true);
+      return;
+    }
+
+    if (picked == null || !mounted) return;
+
+    const importer = PurchaseExcelImporter();
+    final result = importer.parseBytes(
+      bytes: picked.bytes,
+      catalogItems: _catalogItems,
+      unitsByItemId: _unitsByItemId,
+    );
+
+    if (result.hasError) {
+      final errorMsg = switch (result.error!) {
+        PurchaseExcelImportError.invalidFile =>
+          l10n.purchaseExcelErrorInvalidFile,
+        PurchaseExcelImportError.emptyFile => l10n.purchaseExcelErrorEmptyFile,
+        PurchaseExcelImportError.missingColumns =>
+          l10n.purchaseExcelErrorMissingColumns,
+      };
+      _showSnack(errorMsg, isError: true);
+      return;
+    }
+
+    final hasExistingRows = _rows.any((r) => !r.isEmpty);
+    final selection = await showDialog<PurchaseExcelImportSelection>(
+      context: context,
+      builder: (_) => PurchaseExcelImportDialog(
+        fileName: picked!.name,
+        result: result,
+        currencyCode: _currencyCode,
+        hasExistingRows: hasExistingRows,
+      ),
+    );
+
+    if (!mounted || selection == null || selection.matchedRows.isEmpty) return;
+
+    _applyImportedExcelRows(selection);
+    _showSnack(l10n.purchaseExcelImportedSuccess);
+  }
+
+  void _applyImportedExcelRows(PurchaseExcelImportSelection selection) {
+    setState(() {
+      if (selection.replaceExisting) {
+        for (final row in _rows) {
+          row.dispose();
+        }
+        _rows.clear();
+      } else {
+        while (_rows.isNotEmpty && _rows.last.isEmpty) {
+          _rows.removeLast().dispose();
+        }
+      }
+
+      for (final parsed in selection.matchedRows) {
+        final item = parsed.matchedItem;
+        if (item == null) continue;
+        final itemUnits = item.id != null
+            ? (_unitsByItemId[item.id!] ?? const <UnitEntity>[])
+            : const <UnitEntity>[];
+        final row = InvoiceGridRow();
+        row.selectItem(
+          item,
+          itemUnits,
+          preferredUnit: parsed.matchedUnit,
+          baseUnitPrice: item.purchasePrice,
+        );
+        if (parsed.quantity != null && parsed.quantity! > 0) {
+          row.qtyController.text = parsed.quantity.toString();
+        }
+        if (parsed.unitCost != null) {
+          row.priceController.text = parsed.unitCost!.toStringAsFixed(2);
+        }
+        _rows.add(row);
+      }
+
+      // Always keep a trailing empty row for quick continued entry.
+      _rows.add(InvoiceGridRow());
+      _activeRowIndex = _rows.length - 1;
+    });
+  }
+
+  Future<void> _downloadExcelTemplate() async {
+    if (_isLoading || _isSaving) return;
+    final l10n = AppLocalizations.of(context)!;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+
+    const importer = PurchaseExcelImporter();
+    final bytes = importer.generateTemplateBytes(
+      isArabic: isArabic,
+      sampleItems: _catalogItems,
+      unitsByItemId: _unitsByItemId,
+    );
+    const defaultFileName = 'purchase_invoice_template.xlsx';
+
+    try {
+      String? savedPath;
+      if (widget.excelTemplateSaver != null) {
+        savedPath = await widget.excelTemplateSaver!(bytes, defaultFileName);
+      } else {
+        final outputPath = await FilePicker.platform.saveFile(
+          dialogTitle: l10n.purchaseDownloadTemplate,
+          fileName: defaultFileName,
+          type: FileType.custom,
+          allowedExtensions: const ['xlsx'],
+        );
+        if (outputPath != null && outputPath.trim().isNotEmpty) {
+          final normalizedPath = outputPath.toLowerCase().endsWith('.xlsx')
+              ? outputPath
+              : '$outputPath.xlsx';
+          await File(normalizedPath).writeAsBytes(bytes, flush: true);
+          savedPath = normalizedPath;
+        }
+      }
+
+      if (!mounted) return;
+      if (savedPath != null && savedPath.isNotEmpty) {
+        _showSnack(l10n.purchaseExcelTemplateSaved);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnack(l10n.purchaseExcelTemplateSaveFailed, isError: true);
+    }
   }
 
   void _selectSupplier(SupplierEntity? supplier) {
@@ -864,7 +1036,29 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
         },
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.purchaseNewInvoice)),
+        appBar: AppBar(
+          title: Text(l10n.purchaseNewInvoice),
+          actions: [
+            TextButton.icon(
+              key: const ValueKey('purchase_download_excel_template_btn'),
+              onPressed: (_isLoading || _isSaving)
+                  ? null
+                  : _downloadExcelTemplate,
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: Text(l10n.purchaseDownloadTemplate),
+            ),
+            const SizedBox(width: BkSpace.xs),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: BkSpace.md),
+              child: FilledButton.tonalIcon(
+                key: const ValueKey('purchase_import_excel_btn'),
+                onPressed: (_isLoading || _isSaving) ? null : _importFromExcel,
+                icon: const Icon(Icons.upload_file_rounded, size: 18),
+                label: Text(l10n.purchaseImportExcel),
+              ),
+            ),
+          ],
+        ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : Form(

@@ -35,8 +35,11 @@ class DocumentDesignerLoaded extends DocumentDesignerState {
   final List<PrinterConfiguration> printerConfigs;
   final List<WorkstationDocumentBinding> bindings;
   final List<String> availableOsPrinters;
+  final PrinterConfiguration? previewPrinterOverride;
   final bool hasUnsavedChanges;
   final bool isSaving;
+  final String? actionError;
+  final int formSyncRevision;
 
   const DocumentDesignerLoaded({
     required this.storeId,
@@ -46,8 +49,11 @@ class DocumentDesignerLoaded extends DocumentDesignerState {
     required this.printerConfigs,
     required this.bindings,
     this.availableOsPrinters = const [],
+    this.previewPrinterOverride,
     this.hasUnsavedChanges = false,
     this.isSaving = false,
+    this.actionError,
+    this.formSyncRevision = 0,
   });
 
   List<DocumentTemplate> get templatesForSelectedType => allTemplates
@@ -71,6 +77,11 @@ class DocumentDesignerLoaded extends DocumentDesignerState {
     return printerConfigs.first;
   }
 
+  /// Effective printer configuration for live preview (uses draft override
+  /// while the user edits workstation settings before saving).
+  PrinterConfiguration get effectivePreviewPrinterConfig =>
+      previewPrinterOverride ?? activePrinterConfig;
+
   DocumentDesignerLoaded copyWith({
     int? storeId,
     DocumentType? selectedType,
@@ -79,8 +90,13 @@ class DocumentDesignerLoaded extends DocumentDesignerState {
     List<PrinterConfiguration>? printerConfigs,
     List<WorkstationDocumentBinding>? bindings,
     List<String>? availableOsPrinters,
+    PrinterConfiguration? previewPrinterOverride,
+    bool clearPreviewPrinterOverride = false,
     bool? hasUnsavedChanges,
     bool? isSaving,
+    String? actionError,
+    bool clearActionError = false,
+    int? formSyncRevision,
   }) {
     return DocumentDesignerLoaded(
       storeId: storeId ?? this.storeId,
@@ -90,8 +106,13 @@ class DocumentDesignerLoaded extends DocumentDesignerState {
       printerConfigs: printerConfigs ?? this.printerConfigs,
       bindings: bindings ?? this.bindings,
       availableOsPrinters: availableOsPrinters ?? this.availableOsPrinters,
+      previewPrinterOverride: clearPreviewPrinterOverride
+          ? null
+          : (previewPrinterOverride ?? this.previewPrinterOverride),
       hasUnsavedChanges: hasUnsavedChanges ?? this.hasUnsavedChanges,
       isSaving: isSaving ?? this.isSaving,
+      actionError: clearActionError ? null : (actionError ?? this.actionError),
+      formSyncRevision: formSyncRevision ?? this.formSyncRevision,
     );
   }
 
@@ -104,7 +125,10 @@ class DocumentDesignerLoaded extends DocumentDesignerState {
     printerConfigs,
     bindings,
     availableOsPrinters,
+    previewPrinterOverride,
     hasUnsavedChanges,
     isSaving,
+    actionError,
+    formSyncRevision,
   ];
 }

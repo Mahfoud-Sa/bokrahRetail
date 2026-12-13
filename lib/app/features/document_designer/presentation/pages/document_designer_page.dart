@@ -11,6 +11,7 @@ import 'package:bokrah_retailer/app/features/document_designer/presentation/cubi
 import 'package:bokrah_retailer/app/features/document_designer/presentation/widgets/columns_editor_panel.dart';
 import 'package:bokrah_retailer/app/features/document_designer/presentation/widgets/document_designer_labels.dart';
 import 'package:bokrah_retailer/app/features/document_designer/presentation/widgets/document_preview_widget.dart';
+import 'package:bokrah_retailer/app/features/document_designer/presentation/widgets/fluent_region_tab_bar.dart';
 import 'package:bokrah_retailer/app/features/document_designer/presentation/widgets/product_name_composer_panel.dart';
 import 'package:bokrah_retailer/app/features/document_designer/presentation/widgets/workstation_printer_panel.dart';
 import 'package:bokrah_retailer/app/features/store/data/models/store_entity.dart';
@@ -48,7 +49,8 @@ class DocumentDesignerPage extends StatelessWidget {
         child: _DocumentDesignerView(
           printService: printService,
           canEditOverride: canEditOverride,
-          storeOverride: store,
+          storeOverride: storeOverride,
+          externalCubit: true,
           embedded: embedded,
         ),
       );
@@ -63,7 +65,8 @@ class DocumentDesignerPage extends StatelessWidget {
                 ? singelton<WindowsPrintService>()
                 : null),
         canEditOverride: canEditOverride,
-        storeOverride: store,
+        storeOverride: storeOverride,
+        externalCubit: false,
         embedded: embedded,
       ),
     );
@@ -84,12 +87,14 @@ class _DocumentDesignerView extends StatefulWidget {
   final WindowsPrintService? printService;
   final bool? canEditOverride;
   final StoreEntity? storeOverride;
+  final bool externalCubit;
   final bool embedded;
 
   const _DocumentDesignerView({
     this.printService,
     this.canEditOverride,
     this.storeOverride,
+    required this.externalCubit,
     required this.embedded,
   });
 
@@ -97,9 +102,10 @@ class _DocumentDesignerView extends StatefulWidget {
   State<_DocumentDesignerView> createState() => _DocumentDesignerViewState();
 }
 
-class _DocumentDesignerViewState extends State<_DocumentDesignerView>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _DocumentDesignerViewState extends State<_DocumentDesignerView> {
+  int _selectedRegionIndex = 0;
+  bool _printBusy = false;
+
   final TextEditingController _templateNameController = TextEditingController();
   final TextEditingController _customTitleArController =
       TextEditingController();
@@ -109,17 +115,13 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
       TextEditingController();
   final TextEditingController _customFooterNoteController =
       TextEditingController();
-  String? _syncedTemplateId;
 
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 7, vsync: this);
-  }
+  String? _syncedTemplateId;
+  int? _syncedRevision;
+  int? _lastObservedStoreId;
 
   @override
   void dispose() {
-    _tabController.dispose();
     _templateNameController.dispose();
     _customTitleArController.dispose();
     _customTitleEnController.dispose();
@@ -128,14 +130,41 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
     super.dispose();
   }
 
-  void _syncControllersIfNeeded(DocumentTemplate template) {
-    if (_syncedTemplateId == template.id) return;
+  void _syncControllersIfNeeded(DocumentDesignerLoaded loaded) {
+    final template = loaded.activeTemplate;
+    if (_syncedTemplateId == template.id &&
+        _syncedRevision == loaded.formSyncRevision) {
+      return;
+    }
     _syncedTemplateId = template.id;
+    _syncedRevision = loaded.formSyncRevision;
     _templateNameController.text = template.name;
     _customTitleArController.text = template.customDocumentTitleAr ?? '';
     _customTitleEnController.text = template.customDocumentTitleEn ?? '';
     _customHeaderNoteController.text = template.customHeaderNote ?? '';
     _customFooterNoteController.text = template.customFooterNote ?? '';
+  }
+
+  void _reloadIfStoreChanged(BuildContext context, StoreEntity? store) {
+    if (widget.externalCubit || widget.storeOverride != null) return;
+    final resolvedStoreId = DocumentLayoutHelper.resolveStoreId(store);
+    if (_lastObservedStoreId == null) {
+      _lastObservedStoreId = resolvedStoreId;
+      return;
+    }
+    if (_lastObservedStoreId != resolvedStoreId) {
+      _lastObservedStoreId = resolvedStoreId;
+      final cubit = context.read<DocumentDesignerCubit>();
+      final current = cubit.state;
+      final currentType = current is DocumentDesignerLoaded
+          ? current.selectedType
+          : DocumentType.salesInvoice;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          cubit.load(storeId: resolvedStoreId, initialType: currentType);
+        }
+      });
+    }
   }
 
   bool _resolveCanEdit(BuildContext context, StoreEntity? store) {
@@ -162,109 +191,277 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
     final store = _readStore(context);
+    _reloadIfStoreChanged(context, store);
     final canEdit = _resolveCanEdit(context, store);
 
-    final body = BlocBuilder<DocumentDesignerCubit, DocumentDesignerState>(
-      builder: (context, state) {
-        if (state is DocumentDesignerLoading ||
-            state is DocumentDesignerInitial) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (state is DocumentDesignerError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(BkSpace.lg),
-              child: Text(state.message),
-            ),
-          );
-        }
-
-        final loaded = state as DocumentDesignerLoaded;
-        _syncControllersIfNeeded(loaded.activeTemplate);
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!canEdit)
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: BkSpace.md,
-                  vertical: BkSpace.sm,
-                ),
-                color: Theme.of(context).colorScheme.secondaryContainer,
-                child: Row(
+    final body = Container(
+      color: tokens['background']!,
+      child: BlocBuilder<DocumentDesignerCubit, DocumentDesignerState>(
+        builder: (context, state) {
+          if (state is DocumentDesignerLoading ||
+              state is DocumentDesignerInitial) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is DocumentDesignerError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(BkSpace.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.visibility_outlined, size: 18),
-                    const SizedBox(width: BkSpace.xs),
-                    Expanded(child: Text(l10n.docDesignerReadOnlyNotice)),
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: BkIconSize.large,
+                      color: tokens['danger']!,
+                    ),
+                    const SizedBox(height: BkSpace.sm),
+                    Text(
+                      state.message,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: tokens['text']!),
+                    ),
+                    const SizedBox(height: BkSpace.md),
+                    BkButton(
+                      label: l10n.docDesignerRetry,
+                      icon: Icons.refresh_rounded,
+                      onPressed: () {
+                        final storeId = DocumentLayoutHelper.resolveStoreId(
+                          store,
+                        );
+                        context.read<DocumentDesignerCubit>().load(
+                          storeId: storeId,
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
-            _buildToolbar(context, loaded, canEdit),
-            const Divider(height: 1),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth >= 960;
-                  if (isWide) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+            );
+          }
+
+          final loaded = state as DocumentDesignerLoaded;
+          _syncControllersIfNeeded(loaded);
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!canEdit)
+                _buildInfoBar(
+                  tokens: tokens,
+                  background: tokens['infoSurface']!,
+                  foreground: tokens['info']!,
+                  icon: Icons.visibility_outlined,
+                  message: l10n.docDesignerReadOnlyNotice,
+                ),
+              if (loaded.actionError != null)
+                _buildInfoBar(
+                  tokens: tokens,
+                  background: tokens['dangerSurface']!,
+                  foreground: tokens['danger']!,
+                  icon: Icons.error_outline_rounded,
+                  message: loaded.actionError!,
+                  onDismiss: () =>
+                      context.read<DocumentDesignerCubit>().clearActionError(),
+                ),
+              _buildCommandBar(context, loaded, canEdit, tokens),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 960;
+                    if (isWide) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 5,
+                            child: _buildEditorPane(
+                              context,
+                              loaded,
+                              canEdit,
+                              tokens,
+                            ),
+                          ),
+                          Container(
+                            width: BkBorderWidth.hairline,
+                            color: tokens['border']!,
+                          ),
+                          Expanded(
+                            flex: 6,
+                            child: _buildPreviewPane(
+                              context,
+                              loaded,
+                              store,
+                              tokens,
+                            ),
+                          ),
+                        ],
+                      );
+                    }
+                    return Column(
                       children: [
                         Expanded(
                           flex: 5,
-                          child: _buildEditorPane(context, loaded, canEdit),
+                          child: _buildEditorPane(
+                            context,
+                            loaded,
+                            canEdit,
+                            tokens,
+                          ),
                         ),
-                        const VerticalDivider(width: 1),
+                        Container(
+                          height: BkBorderWidth.hairline,
+                          color: tokens['border']!,
+                        ),
                         Expanded(
-                          flex: 6,
-                          child: _buildPreviewPane(context, loaded, store),
+                          flex: 5,
+                          child: _buildPreviewPane(
+                            context,
+                            loaded,
+                            store,
+                            tokens,
+                          ),
                         ),
                       ],
                     );
-                  }
-                  return Column(
-                    children: [
-                      Expanded(
-                        flex: 5,
-                        child: _buildEditorPane(context, loaded, canEdit),
-                      ),
-                      const Divider(height: 1),
-                      Expanded(
-                        flex: 5,
-                        child: _buildPreviewPane(context, loaded, store),
-                      ),
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
 
     if (widget.embedded) return body;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.docDesignerTitle)),
+      backgroundColor: tokens['background']!,
+      appBar: AppBar(
+        toolbarHeight: 52,
+        backgroundColor: tokens['surface']!,
+        foregroundColor: tokens['text']!,
+        surfaceTintColor: Colors.transparent,
+        elevation: BkElevation.flat,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(BkBorderWidth.hairline),
+          child: Container(
+            height: BkBorderWidth.hairline,
+            color: tokens['border']!,
+          ),
+        ),
+        title: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: colorScheme.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(BkRadius.sm),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.design_services_outlined,
+                size: BkIconSize.small + 2,
+                color: colorScheme.primary,
+              ),
+            ),
+            const SizedBox(width: BkSpace.sm),
+            Expanded(
+              child: Text(
+                l10n.docDesignerTitle,
+                style: TextStyle(
+                  fontSize: BkFontSize.body,
+                  fontWeight: FontWeight.w600,
+                  color: tokens['text']!,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
       body: body,
     );
   }
 
-  Widget _buildToolbar(
+  Widget _buildInfoBar({
+    required Map<String, Color> tokens,
+    required Color background,
+    required Color foreground,
+    required IconData icon,
+    required String message,
+    VoidCallback? onDismiss,
+  }) {
+    return Container(
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: BkSpace.lg,
+        vertical: BkSpace.sm,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        border: Border(
+          bottom: BorderSide(
+            color: tokens['border']!,
+            width: BkBorderWidth.hairline,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: BkIconSize.small + 2, color: foreground),
+          const SizedBox(width: BkSpace.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: BkFontSize.small,
+                fontWeight: FontWeight.w500,
+                color: foreground,
+              ),
+            ),
+          ),
+          if (onDismiss != null)
+            IconButton(
+              icon: Icon(Icons.close_rounded, size: 18, color: foreground),
+              visualDensity: VisualDensity.compact,
+              onPressed: onDismiss,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommandBar(
     BuildContext context,
     DocumentDesignerLoaded state,
     bool canEdit,
+    Map<String, Color> tokens,
   ) {
     final l10n = AppLocalizations.of(context)!;
     final cubit = context.read<DocumentDesignerCubit>();
     final enabledTypes = DocumentTypeRegistry.enabledTypes;
+    final templates = state.templatesForSelectedType;
+    final templateIdsKey = templates
+        .map((t) => '${t.id}:${t.isDefault}')
+        .join(',');
 
-    return Padding(
+    return Container(
       padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: BkSpace.md,
-        vertical: BkSpace.sm,
+        horizontal: BkSpace.lg,
+        vertical: BkSpace.sm + 2,
+      ),
+      decoration: BoxDecoration(
+        color: tokens['surface']!,
+        border: Border(
+          bottom: BorderSide(
+            color: tokens['border']!,
+            width: BkBorderWidth.hairline,
+          ),
+        ),
       ),
       child: Wrap(
         spacing: BkSpace.sm,
@@ -274,12 +471,16 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
           SizedBox(
             width: 240,
             child: DropdownButtonFormField<DocumentType>(
+              key: ValueKey('doc_type_${state.selectedType.key}'),
               initialValue: state.selectedType,
               isDense: true,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: l10n.docDesignerDocType,
-                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: BkSpace.md,
+                  vertical: BkSpace.sm + 2,
+                ),
               ),
               items: enabledTypes
                   .map(
@@ -294,7 +495,6 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
                   .toList(growable: false),
               onChanged: (val) {
                 if (val != null) {
-                  _syncedTemplateId = null;
                   cubit.selectDocumentType(val);
                 }
               },
@@ -303,14 +503,20 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
           SizedBox(
             width: 260,
             child: DropdownButtonFormField<String>(
+              key: ValueKey(
+                'doc_tpl_${state.selectedType.key}_${state.activeTemplate.id}_$templateIdsKey',
+              ),
               initialValue: state.activeTemplate.id,
               isDense: true,
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: l10n.docDesignerTemplate,
-                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: BkSpace.md,
+                  vertical: BkSpace.sm + 2,
+                ),
               ),
-              items: state.templatesForSelectedType
+              items: templates
                   .map(
                     (t) => DropdownMenuItem(
                       value: t.id,
@@ -325,7 +531,6 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
                   .toList(growable: false),
               onChanged: (val) {
                 if (val != null) {
-                  _syncedTemplateId = null;
                   cubit.selectTemplate(val);
                 }
               },
@@ -340,6 +545,7 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
             BkButton(
               label: l10n.docDesignerSaveTemplate,
               icon: Icons.save_outlined,
+              loading: state.isSaving,
               onPressed: state.isSaving
                   ? null
                   : () async {
@@ -355,28 +561,36 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
               label: l10n.docDesignerDuplicate,
               variant: BkButtonVariant.secondary,
               icon: Icons.copy_outlined,
-              onPressed: () => _promptDuplicate(context, state),
+              onPressed: state.isSaving
+                  ? null
+                  : () => _promptDuplicate(context, state),
             ),
             if (!state.activeTemplate.isDefault)
               BkButton(
                 label: l10n.docDesignerSetDefault,
                 variant: BkButtonVariant.secondary,
-                icon: Icons.star_outline,
-                onPressed: cubit.setActiveAsStoreDefault,
+                icon: Icons.star_outline_rounded,
+                onPressed: state.isSaving
+                    ? null
+                    : cubit.setActiveAsStoreDefault,
               ),
             if (!state.activeTemplate.isSystemTemplate)
               IconButton(
                 tooltip: l10n.docDesignerDeleteTemplate,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: cubit.deleteActiveTemplate,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: tokens['danger']!,
+                ),
+                onPressed: state.isSaving
+                    ? null
+                    : () => _confirmDelete(context, cubit),
               ),
             IconButton(
               tooltip: l10n.docDesignerResetDefaults,
-              icon: const Icon(Icons.restore_outlined),
-              onPressed: () {
-                _syncedTemplateId = null;
-                cubit.resetSelectedTypeDefaults();
-              },
+              icon: Icon(Icons.restore_rounded, color: tokens['muted']!),
+              onPressed: state.isSaving
+                  ? null
+                  : () => _confirmResetDefaults(context, cubit),
             ),
           ],
         ],
@@ -388,276 +602,133 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
     BuildContext context,
     DocumentDesignerLoaded state,
     bool canEdit,
+    Map<String, Color> tokens,
   ) {
     final l10n = AppLocalizations.of(context)!;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     final cubit = context.read<DocumentDesignerCubit>();
     final template = state.activeTemplate;
 
+    final regionTabs = [
+      FluentRegionTabItem(
+        id: 'sections',
+        label: l10n.docDesignerTabSections,
+        icon: Icons.view_agenda_outlined,
+        selectedIcon: Icons.view_agenda_rounded,
+        badgeCount: template.sections.where((s) => s.visible).length,
+      ),
+      FluentRegionTabItem(
+        id: 'header',
+        label: l10n.docDesignerTabHeader,
+        icon: Icons.article_outlined,
+        selectedIcon: Icons.article_rounded,
+        badgeCount: template.headerElements.where((e) => e.visible).length,
+      ),
+      FluentRegionTabItem(
+        id: 'product_name',
+        label: l10n.docDesignerTabProductName,
+        icon: Icons.label_outline_rounded,
+        selectedIcon: Icons.label_rounded,
+        badgeCount: template.productNameComposition.fields.length,
+      ),
+      FluentRegionTabItem(
+        id: 'columns',
+        label: l10n.docDesignerTabColumns,
+        icon: Icons.view_column_outlined,
+        selectedIcon: Icons.view_column_rounded,
+        badgeCount: template.columns.where((c) => c.visible).length,
+      ),
+      FluentRegionTabItem(
+        id: 'financial',
+        label: l10n.docDesignerTabFinancial,
+        icon: Icons.calculate_outlined,
+        selectedIcon: Icons.calculate_rounded,
+        badgeCount: template.financialFields.where((f) => f.visible).length,
+      ),
+      FluentRegionTabItem(
+        id: 'footer',
+        label: l10n.docDesignerTabFooter,
+        icon: Icons.notes_outlined,
+        selectedIcon: Icons.notes_rounded,
+        badgeCount: template.footerElements.where((f) => f.visible).length,
+      ),
+      FluentRegionTabItem(
+        id: 'printer',
+        label: l10n.docDesignerTabPrinter,
+        icon: Icons.print_outlined,
+        selectedIcon: Icons.print_rounded,
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          tabs: [
-            Tab(text: l10n.docDesignerTabSections),
-            Tab(text: l10n.docDesignerTabHeader),
-            Tab(text: l10n.docDesignerTabProductName),
-            Tab(text: l10n.docDesignerTabColumns),
-            Tab(text: l10n.docDesignerTabFinancial),
-            Tab(text: l10n.docDesignerTabFooter),
-            Tab(text: l10n.docDesignerTabPrinter),
-          ],
+        FluentRegionTabBar(
+          tabs: regionTabs,
+          selectedIndex: _selectedRegionIndex,
+          onSelected: (index) => setState(() => _selectedRegionIndex = index),
         ),
         Expanded(
-          child: TabBarView(
-            controller: _tabController,
+          child: IndexedStack(
+            index: _selectedRegionIndex,
             children: [
-              // 1. Sections & general template properties
-              ListView(
-                padding: const EdgeInsetsDirectional.all(BkSpace.md),
-                children: [
-                  TextField(
-                    controller: _templateNameController,
-                    enabled: canEdit,
-                    decoration: InputDecoration(
-                      labelText: l10n.docDesignerTemplateName,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (val) =>
-                        cubit.updateDraft(template.copyWith(name: val)),
-                  ),
-                  const SizedBox(height: BkSpace.sm),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.docDesignerCompactLayout),
-                    value: template.compactLayout,
-                    onChanged: canEdit
-                        ? (val) => cubit.updateDraft(
-                            template.copyWith(compactLayout: val),
-                          )
-                        : null,
-                  ),
-                  const SizedBox(height: BkSpace.sm),
-                  ReorderableListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    buildDefaultDragHandles: canEdit,
-                    itemCount: template.sections.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      if (!canEdit) return;
-                      cubit.reorderSections(oldIndex, newIndex);
-                    },
-                    itemBuilder: (context, index) {
-                      final section = template.sections[index];
-                      return Card(
-                        key: ValueKey(section.type.key),
-                        margin: const EdgeInsets.only(bottom: BkSpace.xs),
-                        child: SwitchListTile(
-                          secondary: const Icon(Icons.drag_handle),
-                          title: Text(
-                            DocumentDesignerLabels.sectionLabel(
-                              section.type,
-                              isArabic: isArabic,
-                            ),
-                          ),
-                          value: section.visible,
-                          onChanged: canEdit
-                              ? (val) => cubit.toggleSectionVisibility(
-                                  section.type,
-                                  val,
-                                )
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              // 0. Sections & general template properties
+              _buildSectionsRegion(
+                context: context,
+                l10n: l10n,
+                tokens: tokens,
+                isArabic: isArabic,
+                template: template,
+                canEdit: canEdit,
+                cubit: cubit,
               ),
-              // 2. Header & Party Info
-              ListView(
-                padding: const EdgeInsetsDirectional.all(BkSpace.md),
-                children: [
-                  TextField(
-                    controller: _customTitleArController,
-                    enabled: canEdit,
-                    decoration: InputDecoration(
-                      labelText: l10n.docDesignerCustomTitleAr,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => cubit.updateDraft(
-                      val.trim().isEmpty
-                          ? template.copyWith(clearCustomDocumentTitleAr: true)
-                          : template.copyWith(customDocumentTitleAr: val),
-                    ),
-                  ),
-                  const SizedBox(height: BkSpace.sm),
-                  TextField(
-                    controller: _customTitleEnController,
-                    enabled: canEdit,
-                    decoration: InputDecoration(
-                      labelText: l10n.docDesignerCustomTitleEn,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => cubit.updateDraft(
-                      val.trim().isEmpty
-                          ? template.copyWith(clearCustomDocumentTitleEn: true)
-                          : template.copyWith(customDocumentTitleEn: val),
-                    ),
-                  ),
-                  const SizedBox(height: BkSpace.sm),
-                  TextField(
-                    controller: _customHeaderNoteController,
-                    enabled: canEdit,
-                    decoration: InputDecoration(
-                      labelText: l10n.docDesignerCustomHeaderNote,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => cubit.updateDraft(
-                      val.trim().isEmpty
-                          ? template.copyWith(clearCustomHeaderNote: true)
-                          : template.copyWith(customHeaderNote: val),
-                    ),
-                  ),
-                  const SizedBox(height: BkSpace.md),
-                  ReorderableListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    buildDefaultDragHandles: canEdit,
-                    itemCount: template.headerElements.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      if (!canEdit) return;
-                      cubit.reorderHeaderElements(oldIndex, newIndex);
-                    },
-                    itemBuilder: (context, index) {
-                      final item = template.headerElements[index];
-                      return Card(
-                        key: ValueKey(item.element.key),
-                        margin: const EdgeInsets.only(bottom: BkSpace.xs),
-                        child: SwitchListTile(
-                          secondary: const Icon(Icons.drag_handle),
-                          title: Text(
-                            DocumentDesignerLabels.headerElementLabel(
-                              item.element,
-                              isArabic: isArabic,
-                            ),
-                          ),
-                          value: item.visible,
-                          onChanged: canEdit
-                              ? (val) => cubit.toggleHeaderElement(
-                                  item.element,
-                                  val,
-                                )
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              // 1. Header & Party Info
+              _buildHeaderRegion(
+                context: context,
+                l10n: l10n,
+                tokens: tokens,
+                isArabic: isArabic,
+                template: template,
+                canEdit: canEdit,
+                cubit: cubit,
               ),
-              // 3. Product Name Composer
+              // 2. Product Name Composer
               ProductNameComposerPanel(
                 composition: template.productNameComposition,
                 canEdit: canEdit,
                 onChanged: cubit.updateProductNameComposition,
               ),
-              // 4. Columns Editor
+              // 3. Columns Editor
               ColumnsEditorPanel(
+                templateId: template.id,
+                syncRevision: state.formSyncRevision,
+                documentType: state.selectedType,
                 columns: template.columns,
                 canEdit: canEdit,
                 onUpdateColumn: cubit.updateColumn,
                 onReorder: cubit.reorderColumns,
               ),
-              // 5. Financial Summary Editor
-              ReorderableListView.builder(
-                padding: const EdgeInsets.all(BkSpace.md),
-                buildDefaultDragHandles: canEdit,
-                itemCount: template.financialFields.length,
-                onReorderItem: (oldIndex, newIndex) {
-                  if (!canEdit) return;
-                  cubit.reorderFinancialFields(oldIndex, newIndex);
-                },
-                itemBuilder: (context, index) {
-                  final item = template.financialFields[index];
-                  return Card(
-                    key: ValueKey(item.field.key),
-                    margin: const EdgeInsets.only(bottom: BkSpace.xs),
-                    child: SwitchListTile(
-                      secondary: const Icon(Icons.drag_handle),
-                      title: Text(
-                        DocumentDesignerLabels.financialFieldLabel(
-                          item.field,
-                          isArabic: isArabic,
-                        ),
-                      ),
-                      value: item.visible,
-                      onChanged: canEdit
-                          ? (val) => cubit.toggleFinancialField(
-                              item.field,
-                              val,
-                            )
-                          : null,
-                    ),
-                  );
-                },
+              // 4. Financial Summary Editor
+              _buildFinancialRegion(
+                l10n: l10n,
+                tokens: tokens,
+                isArabic: isArabic,
+                template: template,
+                canEdit: canEdit,
+                cubit: cubit,
               ),
-              // 6. Footer Editor
-              ListView(
-                padding: const EdgeInsetsDirectional.all(BkSpace.md),
-                children: [
-                  TextField(
-                    controller: _customFooterNoteController,
-                    enabled: canEdit,
-                    maxLines: 2,
-                    decoration: InputDecoration(
-                      labelText: l10n.docDesignerCustomFooterNote,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (val) => cubit.updateDraft(
-                      val.trim().isEmpty
-                          ? template.copyWith(clearCustomFooterNote: true)
-                          : template.copyWith(customFooterNote: val),
-                    ),
-                  ),
-                  const SizedBox(height: BkSpace.md),
-                  ReorderableListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    buildDefaultDragHandles: canEdit,
-                    itemCount: template.footerElements.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      if (!canEdit) return;
-                      cubit.reorderFooterElements(oldIndex, newIndex);
-                    },
-                    itemBuilder: (context, index) {
-                      final item = template.footerElements[index];
-                      return Card(
-                        key: ValueKey(item.element.key),
-                        margin: const EdgeInsets.only(bottom: BkSpace.xs),
-                        child: SwitchListTile(
-                          secondary: const Icon(Icons.drag_handle),
-                          title: Text(
-                            DocumentDesignerLabels.footerElementLabel(
-                              item.element,
-                              isArabic: isArabic,
-                            ),
-                          ),
-                          value: item.visible,
-                          onChanged: canEdit
-                              ? (val) => cubit.toggleFooterElement(
-                                  item.element,
-                                  val,
-                                )
-                              : null,
-                        ),
-                      );
-                    },
-                  ),
-                ],
+              // 5. Footer Editor
+              _buildFooterRegion(
+                l10n: l10n,
+                tokens: tokens,
+                isArabic: isArabic,
+                template: template,
+                canEdit: canEdit,
+                cubit: cubit,
               ),
-              // 7. Workstation & Printer Binding (always editable locally)
+              // 6. Workstation & Printer Binding (always editable locally)
               WorkstationPrinterPanel(
+                documentType: state.selectedType,
                 templatesForType: state.templatesForSelectedType,
                 printerConfigs: state.printerConfigs,
                 availableOsPrinters: state.availableOsPrinters,
@@ -665,6 +736,7 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
                     state.bindingForSelectedType?.templateId ??
                     state.activeTemplate.id,
                 activePrinterConfig: state.activePrinterConfig,
+                onDraftPrinterChanged: cubit.setPreviewPrinterDraft,
                 onSavePrinterConfig: cubit.savePrinterConfiguration,
                 onSaveBinding: (templateId, printerConfigId) =>
                     cubit.bindWorkstation(
@@ -679,13 +751,297 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
     );
   }
 
+  Widget _buildSectionsRegion({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required Map<String, Color> tokens,
+    required bool isArabic,
+    required DocumentTemplate template,
+    required bool canEdit,
+    required DocumentDesignerCubit cubit,
+  }) {
+    return ListView(
+      padding: const EdgeInsetsDirectional.all(BkSpace.lg),
+      children: [
+        _FluentRegionCard(
+          tokens: tokens,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _templateNameController,
+                enabled: canEdit,
+                decoration: InputDecoration(
+                  labelText: l10n.docDesignerTemplateName,
+                  isDense: true,
+                ),
+                onChanged: (val) =>
+                    cubit.updateDraft(template.copyWith(name: val)),
+              ),
+              const SizedBox(height: BkSpace.xs),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  l10n.docDesignerCompactLayout,
+                  style: TextStyle(
+                    fontSize: BkFontSize.small,
+                    color: tokens['text']!,
+                  ),
+                ),
+                value: template.compactLayout,
+                onChanged: canEdit
+                    ? (val) => cubit.updateDraft(
+                        template.copyWith(compactLayout: val),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: BkSpace.md),
+        _FluentRegionCard(
+          tokens: tokens,
+          subtitle: l10n.docDesignerSectionsOrderHint,
+          child: ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: canEdit,
+            itemCount: template.sections.length,
+            onReorderItem: (oldIndex, newIndex) {
+              if (!canEdit) return;
+              cubit.reorderSections(oldIndex, newIndex);
+            },
+            itemBuilder: (context, index) {
+              final section = template.sections[index];
+              return _FluentReorderSwitchRow(
+                key: ValueKey(section.type.key),
+                tokens: tokens,
+                label: DocumentDesignerLabels.sectionLabel(
+                  section.type,
+                  isArabic: isArabic,
+                ),
+                value: section.visible,
+                onChanged: canEdit
+                    ? (val) => cubit.toggleSectionVisibility(section.type, val)
+                    : null,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeaderRegion({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required Map<String, Color> tokens,
+    required bool isArabic,
+    required DocumentTemplate template,
+    required bool canEdit,
+    required DocumentDesignerCubit cubit,
+  }) {
+    return ListView(
+      padding: const EdgeInsetsDirectional.all(BkSpace.lg),
+      children: [
+        _FluentRegionCard(
+          tokens: tokens,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _customTitleArController,
+                enabled: canEdit,
+                decoration: InputDecoration(
+                  labelText: l10n.docDesignerCustomTitleAr,
+                  isDense: true,
+                ),
+                onChanged: (val) => cubit.updateDraft(
+                  val.trim().isEmpty
+                      ? template.copyWith(clearCustomDocumentTitleAr: true)
+                      : template.copyWith(customDocumentTitleAr: val),
+                ),
+              ),
+              const SizedBox(height: BkSpace.sm),
+              TextField(
+                controller: _customTitleEnController,
+                enabled: canEdit,
+                decoration: InputDecoration(
+                  labelText: l10n.docDesignerCustomTitleEn,
+                  isDense: true,
+                ),
+                onChanged: (val) => cubit.updateDraft(
+                  val.trim().isEmpty
+                      ? template.copyWith(clearCustomDocumentTitleEn: true)
+                      : template.copyWith(customDocumentTitleEn: val),
+                ),
+              ),
+              const SizedBox(height: BkSpace.sm),
+              TextField(
+                controller: _customHeaderNoteController,
+                enabled: canEdit,
+                decoration: InputDecoration(
+                  labelText: l10n.docDesignerCustomHeaderNote,
+                  isDense: true,
+                ),
+                onChanged: (val) => cubit.updateDraft(
+                  val.trim().isEmpty
+                      ? template.copyWith(clearCustomHeaderNote: true)
+                      : template.copyWith(customHeaderNote: val),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: BkSpace.md),
+        _FluentRegionCard(
+          tokens: tokens,
+          subtitle: l10n.docDesignerHeaderElementsHint,
+          child: ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: canEdit,
+            itemCount: template.headerElements.length,
+            onReorderItem: (oldIndex, newIndex) {
+              if (!canEdit) return;
+              cubit.reorderHeaderElements(oldIndex, newIndex);
+            },
+            itemBuilder: (context, index) {
+              final item = template.headerElements[index];
+              return _FluentReorderSwitchRow(
+                key: ValueKey(item.element.key),
+                tokens: tokens,
+                label: DocumentDesignerLabels.headerElementLabel(
+                  item.element,
+                  isArabic: isArabic,
+                ),
+                value: item.visible,
+                onChanged: canEdit
+                    ? (val) => cubit.toggleHeaderElement(item.element, val)
+                    : null,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFinancialRegion({
+    required AppLocalizations l10n,
+    required Map<String, Color> tokens,
+    required bool isArabic,
+    required DocumentTemplate template,
+    required bool canEdit,
+    required DocumentDesignerCubit cubit,
+  }) {
+    return ListView(
+      padding: const EdgeInsetsDirectional.all(BkSpace.lg),
+      children: [
+        _FluentRegionCard(
+          tokens: tokens,
+          subtitle: l10n.docDesignerFinancialFieldsHint,
+          child: ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: canEdit,
+            itemCount: template.financialFields.length,
+            onReorderItem: (oldIndex, newIndex) {
+              if (!canEdit) return;
+              cubit.reorderFinancialFields(oldIndex, newIndex);
+            },
+            itemBuilder: (context, index) {
+              final item = template.financialFields[index];
+              return _FluentReorderSwitchRow(
+                key: ValueKey(item.field.key),
+                tokens: tokens,
+                label: DocumentDesignerLabels.financialFieldLabel(
+                  item.field,
+                  isArabic: isArabic,
+                ),
+                value: item.visible,
+                onChanged: canEdit
+                    ? (val) => cubit.toggleFinancialField(item.field, val)
+                    : null,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFooterRegion({
+    required AppLocalizations l10n,
+    required Map<String, Color> tokens,
+    required bool isArabic,
+    required DocumentTemplate template,
+    required bool canEdit,
+    required DocumentDesignerCubit cubit,
+  }) {
+    return ListView(
+      padding: const EdgeInsetsDirectional.all(BkSpace.lg),
+      children: [
+        _FluentRegionCard(
+          tokens: tokens,
+          child: TextField(
+            controller: _customFooterNoteController,
+            enabled: canEdit,
+            maxLines: 2,
+            decoration: InputDecoration(
+              labelText: l10n.docDesignerCustomFooterNote,
+              isDense: true,
+            ),
+            onChanged: (val) => cubit.updateDraft(
+              val.trim().isEmpty
+                  ? template.copyWith(clearCustomFooterNote: true)
+                  : template.copyWith(customFooterNote: val),
+            ),
+          ),
+        ),
+        const SizedBox(height: BkSpace.md),
+        _FluentRegionCard(
+          tokens: tokens,
+          subtitle: l10n.docDesignerFooterElementsHint,
+          child: ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: canEdit,
+            itemCount: template.footerElements.length,
+            onReorderItem: (oldIndex, newIndex) {
+              if (!canEdit) return;
+              cubit.reorderFooterElements(oldIndex, newIndex);
+            },
+            itemBuilder: (context, index) {
+              final item = template.footerElements[index];
+              return _FluentReorderSwitchRow(
+                key: ValueKey(item.element.key),
+                tokens: tokens,
+                label: DocumentDesignerLabels.footerElementLabel(
+                  item.element,
+                  isArabic: isArabic,
+                ),
+                value: item.visible,
+                onChanged: canEdit
+                    ? (val) => cubit.toggleFooterElement(item.element, val)
+                    : null,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPreviewPane(
     BuildContext context,
     DocumentDesignerLoaded state,
     StoreEntity? store,
+    Map<String, Color> tokens,
   ) {
     final l10n = AppLocalizations.of(context)!;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final previewPrinter = state.effectivePreviewPrinterConfig;
     final sampleDoc = SampleDocumentFactory.create(
       documentType: state.selectedType,
       store: store,
@@ -693,70 +1049,124 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
     );
 
     return Container(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      color: tokens['surfaceAlt']!,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
+          Container(
+            height: 46,
             padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: BkSpace.md,
-              vertical: BkSpace.sm,
+              horizontal: BkSpace.lg,
+            ),
+            decoration: BoxDecoration(
+              color: tokens['surface']!,
+              border: Border(
+                bottom: BorderSide(
+                  color: tokens['border']!,
+                  width: BkBorderWidth.hairline,
+                ),
+              ),
             ),
             child: Row(
               children: [
-                const Icon(Icons.preview_outlined, size: 18),
+                Icon(
+                  Icons.preview_outlined,
+                  size: BkIconSize.small + 2,
+                  color: tokens['muted']!,
+                ),
                 const SizedBox(width: BkSpace.xs),
-                Expanded(
-                  child: Text(
-                    '${l10n.docDesignerLivePreview} · ${DocumentDesignerLabels.paperSizeLabel(state.activePrinterConfig.paperSize, isArabic: isArabic)}',
-                    style: Theme.of(context).textTheme.titleSmall,
+                Text(
+                  l10n.docDesignerLivePreview,
+                  style: TextStyle(
+                    fontSize: BkFontSize.small,
+                    fontWeight: FontWeight.w600,
+                    color: tokens['text']!,
                   ),
                 ),
+                const SizedBox(width: BkSpace.sm),
+                BkBadge(
+                  label: DocumentDesignerLabels.paperSizeLabel(
+                    previewPrinter.paperSize,
+                    isArabic: isArabic,
+                  ),
+                  tone: BkTone.info,
+                ),
+                const Spacer(),
                 if (widget.printService != null) ...[
-                  BkButton(
-                    label: l10n.docDesignerPrint,
-                    variant: BkButtonVariant.secondary,
-                    icon: Icons.print_outlined,
-                    onPressed: () async {
-                      await widget.printService!.printDocument(
-                        document: sampleDoc,
-                        template: state.activeTemplate,
-                        printerConfig: state.activePrinterConfig,
-                        isArabic: isArabic,
-                      );
-                    },
+                  TextButton.icon(
+                    onPressed: _printBusy
+                        ? null
+                        : () async {
+                            setState(() => _printBusy = true);
+                            try {
+                              await widget.printService!.printDocument(
+                                document: sampleDoc,
+                                template: state.activeTemplate,
+                                printerConfig: previewPrinter,
+                                isArabic: isArabic,
+                              );
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.docDesignerPrintFailed),
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _printBusy = false);
+                            }
+                          },
+                    icon: const Icon(Icons.print_outlined, size: 18),
+                    label: Text(l10n.docDesignerPrint),
                   ),
                   const SizedBox(width: BkSpace.xs),
-                  BkButton(
-                    label: l10n.docDesignerExportPdf,
-                    variant: BkButtonVariant.secondary,
-                    icon: Icons.picture_as_pdf_outlined,
-                    onPressed: () async {
-                      final path = await widget.printService!.exportPdfToFile(
-                        document: sampleDoc,
-                        template: state.activeTemplate,
-                        printerConfig: state.activePrinterConfig,
-                        isArabic: isArabic,
-                      );
-                      if (path != null && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(l10n.docDesignerPdfExported)),
-                        );
-                      }
-                    },
+                  TextButton.icon(
+                    onPressed: _printBusy
+                        ? null
+                        : () async {
+                            setState(() => _printBusy = true);
+                            try {
+                              final path = await widget.printService!
+                                  .exportPdfToFile(
+                                    document: sampleDoc,
+                                    template: state.activeTemplate,
+                                    printerConfig: previewPrinter,
+                                    isArabic: isArabic,
+                                  );
+                              if (path != null && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.docDesignerPdfExported),
+                                  ),
+                                );
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(l10n.docDesignerPrintFailed),
+                                  ),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _printBusy = false);
+                            }
+                          },
+                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+                    label: Text(l10n.docDesignerExportPdf),
                   ),
                 ],
               ],
             ),
           ),
-          const Divider(height: 1),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(BkSpace.lg),
+              padding: const EdgeInsets.all(BkSpace.xl),
               child: DocumentPreviewWidget(
                 document: sampleDoc,
                 template: state.activeTemplate,
-                printerConfig: state.activePrinterConfig,
+                printerConfig: previewPrinter,
                 forceArabic: isArabic,
               ),
             ),
@@ -764,6 +1174,64 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
         ],
       ),
     );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    DocumentDesignerCubit cubit,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.docDesignerConfirmDeleteTitle),
+        content: Text(l10n.docDesignerConfirmDeleteMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.docDesignerDeleteTemplate),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await cubit.deleteActiveTemplate();
+    }
+  }
+
+  Future<void> _confirmResetDefaults(
+    BuildContext context,
+    DocumentDesignerCubit cubit,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.docDesignerConfirmResetTitle),
+        content: Text(l10n.docDesignerConfirmResetMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.docDesignerResetDefaults),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await cubit.resetSelectedTypeDefaults();
+    }
   }
 
   Future<void> _promptDuplicate(
@@ -783,7 +1251,6 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
           autofocus: true,
           decoration: InputDecoration(
             labelText: l10n.docDesignerDuplicatePrompt,
-            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
@@ -801,10 +1268,109 @@ class _DocumentDesignerViewState extends State<_DocumentDesignerView>
     );
     controller.dispose();
     if (newName != null && newName.isNotEmpty && context.mounted) {
-      _syncedTemplateId = null;
       await context.read<DocumentDesignerCubit>().duplicateActiveTemplate(
         newName,
       );
     }
+  }
+}
+
+class _FluentRegionCard extends StatelessWidget {
+  final Map<String, Color> tokens;
+  final String? subtitle;
+  final Widget child;
+
+  const _FluentRegionCard({
+    required this.tokens,
+    this.subtitle,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: tokens['surface']!,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BkRadius.md),
+        side: BorderSide(
+          color: tokens['border']!,
+          width: BkBorderWidth.hairline,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.all(BkSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (subtitle != null) ...[
+              Text(
+                subtitle!,
+                style: TextStyle(
+                  fontSize: BkFontSize.caption,
+                  color: tokens['muted']!,
+                ),
+              ),
+              const SizedBox(height: BkSpace.sm),
+            ],
+            child,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FluentReorderSwitchRow extends StatelessWidget {
+  final Map<String, Color> tokens;
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  const _FluentReorderSwitchRow({
+    super.key,
+    required this.tokens,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: BkSpace.xs),
+      child: Material(
+        color: tokens['background']!,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(BkRadius.sm),
+          side: BorderSide(
+            color: tokens['border']!,
+            width: BkBorderWidth.hairline,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SwitchListTile(
+          dense: true,
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: BkSpace.sm,
+          ),
+          secondary: Icon(
+            Icons.drag_indicator_rounded,
+            size: BkIconSize.small + 2,
+            color: tokens['muted']!,
+          ),
+          title: Text(
+            label,
+            style: TextStyle(
+              fontSize: BkFontSize.small,
+              fontWeight: FontWeight.w500,
+              color: tokens['text']!,
+            ),
+          ),
+          value: value,
+          onChanged: onChanged,
+        ),
+      ),
+    );
   }
 }

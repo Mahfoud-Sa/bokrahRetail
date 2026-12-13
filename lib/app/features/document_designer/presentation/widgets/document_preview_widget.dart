@@ -32,7 +32,8 @@ class DocumentPreviewWidget extends StatelessWidget {
         forceArabic ?? Localizations.localeOf(context).languageCode == 'ar';
     final isCompact =
         template.compactLayout || printerConfig.paperSize.isThermal;
-    final paperMaxWidth = _resolvePreviewWidth(printerConfig.paperSize);
+    final paperMaxWidth = _resolvePreviewWidth(printerConfig);
+    final paperPadding = _resolvePreviewPadding(printerConfig, isCompact);
 
     final sections = <Widget>[];
     for (final section in template.sections) {
@@ -62,7 +63,7 @@ class DocumentPreviewWidget extends StatelessWidget {
             ),
             child: Container(
               width: double.infinity,
-              padding: EdgeInsets.all(isCompact ? BkSpace.md : BkSpace.xl),
+              padding: paperPadding,
               decoration: BoxDecoration(
                 border: Border.all(color: Colors.grey.shade300),
                 borderRadius: BorderRadius.circular(
@@ -88,18 +89,38 @@ class DocumentPreviewWidget extends StatelessWidget {
     );
   }
 
-  double _resolvePreviewWidth(DocumentPaperSize paperSize) {
-    switch (paperSize) {
+  double _resolvePreviewWidth(PrinterConfiguration config) {
+    final isLandscape =
+        !config.paperSize.isThermal &&
+        config.orientation == DocumentPageOrientation.landscape;
+    switch (config.paperSize) {
       case DocumentPaperSize.thermal58mm:
         return 300;
       case DocumentPaperSize.thermal80mm:
         return 380;
       case DocumentPaperSize.a5:
-        return 520;
+        return isLandscape ? 640 : 520;
       case DocumentPaperSize.a4:
+        return isLandscape ? 860 : 680;
       case DocumentPaperSize.custom:
-        return 680;
+        final effectiveMm = isLandscape
+            ? config.paperHeightMm
+            : config.paperWidthMm;
+        return (effectiveMm * 3.2).clamp(280.0, 920.0);
     }
+  }
+
+  EdgeInsets _resolvePreviewPadding(
+    PrinterConfiguration config,
+    bool isCompact,
+  ) {
+    final scale = isCompact ? 2.0 : 1.8;
+    return EdgeInsets.fromLTRB(
+      (config.margins.leftMm * scale).clamp(8.0, 56.0),
+      (config.margins.topMm * scale).clamp(8.0, 56.0),
+      (config.margins.rightMm * scale).clamp(8.0, 56.0),
+      (config.margins.bottomMm * scale).clamp(8.0, 56.0),
+    );
   }
 
   Widget? _buildSection({
@@ -326,7 +347,9 @@ class DocumentPreviewWidget extends StatelessWidget {
             final label = isArabic
                 ? (document.partyLabelAr ?? 'الطرف')
                 : (document.partyLabelEn ?? 'Party');
-            rows.add(_metaRow(label, document.partyName!, isCompact: isCompact));
+            rows.add(
+              _metaRow(label, document.partyName!, isCompact: isCompact),
+            );
           }
           if (document.partyPhone != null) {
             rows.add(

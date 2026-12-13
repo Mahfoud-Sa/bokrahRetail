@@ -6,6 +6,7 @@ import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settin
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 /// Merged Fluent 2 / Windows 11 desktop top bar (42px) rendered above the
 /// workspace shell on wide screens.
@@ -28,6 +29,7 @@ class HomeDesktopMenuBar extends StatelessWidget {
   final bool canAccessAccounting;
   final bool canAccessUsers;
   final bool hasUpdate;
+  final PackageInfo? packageInfo;
   final GlobalKey? accountMenuKey;
   final ValueChanged<int> onSelectPage;
   final VoidCallback onShowSidebar;
@@ -57,6 +59,7 @@ class HomeDesktopMenuBar extends StatelessWidget {
     this.canAccessAccounting = true,
     this.canAccessUsers = true,
     this.hasUpdate = false,
+    this.packageInfo,
     this.accountMenuKey,
     required this.onSelectPage,
     required this.onShowSidebar,
@@ -228,6 +231,9 @@ class HomeDesktopMenuBar extends StatelessWidget {
                     compact: true,
                     showLabel: showOperatorName,
                     isGuest: isGuest,
+                    hasUpdate: hasUpdate,
+                    packageInfo: packageInfo,
+                    onOpenUpdates: onOpenUpdates,
                     onOpenProfile: onOpenProfile,
                     onOpenSettings: onOpenSettings,
                     onOpenStoreProfile: onOpenStoreProfile,

@@ -2004,6 +2004,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get docDesignerUnsavedChanges => 'Unsaved changes';
 
   @override
+  String get docDesignerColumnLabelAr => 'Column Label (Arabic)';
+
+  @override
+  String get docDesignerColumnLabelEn => 'Column Label (English)';
+
+  @override
+  String get docDesignerMarginTop => 'Top';
+
+  @override
+  String get docDesignerMarginBottom => 'Bottom';
+
+  @override
+  String get docDesignerMarginLeft => 'Left';
+
+  @override
+  String get docDesignerMarginRight => 'Right';
+
+  @override
+  String get docDesignerPaperWidthMm => 'Paper Width (mm)';
+
+  @override
+  String get docDesignerPaperHeightMm => 'Paper Height (mm)';
+
+  @override
+  String get docDesignerConfirmDeleteTitle => 'Delete template?';
+
+  @override
+  String get docDesignerConfirmDeleteMessage =>
+      'Are you sure you want to permanently delete this template? This action cannot be undone.';
+
+  @override
+  String get docDesignerConfirmResetTitle => 'Reset to defaults?';
+
+  @override
+  String get docDesignerConfirmResetMessage =>
+      'Templates for this document type will be reset to their built-in defaults.';
+
+  @override
+  String get docDesignerPrintFailed => 'Could not complete printing or export';
+
+  @override
+  String get docDesignerRetry => 'Retry';
+
+  @override
+  String get docDesignerSpaceSeparator => 'Space';
+
+  @override
+  String get docDesignerSectionsOrderHint =>
+      'Drag to reorder document sections or toggle visibility';
+
+  @override
+  String get docDesignerHeaderElementsHint =>
+      'Arrange and toggle header and party information elements';
+
+  @override
+  String get docDesignerFinancialFieldsHint =>
+      'Select and order financial summary rows';
+
+  @override
+  String get docDesignerFooterElementsHint =>
+      'Select footer notes and store policies printed at the bottom';
+
+  @override
   String get helpMenuOnboarding => 'Quick Start Guide';
 
   @override
@@ -2340,4 +2403,261 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get profilePhotoPathNotFound =>
       'Could not find the file at the specified path';
+
+  @override
+  String get syncPageTitle => 'Store Synchronization';
+
+  @override
+  String get syncCurrentStatusTitle => 'Current Sync Status';
+
+  @override
+  String get syncLastSyncedLabel => 'Last synced';
+
+  @override
+  String get syncNeverSynced => 'Not synced yet in this session.';
+
+  @override
+  String get syncNow => 'Sync Now';
+
+  @override
+  String get syncRetryFailed => 'Retry Failed';
+
+  @override
+  String get syncAutoSyncTitle => 'Background Auto-Sync';
+
+  @override
+  String get syncAutoSyncSubtitle =>
+      'Automatically push and pull store updates in the background';
+
+  @override
+  String get syncGuestNotice =>
+      'Guest mode is read-only. Sign in to enable store synchronization.';
+
+  @override
+  String get syncMetricPending => 'Pending Queue';
+
+  @override
+  String get syncMetricFailed => 'Failed';
+
+  @override
+  String get syncMetricConflicts => 'Conflicts';
+
+  @override
+  String get syncConflictsTitle => 'Sync Conflicts';
+
+  @override
+  String get syncKeepServer => 'Keep Server Version';
+
+  @override
+  String get syncKeepLocal => 'Keep Local Version';
+
+  @override
+  String get syncPendingQueueTitle => 'Pending Outbox Queue';
+
+  @override
+  String get syncQueueEmptyTitle => 'All caught up';
+
+  @override
+  String get syncQueueEmptySubtitle =>
+      'No pending operations. All local store data is synchronized.';
+
+  @override
+  String get syncOperationStatusLabel => 'Status';
+
+  @override
+  String get syncOpCreate => 'Create';
+
+  @override
+  String get syncOpUpdate => 'Update';
+
+  @override
+  String get syncOpDelete => 'Delete';
+
+  @override
+  String get syncOpStatusPending => 'Pending';
+
+  @override
+  String get syncOpStatusInProgress => 'In Progress';
+
+  @override
+  String get syncOpStatusFailed => 'Failed';
+
+  @override
+  String get syncOpStatusConflict => 'Conflict';
+
+  @override
+  String get syncEntityDepartment => 'Department';
+
+  @override
+  String get syncEntityCategory => 'Category';
+
+  @override
+  String get syncEntityCompany => 'Company';
+
+  @override
+  String get syncEntityUnit => 'Unit';
+
+  @override
+  String get syncEntityItem => 'Item';
+
+  @override
+  String get syncEntityBarcode => 'Barcode';
+
+  @override
+  String get syncEntityBarcodeLink => 'Barcode Link';
+
+  @override
+  String get purchaseImportExcel => 'Import Excel';
+
+  @override
+  String get purchaseDownloadTemplate => 'Excel Template';
+
+  @override
+  String get purchaseExcelPreviewTitle => 'Excel Import Preview';
+
+  @override
+  String get purchaseExcelSummaryTotal => 'Total Rows';
+
+  @override
+  String get purchaseExcelSummaryMatched => 'Matched';
+
+  @override
+  String get purchaseExcelSummaryUnmatched => 'Unmatched';
+
+  @override
+  String get purchaseExcelSummaryInvalid => 'Invalid';
+
+  @override
+  String get purchaseExcelFilterAll => 'All';
+
+  @override
+  String get purchaseExcelFilterMatched => 'Matched';
+
+  @override
+  String get purchaseExcelFilterIssues => 'Issues';
+
+  @override
+  String get purchaseExcelRowColumn => 'Row';
+
+  @override
+  String get purchaseExcelStatusColumn => 'Status';
+
+  @override
+  String get purchaseExcelIssueItemNotFound => 'Item not found in catalog';
+
+  @override
+  String get purchaseExcelIssueMissingIdentifier =>
+      'Missing barcode and item name';
+
+  @override
+  String get purchaseExcelIssueInvalidQuantity =>
+      'Quantity must be a positive whole number';
+
+  @override
+  String get purchaseExcelIssueInvalidCost => 'Invalid unit cost';
+
+  @override
+  String get purchaseExcelAppendMode => 'Append to existing rows';
+
+  @override
+  String get purchaseExcelReplaceMode => 'Replace existing rows';
+
+  @override
+  String get purchaseExcelImportAction => 'Import Items';
+
+  @override
+  String get purchaseExcelNoMatchedRows => 'No matched items to import';
+
+  @override
+  String get purchaseExcelImportedSuccess =>
+      'Excel items imported into invoice';
+
+  @override
+  String get purchaseExcelTemplateSaved => 'Excel template saved successfully';
+
+  @override
+  String get purchaseExcelTemplateSaveFailed => 'Could not save Excel template';
+
+  @override
+  String get purchaseExcelErrorInvalidFile =>
+      'Could not read Excel file. Make sure it is a valid .xlsx file.';
+
+  @override
+  String get purchaseExcelErrorEmptyFile =>
+      'The selected Excel file has no item rows.';
+
+  @override
+  String get purchaseExcelErrorMissingColumns =>
+      'Could not find required columns (Barcode or Item Name). Download the template for the expected format.';
+
+  @override
+  String get purchaseExcelErrorReadFailed => 'Could not open the selected file.';
+
+  @override
+  String get backstageBackToWorkspace => 'Back to Workspace';
+
+  @override
+  String get backstageBackShort => 'Back';
+
+  @override
+  String get backstageAccountTitle => 'Account';
+
+  @override
+  String get backstageAccountOverviewSubtitle =>
+      'Manage your operator account, active store, and app preferences without leaving your workspace.';
+
+  @override
+  String get backstageQuickPreferencesTitle => 'Quick Preferences';
+
+  @override
+  String get backstageActiveStoreTitle => 'Active Store';
+
+  @override
+  String get backstageSwitchStoreTitle => 'Switch Store';
+
+  @override
+  String get backstageManageStoreAction => 'Manage Store Profile';
+
+  @override
+  String get backstageEditProfileAction => 'Edit Profile';
+
+  @override
+  String get backstageGuestTitle => 'Guest Mode';
+
+  @override
+  String get backstageGuestReadOnlyBadge => 'Read-Only';
+
+  @override
+  String get backstageGuestSubtitle =>
+      'You are browsing in read-only guest mode. Sign in or create an account for full store management access.';
+
+  @override
+  String get backstageAppVersionLabel => 'Version';
+
+  @override
+  String get backstageBuildNumberLabel => 'Build';
+
+  @override
+  String get backstagePackageNameLabel => 'Package';
+
+  @override
+  String get backstageCheckUpdatesAction => 'Check for Updates';
+
+  @override
+  String get backstageNoStoreTitle => 'No Store Configured Yet';
+
+  @override
+  String get backstageUpdatesSectionTitle => 'App Updates';
+
+  @override
+  String get backstageOpenSyncAction => 'Open Sync Details';
+
+  @override
+  String get backstageSectionAccount => 'Account & Store';
+
+  @override
+  String get backstageSectionApplication => 'Application';
+
+  @override
+  String get backstageSessionSummaryTitle => 'Session & Application';
 }

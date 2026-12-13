@@ -39,6 +39,7 @@ dependencies:
   tutorial_coach_mark: ^1.3.4
   bokrah_design_system:
     path: ../../bokrah-design-system/packages/flutter
+  excel: ^4.0.6
 
 dev_dependencies:
   flutter_test:

@@ -464,9 +464,13 @@ void main() {
       );
       expect(userRect.left, greaterThan(homeRect.right));
 
-      // Open account menu and verify items & callbacks
+      // Open Account Backstage View covering the full workspace
       await tester.tap(find.byKey(const ValueKey('header_user_menu_trigger')));
       await tester.pumpAndSettle();
+
+      final backstageFinder = find.byKey(const ValueKey('app_backstage_view'));
+      expect(backstageFinder, findsOneWidget);
+      expect(tester.getSize(backstageFinder), const Size(1280, 800));
 
       expect(find.text('My Profile'), findsOneWidget);
       expect(find.text('Store Profile'), findsOneWidget);
@@ -482,26 +486,26 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Appearance'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Dark'));
+      // Live appearance switch directly inside Account Backstage
+      await tester.tap(find.byKey(const ValueKey('backstage_theme_dark')));
       await tester.pumpAndSettle();
       expect(settingsCubit.state.bkThemeMode, BkThemeMode.dark);
+      expect(backstageFinder, findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('header_user_menu_trigger')));
-      await tester.pumpAndSettle();
+      // Switching to Settings tab renders embedded SettingsPage inside Backstage
       await tester.tap(
         find.byKey(const ValueKey('header_account_settings_item')),
       );
       await tester.pumpAndSettle();
-      expect(settingsTapped, isTrue);
+      expect(find.text('Settings & Appearance'), findsOneWidget);
+      expect(settingsTapped, isFalse);
 
-      await tester.tap(find.byKey(const ValueKey('header_user_menu_trigger')));
-      await tester.pumpAndSettle();
+      // Sign Out closes Backstage and invokes onSignOut
       await tester.tap(
         find.byKey(const ValueKey('header_account_sign_out_item')),
       );
       await tester.pumpAndSettle();
+      expect(backstageFinder, findsNothing);
       expect(signOutTapped, isTrue);
     },
   );
@@ -617,9 +621,17 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('header_user_menu_trigger')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('اللغة'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('English'));
+
+      // In Arabic RTL, the Backstage rail sits on the RIGHT edge
+      final railRect = tester.getRect(
+        find.byKey(const ValueKey('app_backstage_rail')),
+      );
+      final paneRect = tester.getRect(
+        find.byKey(const ValueKey('app_backstage_content_pane')),
+      );
+      expect(railRect.left, greaterThanOrEqualTo(paneRect.right - 0.1));
+
+      await tester.tap(find.byKey(const ValueKey('backstage_lang_en')));
       await tester.pumpAndSettle();
 
       expect(settingsCubit.state.locale.languageCode, 'en');
@@ -670,13 +682,17 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('header_guest_menu_trigger')));
       await tester.pumpAndSettle();
-      expect(find.text('Create Account'), findsOneWidget);
+      expect(find.byKey(const ValueKey('app_backstage_view')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('header_register_menu_item')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('mobile_guest_login_item')),
         findsNothing,
       );
 
-      await tester.tap(find.text('Create Account'));
+      await tester.tap(find.byKey(const ValueKey('header_register_menu_item')));
       await tester.pumpAndSettle();
       expect(registerTapped, isTrue);
     },

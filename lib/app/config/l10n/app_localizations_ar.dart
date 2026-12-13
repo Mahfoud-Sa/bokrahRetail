@@ -1992,6 +1992,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docDesignerUnsavedChanges => 'توجد تغييرات غير محفوظة';
 
   @override
+  String get docDesignerColumnLabelAr => 'تسمية العمود (عربي)';
+
+  @override
+  String get docDesignerColumnLabelEn => 'تسمية العمود (إنجليزي)';
+
+  @override
+  String get docDesignerMarginTop => 'أعلى';
+
+  @override
+  String get docDesignerMarginBottom => 'أسفل';
+
+  @override
+  String get docDesignerMarginLeft => 'يسار';
+
+  @override
+  String get docDesignerMarginRight => 'يمين';
+
+  @override
+  String get docDesignerPaperWidthMm => 'عرض الورق (مم)';
+
+  @override
+  String get docDesignerPaperHeightMm => 'ارتفاع الورق (مم)';
+
+  @override
+  String get docDesignerConfirmDeleteTitle => 'حذف القالب؟';
+
+  @override
+  String get docDesignerConfirmDeleteMessage =>
+      'هل أنت متأكد من حذف هذا القالب نهائياً؟ لا يمكن التراجع عن هذا الإجراء.';
+
+  @override
+  String get docDesignerConfirmResetTitle => 'استعادة القوالب الافتراضية؟';
+
+  @override
+  String get docDesignerConfirmResetMessage =>
+      'سيتم إعادة تعيين قوالب هذا النوع من المستندات إلى الإعدادات الافتراضية.';
+
+  @override
+  String get docDesignerPrintFailed => 'تعذر إتمام الطباعة أو التصدير';
+
+  @override
+  String get docDesignerRetry => 'إعادة المحاولة';
+
+  @override
+  String get docDesignerSpaceSeparator => 'مسافة';
+
+  @override
+  String get docDesignerSectionsOrderHint =>
+      'اسحب لإعادة ترتيب أقسام المستند أو بدّل ظهورها';
+
+  @override
+  String get docDesignerHeaderElementsHint =>
+      'تحكم بترتيب وظهور عناصر الترويسة وبيانات الأطراف';
+
+  @override
+  String get docDesignerFinancialFieldsHint =>
+      'اختر صفوف الملخص المالي ورتّب ظهورها';
+
+  @override
+  String get docDesignerFooterElementsHint =>
+      'اختر عناصر التذييل والسياسات المطبوعة أسفل المستند';
+
+  @override
   String get helpMenuOnboarding => 'دليل البدء السريع';
 
   @override
@@ -2329,4 +2392,261 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get profilePhotoPathNotFound =>
       'تعذر العثور على الملف بالمسار المحدد';
+
+  @override
+  String get syncPageTitle => 'مزامنة بيانات المتجر';
+
+  @override
+  String get syncCurrentStatusTitle => 'حالة المزامنة الحالية';
+
+  @override
+  String get syncLastSyncedLabel => 'آخر مزامنة';
+
+  @override
+  String get syncNeverSynced => 'لم تتم المزامنة بعد في هذه الجلسة.';
+
+  @override
+  String get syncNow => 'مزامنة الآن';
+
+  @override
+  String get syncRetryFailed => 'إعادة محاولة الفاشلة';
+
+  @override
+  String get syncAutoSyncTitle => 'المزامنة التلقائية في الخلفية';
+
+  @override
+  String get syncAutoSyncSubtitle =>
+      'رفع وجلب تحديثات المتجر تلقائياً في الخلفية';
+
+  @override
+  String get syncGuestNotice =>
+      'وضع الضيف للقراءة فقط. سجّل الدخول لتفعيل مزامنة بيانات المتجر.';
+
+  @override
+  String get syncMetricPending => 'قيد الانتظار';
+
+  @override
+  String get syncMetricFailed => 'فاشلة';
+
+  @override
+  String get syncMetricConflicts => 'تعارضات';
+
+  @override
+  String get syncConflictsTitle => 'تعارضات المزامنة';
+
+  @override
+  String get syncKeepServer => 'اعتماد نسخة الخادم';
+
+  @override
+  String get syncKeepLocal => 'اعتماد نسختي المحلية';
+
+  @override
+  String get syncPendingQueueTitle => 'العمليات المعلقة في قائمة الانتظار';
+
+  @override
+  String get syncQueueEmptyTitle => 'البيانات محدّثة بالكامل';
+
+  @override
+  String get syncQueueEmptySubtitle =>
+      'لا توجد عمليات معلقة. جميع البيانات المحلية متزامنة.';
+
+  @override
+  String get syncOperationStatusLabel => 'الحالة';
+
+  @override
+  String get syncOpCreate => 'إنشاء';
+
+  @override
+  String get syncOpUpdate => 'تحديث';
+
+  @override
+  String get syncOpDelete => 'حذف';
+
+  @override
+  String get syncOpStatusPending => 'قيد الانتظار';
+
+  @override
+  String get syncOpStatusInProgress => 'قيد التنفيذ';
+
+  @override
+  String get syncOpStatusFailed => 'فشلت';
+
+  @override
+  String get syncOpStatusConflict => 'تعارض';
+
+  @override
+  String get syncEntityDepartment => 'قسم';
+
+  @override
+  String get syncEntityCategory => 'فئة';
+
+  @override
+  String get syncEntityCompany => 'شركة';
+
+  @override
+  String get syncEntityUnit => 'وحدة';
+
+  @override
+  String get syncEntityItem => 'صنف';
+
+  @override
+  String get syncEntityBarcode => 'باركود';
+
+  @override
+  String get syncEntityBarcodeLink => 'رابط باركود';
+
+  @override
+  String get purchaseImportExcel => 'استيراد من Excel';
+
+  @override
+  String get purchaseDownloadTemplate => 'قالب Excel';
+
+  @override
+  String get purchaseExcelPreviewTitle => 'معاينة الاستيراد من Excel';
+
+  @override
+  String get purchaseExcelSummaryTotal => 'إجمالي الصفوف';
+
+  @override
+  String get purchaseExcelSummaryMatched => 'مطابق';
+
+  @override
+  String get purchaseExcelSummaryUnmatched => 'غير مطابق';
+
+  @override
+  String get purchaseExcelSummaryInvalid => 'غير صالح';
+
+  @override
+  String get purchaseExcelFilterAll => 'الكل';
+
+  @override
+  String get purchaseExcelFilterMatched => 'المطابقة';
+
+  @override
+  String get purchaseExcelFilterIssues => 'غير المطابقة';
+
+  @override
+  String get purchaseExcelRowColumn => 'صف';
+
+  @override
+  String get purchaseExcelStatusColumn => 'الحالة';
+
+  @override
+  String get purchaseExcelIssueItemNotFound => 'الصنف غير موجود في الكتالوج';
+
+  @override
+  String get purchaseExcelIssueMissingIdentifier =>
+      'الباركود واسم الصنف مفقودان';
+
+  @override
+  String get purchaseExcelIssueInvalidQuantity =>
+      'يجب أن تكون الكمية رقماً صحيحاً موجباً';
+
+  @override
+  String get purchaseExcelIssueInvalidCost => 'سعر التكلفة غير صالح';
+
+  @override
+  String get purchaseExcelAppendMode => 'إضافة إلى الأصناف الحالية';
+
+  @override
+  String get purchaseExcelReplaceMode => 'استبدال الأصناف الحالية';
+
+  @override
+  String get purchaseExcelImportAction => 'استيراد الأصناف';
+
+  @override
+  String get purchaseExcelNoMatchedRows => 'لا توجد أصناف مطابقة للاستيراد';
+
+  @override
+  String get purchaseExcelImportedSuccess =>
+      'تم استيراد الأصناف من Excel إلى الفاتورة';
+
+  @override
+  String get purchaseExcelTemplateSaved => 'تم حفظ قالب Excel بنجاح';
+
+  @override
+  String get purchaseExcelTemplateSaveFailed => 'تعذر حفظ قالب Excel';
+
+  @override
+  String get purchaseExcelErrorInvalidFile =>
+      'تعذر قراءة ملف Excel. تأكد من أنه ملف .xlsx صالح.';
+
+  @override
+  String get purchaseExcelErrorEmptyFile =>
+      'ملف Excel المحدد لا يحتوي على صفوف أصناف.';
+
+  @override
+  String get purchaseExcelErrorMissingColumns =>
+      'لم يتم العثور على الأعمدة المطلوبة (الباركود أو اسم الصنف). يمكنك تحميل القالب لمعرفة التنسيق المطلوب.';
+
+  @override
+  String get purchaseExcelErrorReadFailed => 'تعذر فتح الملف المحدد.';
+
+  @override
+  String get backstageBackToWorkspace => 'العودة لمساحة العمل';
+
+  @override
+  String get backstageBackShort => 'العودة';
+
+  @override
+  String get backstageAccountTitle => 'الحساب';
+
+  @override
+  String get backstageAccountOverviewSubtitle =>
+      'إدارة حساب المشغّل والمتجر النشط وتفضيلات التطبيق دون مغادرة مساحة عملك.';
+
+  @override
+  String get backstageQuickPreferencesTitle => 'التفضيلات السريعة';
+
+  @override
+  String get backstageActiveStoreTitle => 'المتجر النشط';
+
+  @override
+  String get backstageSwitchStoreTitle => 'التبديل بين المتاجر';
+
+  @override
+  String get backstageManageStoreAction => 'إدارة بيانات المتجر';
+
+  @override
+  String get backstageEditProfileAction => 'تعديل الملف الشخصي';
+
+  @override
+  String get backstageGuestTitle => 'وضع الضيف';
+
+  @override
+  String get backstageGuestReadOnlyBadge => 'للقراءة فقط';
+
+  @override
+  String get backstageGuestSubtitle =>
+      'أنت تتصفح النظام في وضع الضيف للقراءة فقط. سجّل الدخول أو أنشئ حساباً للوصول الكامل وإدارة المتجر.';
+
+  @override
+  String get backstageAppVersionLabel => 'الإصدار';
+
+  @override
+  String get backstageBuildNumberLabel => 'رقم البناء';
+
+  @override
+  String get backstagePackageNameLabel => 'اسم الحزمة';
+
+  @override
+  String get backstageCheckUpdatesAction => 'التحقق من التحديثات';
+
+  @override
+  String get backstageNoStoreTitle => 'لم يتم إعداد متجر بعد';
+
+  @override
+  String get backstageUpdatesSectionTitle => 'تحديثات التطبيق';
+
+  @override
+  String get backstageOpenSyncAction => 'عرض تفاصيل المزامنة';
+
+  @override
+  String get backstageSectionAccount => 'الحساب والمتجر';
+
+  @override
+  String get backstageSectionApplication => 'التطبيق';
+
+  @override
+  String get backstageSessionSummaryTitle => 'الجلسة والتطبيق';
 }

@@ -93,7 +93,8 @@ class _PrintableDocumentDialogState extends State<PrintableDocumentDialog> {
       future: _configFuture,
       builder: (context, snapshot) {
         final config = snapshot.data;
-        final dialogWidth = config != null && config.printerConfig.paperSize.isThermal
+        final dialogWidth =
+            config != null && config.printerConfig.paperSize.isThermal
             ? 440.0
             : 720.0;
 
@@ -153,6 +154,14 @@ class _PrintableDocumentDialogState extends State<PrintableDocumentDialog> {
                               ),
                             );
                           }
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.docDesignerPrintFailed),
+                              ),
+                            );
+                          }
                         } finally {
                           if (mounted) setState(() => _busy = false);
                         }
@@ -172,6 +181,14 @@ class _PrintableDocumentDialogState extends State<PrintableDocumentDialog> {
                             printerConfig: config.printerConfig,
                             isArabic: isArabic,
                           );
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.docDesignerPrintFailed),
+                              ),
+                            );
+                          }
                         } finally {
                           if (mounted) setState(() => _busy = false);
                         }

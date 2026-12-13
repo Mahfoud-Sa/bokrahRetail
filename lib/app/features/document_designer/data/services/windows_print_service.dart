@@ -94,7 +94,12 @@ class WindowsPrintService {
     );
     if (savePath == null || savePath.trim().isEmpty) return null;
 
-    final file = File(savePath);
+    final trimmedPath = savePath.trim();
+    final finalPath = trimmedPath.toLowerCase().endsWith('.pdf')
+        ? trimmedPath
+        : '$trimmedPath.pdf';
+
+    final file = File(finalPath);
     await file.writeAsBytes(pdfBytes, flush: true);
     return file.path;
   }

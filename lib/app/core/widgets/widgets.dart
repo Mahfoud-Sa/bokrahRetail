@@ -1,5 +1,5 @@
 /// Centralized barrel export for all core/shared UI widgets.
-/// Categorized cleanly by widget taxonomy (badges, cards, dialogs, empty_states, guards, inputs, sheets, views).
+/// Categorized cleanly by widget taxonomy (badges, cards, dialogs, empty_states, guards, inputs, layouts, menus, sheets, views).
 library;
 
 // Badges
@@ -43,12 +43,16 @@ export 'inputs/search_filter_toolbar.dart';
 // Layouts
 export 'layouts/responsive_form_grid.dart';
 
+// Menus
+export 'menus/app_context_menu.dart';
+
 // Sheets & Modals
 export 'sheets/category_tree_picker_sheet.dart';
 export 'sheets/item_details_sheet.dart';
 export 'sheets/item_units_sheet.dart';
 
 // Views & Display Components
+export 'views/app_backstage_view.dart';
 export 'views/item_details_content.dart';
 export 'views/item_gallery_viewer.dart';
 export 'views/item_image_view.dart';

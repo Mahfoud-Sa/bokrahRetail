@@ -5,6 +5,7 @@ import 'package:bokrah_retailer/app/features/document_designer/domain/entities/p
 import 'package:bokrah_retailer/app/features/document_designer/domain/entities/printer_configuration.dart';
 import 'package:bokrah_retailer/app/features/document_designer/domain/services/document_layout_helper.dart';
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -31,19 +32,19 @@ class PdfDocumentRenderer {
   }) async {
     final fonts = await _loadFonts();
     final pageFormat = _buildPageFormat(printerConfig);
-    final isCompact = template.compactLayout || printerConfig.paperSize.isThermal;
-    final textDirection = isArabic ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+    final isCompact =
+        template.compactLayout || printerConfig.paperSize.isThermal;
+    final textDirection = isArabic
+        ? pw.TextDirection.rtl
+        : pw.TextDirection.ltr;
 
     final baseFontSize = isCompact ? 8.0 : 10.0;
     final titleFontSize = isCompact ? 11.0 : 16.0;
     final subFontSize = isCompact ? 7.0 : 8.5;
 
-    final theme = pw.ThemeData.withFont(
-      base: fonts.regular,
-      bold: fonts.bold,
-    );
+    final theme = pw.ThemeData.withFont(base: fonts.regular, bold: fonts.bold);
 
-    final logoImage = _loadLogoImage(document.storeLogo);
+    final logoImage = await _loadLogoImage(document.storeLogo);
     final pdf = pw.Document(theme: theme);
 
     final sectionWidgets = <pw.Widget>[];
@@ -304,8 +305,7 @@ class PdfDocumentRenderer {
           );
           break;
         case DocumentHeaderElement.headerNote:
-          final note =
-              template.customHeaderNote?.trim().isNotEmpty == true
+          final note = template.customHeaderNote?.trim().isNotEmpty == true
               ? template.customHeaderNote!.trim()
               : document.storeHeaderNote;
           if (note != null && note.isNotEmpty) {
@@ -669,10 +669,7 @@ class PdfDocumentRenderer {
     );
   }
 
-  pw.TextAlign _mapAlignment(
-    DocumentColumnAlignment alignment,
-    bool isArabic,
-  ) {
+  pw.TextAlign _mapAlignment(DocumentColumnAlignment alignment, bool isArabic) {
     switch (alignment) {
       case DocumentColumnAlignment.start:
         return isArabic ? pw.TextAlign.right : pw.TextAlign.left;
@@ -683,20 +680,38 @@ class PdfDocumentRenderer {
     }
   }
 
-  pw.MemoryImage? _loadLogoImage(String? rawLogo) {
+  Future<pw.MemoryImage?> _loadLogoImage(String? rawLogo) async {
     final decoded = DocumentLayoutHelper.tryDecodeBase64Logo(rawLogo);
     if (decoded != null) {
       return pw.MemoryImage(decoded);
     }
-    if (rawLogo != null && rawLogo.trim().isNotEmpty) {
+    final trimmed = rawLogo?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       try {
-        final file = File(rawLogo.trim());
-        if (file.existsSync()) {
-          return pw.MemoryImage(file.readAsBytesSync());
+        final uri = Uri.tryParse(trimmed);
+        if (uri != null) {
+          final response = await http
+              .get(uri)
+              .timeout(const Duration(seconds: 5));
+          if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+            return pw.MemoryImage(response.bodyBytes);
+          }
         }
       } catch (_) {
         return null;
       }
+      return null;
+    }
+
+    try {
+      final file = File(trimmed);
+      if (file.existsSync()) {
+        return pw.MemoryImage(file.readAsBytesSync());
+      }
+    } catch (_) {
+      return null;
     }
     return null;
   }
