@@ -36,6 +36,7 @@ export 'inputs/item_company_brand_selector.dart';
 export 'inputs/item_department_selector.dart';
 export 'inputs/item_media_section.dart';
 export 'inputs/item_popular_names_section.dart';
+export 'inputs/item_units_section.dart';
 export 'inputs/item_usage_status_selector.dart';
 export 'inputs/items_filter_header.dart';
 export 'inputs/search_filter_toolbar.dart';

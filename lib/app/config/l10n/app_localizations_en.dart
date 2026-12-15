@@ -2591,7 +2591,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not find required columns (Barcode or Item Name). Download the template for the expected format.';
 
   @override
-  String get purchaseExcelErrorReadFailed => 'Could not open the selected file.';
+  String get purchaseExcelErrorReadFailed =>
+      'Could not open the selected file.';
 
   @override
   String get backstageBackToWorkspace => 'Back to Workspace';
@@ -2656,8 +2657,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backstageSectionAccount => 'Account & Store';
 
   @override
+  String get backstageSectionAdministration => 'Administration';
+
+  @override
+  String get backstageSectionWorkstation => 'Workstation & Data';
+
+  @override
+  String get backstageSectionSystemHelp => 'System & Help';
+
+  @override
   String get backstageSectionApplication => 'Application';
 
   @override
   String get backstageSessionSummaryTitle => 'Session & Application';
+
+  @override
+  String get backstagePrintersTemplatesTab => 'Printers & Templates';
+
+  @override
+  String get backstageUsersRolesTab => 'Users & Roles';
+
+  @override
+  String get backstageHelpTab => 'Help & Shortcuts';
+
+  @override
+  String get backstageHelpSubtitle =>
+      'Keyboard shortcuts, interactive walkthrough, and support resources for your workstation.';
+
+  @override
+  String get backstageHelpOnboardingTitle => 'Interactive Guided Tour';
+
+  @override
+  String get backstageHelpOnboardingSubtitle =>
+      'Walk through Point of Sale, Purchase Invoices, Items, and the Account Backstage.';
+
+  @override
+  String get backstageHelpRestartTourAction => 'Start Guided Tour';
+
+  @override
+  String get backstageDiagnosticsTitle => 'Diagnostics & Environment';
+
+  @override
+  String get backstageDiagnosticsModeLabel => 'Connection Mode';
+
+  @override
+  String get backstageDiagnosticsModeMock => 'Offline Mock Mode';
+
+  @override
+  String get backstageDiagnosticsModeLive => 'Live API';
+
+  @override
+  String get backstageDiagnosticsApiUrlLabel => 'API Endpoint';
+
+  @override
+  String get backstageDiagnosticsPlatformLabel => 'Platform';
+
+  @override
+  String get backstageDiagnosticsStoreIdLabel => 'Active Store ID';
+
+  @override
+  String get backstageDiagnosticsCopyAction => 'Copy Diagnostics';
+
+  @override
+  String get backstageDiagnosticsCopied =>
+      'Diagnostic summary copied to clipboard';
+
+  @override
+  String get backstageOverviewUsersAction => 'Users & Roles';
+
+  @override
+  String get backstageOverviewPrintersAction => 'Printers & Templates';
+
+  @override
+  String get usersTabStaff => 'Staff & Users';
+
+  @override
+  String get usersTabRoles => 'Roles & Permissions';
+
+  @override
+  String get usersAddAction => 'Add User';
 }

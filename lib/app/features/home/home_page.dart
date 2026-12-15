@@ -24,6 +24,7 @@ import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cub
 import 'package:bokrah_retailer/app/features/home/notification_page.dart';
 import 'package:bokrah_retailer/app/features/home/side_bar_item.dart';
 import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_account_backstage.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_desktop_menu_bar.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
@@ -60,7 +61,6 @@ class _HomePageState extends State<HomePage> {
   int selectedIndex = 0;
   PackageInfo? _packageInfo;
   bool isItemsExpanded = true;
-  bool isSettingsExpanded = false;
   bool _isSidebarVisible = true;
   bool _hasPromptedUpdateThisSession = false;
   bool _isShortcutsDialogOpen = false;
@@ -103,7 +103,9 @@ class _HomePageState extends State<HomePage> {
     if (!_isAuthenticatedUser()) return;
     try {
       final dataSource = await _resolveOnboardingDataSource();
-      if (!mounted || !_isAuthenticatedUser() || dataSource.hasCompletedOnboarding()) {
+      if (!mounted ||
+          !_isAuthenticatedUser() ||
+          dataSource.hasCompletedOnboarding()) {
         return;
       }
       _openOnboarding();
@@ -161,69 +163,40 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _showVersionInfo() {
-    if (_packageInfo == null) {
-      return;
-    }
+  void _openBackstage({String? initialTabId}) {
+    final isMobile = MediaQuery.of(context).size.width < 800;
 
-    showDialog(
-      context: context,
-      builder: (context) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          scrollable: true,
-          title: const Text('معلومات التطبيق'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildInfoRow('اسم التطبيق:', _packageInfo!.appName),
-              const SizedBox(height: 8),
-              _buildInfoRow('الإصدار:', _packageInfo!.version),
-              const SizedBox(height: 8),
-              _buildInfoRow('رقم البناء:', _packageInfo!.buildNumber),
-              const SizedBox(height: 8),
-              _buildInfoRow('اسم الحزمة:', _packageInfo!.packageName),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => const AppUpdateScreen(),
-                  ),
-                );
-              },
-              child: const Text('التحقق من التحديثات'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('موافق'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    AuthState? authState;
+    try {
+      authState = context.read<AuthCubit>().state;
+    } catch (_) {}
+    final isGuest = authState?.isGuest ?? false;
 
-  Widget _buildInfoRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 80,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-          ),
-        ),
-        Expanded(child: Text(value)),
-      ],
+    SessionState? sessionState;
+    try {
+      sessionState = context.read<SessionCubit>().state;
+    } catch (_) {}
+    final canAccessUsers = sessionState?.canAccessUsers ?? true;
+
+    bool hasUpdate = false;
+    try {
+      hasUpdate = context.read<AppUpdateCubit>().state.hasUnskippedUpdate;
+    } catch (_) {}
+
+    showHomeAccountBackstage(
+      context,
+      isMobile: isMobile,
+      isGuest: isGuest,
+      hasUpdate: hasUpdate,
+      canAccessUsers: canAccessUsers,
+      initialTabId: initialTabId,
+      packageInfo: _packageInfo,
+      onOpenUpdates: _openUpdates,
+      onOpenOnboarding: _openOnboarding,
+      onAddStore: _openAddStore,
+      onSignIn: () => context.go('/login'),
+      onRegister: () => context.go('/register'),
+      onSignOut: _showLogoutDialog,
     );
   }
 
@@ -807,176 +780,6 @@ class _HomePageState extends State<HomePage> {
                     },
                   ),
                 ],
-
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Divider(height: 1),
-                ),
-
-                // 3. System & Administration
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Text(
-                    isArabic ? "النظام والإدارة" : "System & Settings",
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.6,
-                      color: AppTheme.darkPrimaryAction,
-                    ),
-                  ),
-                ),
-                SidebarItem(
-                  icon: Icons.settings_outlined,
-                  label: isArabic ? "الإعدادات والمستخدمين" : "Settings",
-                  isSelected:
-                      (selectedIndex >= 11 && selectedIndex <= 13) ||
-                      selectedIndex == 16 ||
-                      selectedIndex == 19 ||
-                      selectedIndex == 21,
-                  hasArrow: true,
-                  isExpanded: isSettingsExpanded,
-                  onTap: () =>
-                      setState(() => isSettingsExpanded = !isSettingsExpanded),
-                ),
-                if (isSettingsExpanded) ...[
-                  SidebarItem(
-                    icon: Icons.tune_rounded,
-                    label: AppLocalizations.of(context)!.settingsPageTitle,
-                    isSelected: selectedIndex == 16,
-                    onTap: () {
-                      setState(() => selectedIndex = 16);
-                      if (isMobile) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                  SidebarItem(
-                    icon: Icons.design_services_outlined,
-                    label: AppLocalizations.of(context)!.docDesignerTitle,
-                    isSelected: selectedIndex == 21,
-                    trailing: isGuest
-                        ? const Icon(
-                            Icons.lock_outline,
-                            size: 15,
-                            color: Colors.white70,
-                          )
-                        : null,
-                    onTap: () {
-                      if (isGuest) {
-                        _showGuestPromptDialog(
-                          context: context,
-                          title: AppLocalizations.of(context)!.docDesignerTitle,
-                          message: AppLocalizations.of(
-                            context,
-                          )!.docDesignerReadOnlyNotice,
-                        );
-                      }
-                      setState(() => selectedIndex = 21);
-                      if (isMobile) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                  SidebarItem(
-                    icon: Icons.currency_exchange_rounded,
-                    label: AppLocalizations.of(context)!.currenciesTitle,
-                    isSelected: selectedIndex == 19,
-                    onTap: () {
-                      setState(() => selectedIndex = 19);
-                      if (isMobile) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                  SidebarItem(
-                    icon: Icons.storefront_outlined,
-                    label: isArabic ? "بيانات المتجر" : "Store Profile",
-                    isSelected: selectedIndex == 13,
-                    trailing: isGuest
-                        ? const Icon(
-                            Icons.lock_outline,
-                            size: 15,
-                            color: Colors.white70,
-                          )
-                        : null,
-                    onTap: () {
-                      if (isGuest) {
-                        _showGuestPromptDialog(
-                          context: context,
-                          title: isArabic ? "بيانات المتجر" : "Store Profile",
-                          message: isArabic
-                              ? "تعديل بيانات المتجر يتطلب تسجيل الدخول بحساب مسؤول معتمد."
-                              : "Managing store profile requires signing in with an administrator account.",
-                        );
-                      }
-                      setState(() => selectedIndex = 13);
-                      if (isMobile) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                  if (canAccessUsers || isGuest)
-                    SidebarItem(
-                      icon: Icons.manage_accounts_outlined,
-                      label: isArabic ? "إدارة المستخدمين" : "Users Management",
-                      isSelected: selectedIndex == 11,
-                      trailing: isGuest
-                          ? const Icon(
-                              Icons.lock_outline,
-                              size: 15,
-                              color: Colors.white70,
-                            )
-                          : null,
-                      onTap: () {
-                        if (isGuest) {
-                          _showGuestPromptDialog(
-                            context: context,
-                            title: isArabic
-                                ? "إدارة المستخدمين"
-                                : "Users Management",
-                            message: isArabic
-                                ? "إدارة المستخدمين والصلاحيات تتطلب تسجيل الدخول بحساب مسؤول."
-                                : "Managing users requires signing in with an administrator account.",
-                          );
-                        }
-                        setState(() => selectedIndex = 11);
-                        if (isMobile) {
-                          Navigator.of(context).pop();
-                        }
-                      },
-                    ),
-                  SidebarItem(
-                    icon: Icons.person_outline,
-                    label: isArabic ? "ملفي الشخصي" : "Profile",
-                    isSelected: selectedIndex == 12,
-                    trailing: isGuest
-                        ? const Icon(
-                            Icons.lock_outline,
-                            size: 15,
-                            color: Colors.white70,
-                          )
-                        : null,
-                    onTap: () {
-                      if (isGuest) {
-                        _showGuestPromptDialog(
-                          context: context,
-                          title: isArabic ? "الملف الشخصي" : "Profile",
-                          message: isArabic
-                              ? "الملف الشخصي متاح للمستخدمين المسجلين فقط."
-                              : "User profile is only available for authenticated accounts.",
-                        );
-                      }
-                      setState(() => selectedIndex = 12);
-                      if (isMobile) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                ],
               ],
             ),
           ),
@@ -989,11 +792,9 @@ class _HomePageState extends State<HomePage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 GestureDetector(
-                  onTap: () {
-                    if (_packageInfo != null) {
-                      _showVersionInfo();
-                    }
-                  },
+                  onTap: () => _openBackstage(
+                    initialTabId: HomeAccountBackstage.aboutTabId,
+                  ),
                   child: Text(
                     _packageInfo != null
                         ? 'v${_packageInfo!.version}'
@@ -1022,7 +823,8 @@ class _HomePageState extends State<HomePage> {
 
     final Widget topBar = HomeDesktopTopBar(
       selectedIndex: selectedIndex,
-      onOpenSync: () => context.push('/sync'),
+      onOpenSync: () =>
+          _openBackstage(initialTabId: HomeAccountBackstage.syncTabId),
     );
 
     final isAdmin =
@@ -1050,26 +852,47 @@ class _HomePageState extends State<HomePage> {
           },
           onToggleSidebar: () =>
               setState(() => _isSidebarVisible = !_isSidebarVisible),
-          onOpenSync: () => context.push('/sync'),
+          onOpenSync: () =>
+              _openBackstage(initialTabId: HomeAccountBackstage.syncTabId),
           onOpenNotifications: _openNotifications,
-          onOpenUpdates: _openUpdates,
-          onOpenProfile: () => setState(() => selectedIndex = 12),
-          onOpenSettings: () => setState(() => selectedIndex = 16),
-          onOpenStoreProfile: () => setState(() => selectedIndex = 13),
+          onOpenUpdates: () =>
+              _openBackstage(initialTabId: HomeAccountBackstage.aboutTabId),
+          onOpenProfile: () =>
+              _openBackstage(initialTabId: HomeAccountBackstage.profileTabId),
+          onOpenSettings: () =>
+              _openBackstage(initialTabId: HomeAccountBackstage.settingsTabId),
+          onOpenStoreProfile: () => _openBackstage(
+            initialTabId: HomeAccountBackstage.storeProfileTabId,
+          ),
           onAddStore: _openAddStore,
           onOpenDocumentDesigner: () {
             if (isGuest) {
               _showGuestPromptDialog(
                 context: context,
                 title: AppLocalizations.of(context)!.docDesignerTitle,
-                message: AppLocalizations.of(context)!.docDesignerReadOnlyNotice,
+                message: AppLocalizations.of(
+                  context,
+                )!.docDesignerReadOnlyNotice,
               );
+              return;
             }
-            setState(() => selectedIndex = 21);
+            _openBackstage(
+              initialTabId: HomeAccountBackstage.printersTemplatesTabId,
+            );
           },
+          onOpenCurrencies: () {
+            if (isGuest) {
+              setState(() => selectedIndex = 19);
+              return;
+            }
+            _openBackstage(initialTabId: HomeAccountBackstage.currenciesTabId);
+          },
+          onOpenUsers: () =>
+              _openBackstage(initialTabId: HomeAccountBackstage.usersTabId),
           onOpenOnboarding: _openOnboarding,
           onOpenKeyboardShortcuts: _openKeyboardShortcuts,
-          onShowAppInfo: _showVersionInfo,
+          onShowAppInfo: () =>
+              _openBackstage(initialTabId: HomeAccountBackstage.aboutTabId),
           onSignIn: () => context.go('/login'),
           onRegister: () => context.go('/register'),
           onSignOut: _showLogoutDialog,
@@ -1096,10 +919,14 @@ class _HomePageState extends State<HomePage> {
           bindings: <ShortcutActivator, VoidCallback>{
             const SingleActivator(LogicalKeyboardKey.f1):
                 _openKeyboardShortcuts,
-            const SingleActivator(LogicalKeyboardKey.comma, control: true):
-                () => setState(() => selectedIndex = 16),
-            const SingleActivator(LogicalKeyboardKey.keyB, control: true):
-                () => setState(() => _isSidebarVisible = !_isSidebarVisible),
+            const SingleActivator(
+              LogicalKeyboardKey.comma,
+              control: true,
+            ): () => _openBackstage(
+              initialTabId: HomeAccountBackstage.settingsTabId,
+            ),
+            const SingleActivator(LogicalKeyboardKey.keyB, control: true): () =>
+                setState(() => _isSidebarVisible = !_isSidebarVisible),
             const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
                 setState(() => selectedIndex = 0),
             const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
@@ -1110,67 +937,81 @@ class _HomePageState extends State<HomePage> {
                 setState(() => selectedIndex = 18),
           },
           child: Scaffold(
-          appBar: isMobile
-              ? HomeMobileAppBar(
-                  selectedIndex: selectedIndex,
-                  packageInfo: _packageInfo,
-                  onOpenSync: () => context.push('/sync'),
-                  onOpenNotifications: _openNotifications,
-                  onOpenUpdates: _openUpdates,
-                  onOpenProfile: () => setState(() => selectedIndex = 12),
-                  onOpenSettings: () => setState(() => selectedIndex = 16),
-                  onOpenStoreProfile: () => setState(() => selectedIndex = 13),
-                  onAddStore: _openAddStore,
-                  onShowAppInfo: _showVersionInfo,
-                  onSignIn: () => context.go('/login'),
-                  onRegister: () => context.go('/register'),
-                  onSignOut: _showLogoutDialog,
-                )
-              : null,
-          drawer: isMobile
-              ? Drawer(child: SafeArea(child: sidebarContent))
-              : null,
-          body: isMobile
-              ? Column(
-                  children: [
-                    _buildVerificationBanner(context, isArabic),
-                    _buildStoreSetupBanner(context, isArabic),
-                    AppIconUpdateReapplyBanner(
-                      isAdmin: !isGuest && (sessionState?.isAdmin ?? false),
+            appBar: isMobile
+                ? HomeMobileAppBar(
+                    selectedIndex: selectedIndex,
+                    packageInfo: _packageInfo,
+                    canAccessUsers: canAccessUsers,
+                    onOpenSync: () => _openBackstage(
+                      initialTabId: HomeAccountBackstage.syncTabId,
                     ),
-                    Expanded(child: pages[selectedIndex]),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    desktopMenuBar,
-                    Expanded(
-                      child: Row(
-                        children: [
-                          if (_isSidebarVisible) sidebarContent,
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                topBar,
-                                _buildVerificationBanner(context, isArabic),
-                                _buildStoreSetupBanner(context, isArabic),
-                                AppIconUpdateReapplyBanner(
-                                  isAdmin:
-                                      !isGuest &&
-                                      (sessionState?.isAdmin ?? false),
-                                ),
-                                Expanded(child: pages[selectedIndex]),
-                              ],
-                            ),
-                          ),
-                        ],
+                    onOpenNotifications: _openNotifications,
+                    onOpenUpdates: () => _openBackstage(
+                      initialTabId: HomeAccountBackstage.aboutTabId,
+                    ),
+                    onOpenOnboarding: _openOnboarding,
+                    onOpenProfile: () => _openBackstage(
+                      initialTabId: HomeAccountBackstage.profileTabId,
+                    ),
+                    onOpenSettings: () => _openBackstage(
+                      initialTabId: HomeAccountBackstage.settingsTabId,
+                    ),
+                    onOpenStoreProfile: () => _openBackstage(
+                      initialTabId: HomeAccountBackstage.storeProfileTabId,
+                    ),
+                    onAddStore: _openAddStore,
+                    onShowAppInfo: () => _openBackstage(
+                      initialTabId: HomeAccountBackstage.aboutTabId,
+                    ),
+                    onSignIn: () => context.go('/login'),
+                    onRegister: () => context.go('/register'),
+                    onSignOut: _showLogoutDialog,
+                  )
+                : null,
+            drawer: isMobile
+                ? Drawer(child: SafeArea(child: sidebarContent))
+                : null,
+            body: isMobile
+                ? Column(
+                    children: [
+                      _buildVerificationBanner(context, isArabic),
+                      _buildStoreSetupBanner(context, isArabic),
+                      AppIconUpdateReapplyBanner(
+                        isAdmin: !isGuest && (sessionState?.isAdmin ?? false),
                       ),
-                    ),
-                  ],
-                ),
-        ),
+                      Expanded(child: pages[selectedIndex]),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      desktopMenuBar,
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (_isSidebarVisible) sidebarContent,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  topBar,
+                                  _buildVerificationBanner(context, isArabic),
+                                  _buildStoreSetupBanner(context, isArabic),
+                                  AppIconUpdateReapplyBanner(
+                                    isAdmin:
+                                        !isGuest &&
+                                        (sessionState?.isAdmin ?? false),
+                                  ),
+                                  Expanded(child: pages[selectedIndex]),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );

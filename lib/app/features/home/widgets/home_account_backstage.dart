@@ -1,4 +1,5 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
+import 'package:bokrah_retailer/app/config/app_config.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
@@ -7,6 +8,11 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_state.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/app_update_screen.dart';
 import 'package:bokrah_retailer/app/features/autoUpdate/presentation/cubits/app_update_cubit.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/cubits/currency_cubit.dart';
+import 'package:bokrah_retailer/app/features/currencies/presentation/pages/currencies_page.dart';
+import 'package:bokrah_retailer/app/features/document_designer/presentation/cubits/document_designer_cubit.dart';
+import 'package:bokrah_retailer/app/features/document_designer/presentation/pages/document_designer_page.dart';
+import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/app_icon_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
@@ -20,30 +26,39 @@ import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/pages/sync_status_page.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/widgets/sync_status_badge.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/pages/profile_page.dart';
+import 'package:bokrah_retailer/app/features/users/presentation/pages/users_page.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/utils/profile_image_provider.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// Opens the full-workspace Microsoft Office Backstage View for the operator
-/// account, triggered when tapping the operator's name/avatar or guest button
-/// in the top bar.
+/// account, triggered from the top bar, menu bar, shortcuts, or utility badges.
 Future<void> showHomeAccountBackstage(
   BuildContext context, {
   required bool isMobile,
   required bool isGuest,
   bool hasUpdate = false,
+  bool? canAccessUsers,
   String? initialTabId,
   PackageInfo? packageInfo,
   VoidCallback? onOpenUpdates,
+  VoidCallback? onOpenOnboarding,
   required VoidCallback onAddStore,
   required VoidCallback onSignIn,
   required VoidCallback onRegister,
   required VoidCallback onSignOut,
   WidgetBuilder? profileBuilder,
   WidgetBuilder? storeProfileBuilder,
+  WidgetBuilder? usersBuilder,
+  WidgetBuilder? currenciesBuilder,
   WidgetBuilder? settingsBuilder,
+  WidgetBuilder? documentDesignerBuilder,
   WidgetBuilder? syncBuilder,
 }) {
   return showAppBackstageView<void>(
@@ -52,16 +67,21 @@ Future<void> showHomeAccountBackstage(
       isMobile: isMobile,
       isGuest: isGuest,
       hasUpdate: hasUpdate,
+      canAccessUsers: canAccessUsers,
       initialTabId: initialTabId,
       packageInfo: packageInfo,
       onOpenUpdates: onOpenUpdates,
+      onOpenOnboarding: onOpenOnboarding,
       onAddStore: onAddStore,
       onSignIn: onSignIn,
       onRegister: onRegister,
       onSignOut: onSignOut,
       profileBuilder: profileBuilder,
       storeProfileBuilder: storeProfileBuilder,
+      usersBuilder: usersBuilder,
+      currenciesBuilder: currenciesBuilder,
       settingsBuilder: settingsBuilder,
+      documentDesignerBuilder: documentDesignerBuilder,
       syncBuilder: syncBuilder,
     ),
   );
@@ -72,28 +92,37 @@ Future<void> showHomeAccountBackstage(
 ///
 /// Covers the workspace without destroying underlying active state (such as
 /// an open POS cart or invoice form) and exposes out-of-canvas account, store,
-/// preference, sync, and application views.
+/// administration, workstation, sync, help, and application views.
 class HomeAccountBackstage extends StatelessWidget {
   static const String accountTabId = 'account';
   static const String profileTabId = 'profile';
   static const String storeProfileTabId = 'store_profile';
+  static const String usersTabId = 'users';
+  static const String currenciesTabId = 'currencies';
   static const String settingsTabId = 'settings';
+  static const String printersTemplatesTabId = 'printers_templates';
   static const String syncTabId = 'sync';
+  static const String helpTabId = 'help';
   static const String aboutTabId = 'about';
 
   final bool isMobile;
   final bool isGuest;
   final bool hasUpdate;
+  final bool? canAccessUsers;
   final String? initialTabId;
   final PackageInfo? packageInfo;
   final VoidCallback? onOpenUpdates;
+  final VoidCallback? onOpenOnboarding;
   final VoidCallback onAddStore;
   final VoidCallback onSignIn;
   final VoidCallback onRegister;
   final VoidCallback onSignOut;
   final WidgetBuilder? profileBuilder;
   final WidgetBuilder? storeProfileBuilder;
+  final WidgetBuilder? usersBuilder;
+  final WidgetBuilder? currenciesBuilder;
   final WidgetBuilder? settingsBuilder;
+  final WidgetBuilder? documentDesignerBuilder;
   final WidgetBuilder? syncBuilder;
 
   const HomeAccountBackstage({
@@ -101,16 +130,21 @@ class HomeAccountBackstage extends StatelessWidget {
     required this.isMobile,
     required this.isGuest,
     this.hasUpdate = false,
+    this.canAccessUsers,
     this.initialTabId,
     this.packageInfo,
     this.onOpenUpdates,
+    this.onOpenOnboarding,
     required this.onAddStore,
     required this.onSignIn,
     required this.onRegister,
     required this.onSignOut,
     this.profileBuilder,
     this.storeProfileBuilder,
+    this.usersBuilder,
+    this.currenciesBuilder,
     this.settingsBuilder,
+    this.documentDesignerBuilder,
     this.syncBuilder,
   });
 
@@ -150,6 +184,20 @@ class HomeAccountBackstage extends StatelessWidget {
       hasAppIconCubit = true;
     } catch (_) {}
 
+    bool hasCurrencyCubit = false;
+    try {
+      context.read<CurrencyCubit>();
+      hasCurrencyCubit = true;
+    } catch (_) {}
+
+    bool? sessionCanAccessUsers;
+    try {
+      sessionCanAccessUsers = context
+          .watch<SessionCubit>()
+          .state
+          .canAccessUsers;
+    } catch (_) {}
+
     AppUserState userState = isGuest
         ? AppUserState.guest
         : AppUserState.authenticatedWithStore;
@@ -162,6 +210,16 @@ class HomeAccountBackstage extends StatelessWidget {
     final canOpenStoreProfile =
         !isGuest &&
         (isAdmin || userState == AppUserState.authenticatedWithStore);
+    final resolvedCanAccessUsers =
+        canAccessUsers ?? sessionCanAccessUsers ?? isAdmin;
+    final showUsersTab = !isGuest && resolvedCanAccessUsers;
+    final showCurrenciesTab =
+        !isGuest && (currenciesBuilder != null || hasCurrencyCubit);
+    final showPrintersTemplatesTab =
+        !isGuest &&
+        (documentDesignerBuilder != null ||
+            singelton.isRegistered<DocumentDesignerCubit>());
+    final showAdminSection = showUsersTab || showCurrenciesTab;
 
     final authUserName = authState?.userName?.trim() ?? '';
     final authEmail = authState?.email.trim() ?? '';
@@ -180,6 +238,9 @@ class HomeAccountBackstage extends StatelessWidget {
     final activeStore = storeState is StoreLoaded && storeState.hasStore
         ? storeState.store
         : null;
+    final activeStoreId = storeState is StoreLoaded && storeState.hasStore
+        ? (storeState.activeStoreId?.toString() ?? storeState.store.id)
+        : null;
     final activeStoreName = activeStore != null
         ? _storeDisplayName(activeStore, isArabic: isArabic)
         : '';
@@ -196,6 +257,8 @@ class HomeAccountBackstage extends StatelessWidget {
           isGuest: isGuest,
           userState: userState,
           canOpenStoreProfile: canOpenStoreProfile,
+          showUsersTab: showUsersTab,
+          showPrintersTemplatesTab: showPrintersTemplatesTab,
           hasSyncCubit: hasSyncCubit,
           hasUpdate: liveHasUpdate,
           displayName: displayName,
@@ -234,8 +297,32 @@ class HomeAccountBackstage extends StatelessWidget {
                 (ctx) => const StoreInfoPage(embedded: true),
           ),
       ],
+      if (showAdminSection) ...[
+        const AppBackstageDivider(),
+        AppBackstageSectionHeader(label: l10n.backstageSectionAdministration),
+        if (showUsersTab)
+          AppBackstageTab(
+            key: const ValueKey('backstage_tab_users'),
+            id: usersTabId,
+            label: l10n.backstageUsersRolesTab,
+            icon: Icons.manage_accounts_outlined,
+            selectedIcon: Icons.manage_accounts_rounded,
+            contentBuilder:
+                usersBuilder ?? (ctx) => const UsersPage(embedded: true),
+          ),
+        if (showCurrenciesTab)
+          AppBackstageTab(
+            key: const ValueKey('backstage_tab_currencies'),
+            id: currenciesTabId,
+            label: l10n.currenciesTitle,
+            icon: Icons.currency_exchange_rounded,
+            contentBuilder:
+                currenciesBuilder ??
+                (ctx) => const CurrenciesPage(showAppBar: false),
+          ),
+      ],
       const AppBackstageDivider(),
-      AppBackstageSectionHeader(label: l10n.backstageSectionApplication),
+      AppBackstageSectionHeader(label: l10n.backstageSectionWorkstation),
       AppBackstageTab(
         key: const ValueKey('header_account_settings_item'),
         id: settingsTabId,
@@ -246,8 +333,24 @@ class HomeAccountBackstage extends StatelessWidget {
             (ctx) => SettingsPage(
               embedded: true,
               canManageAppIconOverride: hasAppIconCubit ? null : false,
+              onOpenDocumentDesigner: showPrintersTemplatesTab
+                  ? () => AppBackstageScope.of(
+                      ctx,
+                    ).selectTab(printersTemplatesTabId)
+                  : null,
             ),
       ),
+      if (showPrintersTemplatesTab)
+        AppBackstageTab(
+          key: const ValueKey('backstage_tab_printers_templates'),
+          id: printersTemplatesTabId,
+          label: l10n.backstagePrintersTemplatesTab,
+          icon: Icons.print_outlined,
+          selectedIcon: Icons.print_rounded,
+          contentBuilder:
+              documentDesignerBuilder ??
+              (ctx) => const DocumentDesignerPage(embedded: true),
+        ),
       if (!isGuest && hasSyncCubit)
         AppBackstageTab(
           key: const ValueKey('backstage_tab_sync'),
@@ -257,6 +360,19 @@ class HomeAccountBackstage extends StatelessWidget {
           contentBuilder:
               syncBuilder ?? (ctx) => const SyncStatusPage(showAppBar: false),
         ),
+      const AppBackstageDivider(),
+      AppBackstageSectionHeader(label: l10n.backstageSectionSystemHelp),
+      AppBackstageTab(
+        key: const ValueKey('backstage_tab_help'),
+        id: helpTabId,
+        label: l10n.backstageHelpTab,
+        icon: Icons.help_outline_rounded,
+        selectedIcon: Icons.help_rounded,
+        contentBuilder: (ctx) => _HelpAndShortcutsPane(
+          isGuest: isGuest,
+          onOpenOnboarding: onOpenOnboarding,
+        ),
+      ),
       AppBackstageTab(
         key: const ValueKey('backstage_tab_about'),
         id: aboutTabId,
@@ -268,6 +384,9 @@ class HomeAccountBackstage extends StatelessWidget {
           packageInfo: packageInfo,
           hasAppUpdateCubit: hasAppUpdateCubit,
           hasUpdate: liveHasUpdate,
+          activeStoreId: activeStoreId,
+          hasSyncCubit: hasSyncCubit,
+          localeCode: settingsState.locale.languageCode,
           onOpenUpdates: onOpenUpdates,
         ),
       ),
@@ -476,6 +595,8 @@ class _AccountOverviewPane extends StatelessWidget {
   final bool isGuest;
   final AppUserState userState;
   final bool canOpenStoreProfile;
+  final bool showUsersTab;
+  final bool showPrintersTemplatesTab;
   final bool hasSyncCubit;
   final bool hasUpdate;
   final String displayName;
@@ -495,6 +616,8 @@ class _AccountOverviewPane extends StatelessWidget {
     required this.isGuest,
     required this.userState,
     required this.canOpenStoreProfile,
+    required this.showUsersTab,
+    required this.showPrintersTemplatesTab,
     required this.hasSyncCubit,
     required this.hasUpdate,
     required this.displayName,
@@ -984,17 +1107,51 @@ class _AccountOverviewPane extends StatelessWidget {
               ],
             ),
           ],
-          if (canOpenStoreProfile) ...[
+          if (canOpenStoreProfile ||
+              showUsersTab ||
+              showPrintersTemplatesTab) ...[
             const SizedBox(height: BkSpace.md),
-            OutlinedButton.icon(
-              key: const ValueKey('backstage_overview_manage_store_button'),
-              onPressed: () =>
-                  scope.selectTab(HomeAccountBackstage.storeProfileTabId),
-              icon: const Icon(
-                Icons.storefront_outlined,
-                size: BkIconSize.small + 2,
-              ),
-              label: Text(l10n.backstageManageStoreAction),
+            Wrap(
+              spacing: BkSpace.sm,
+              runSpacing: BkSpace.sm,
+              children: [
+                if (canOpenStoreProfile)
+                  OutlinedButton.icon(
+                    key: const ValueKey(
+                      'backstage_overview_manage_store_button',
+                    ),
+                    onPressed: () =>
+                        scope.selectTab(HomeAccountBackstage.storeProfileTabId),
+                    icon: const Icon(
+                      Icons.storefront_outlined,
+                      size: BkIconSize.small + 2,
+                    ),
+                    label: Text(l10n.backstageManageStoreAction),
+                  ),
+                if (showUsersTab)
+                  OutlinedButton.icon(
+                    key: const ValueKey('backstage_overview_users_button'),
+                    onPressed: () =>
+                        scope.selectTab(HomeAccountBackstage.usersTabId),
+                    icon: const Icon(
+                      Icons.manage_accounts_outlined,
+                      size: BkIconSize.small + 2,
+                    ),
+                    label: Text(l10n.backstageOverviewUsersAction),
+                  ),
+                if (showPrintersTemplatesTab)
+                  OutlinedButton.icon(
+                    key: const ValueKey('backstage_overview_printers_button'),
+                    onPressed: () => scope.selectTab(
+                      HomeAccountBackstage.printersTemplatesTabId,
+                    ),
+                    icon: const Icon(
+                      Icons.print_outlined,
+                      size: BkIconSize.small + 2,
+                    ),
+                    label: Text(l10n.backstageOverviewPrintersAction),
+                  ),
+              ],
             ),
           ],
         ],
@@ -1270,17 +1427,13 @@ class _AccountOverviewPane extends StatelessWidget {
   }
 }
 
-class _AboutAndUpdatesPane extends StatelessWidget {
-  final PackageInfo? packageInfo;
-  final bool hasAppUpdateCubit;
-  final bool hasUpdate;
-  final VoidCallback? onOpenUpdates;
+class _HelpAndShortcutsPane extends StatelessWidget {
+  final bool isGuest;
+  final VoidCallback? onOpenOnboarding;
 
-  const _AboutAndUpdatesPane({
-    required this.packageInfo,
-    required this.hasAppUpdateCubit,
-    required this.hasUpdate,
-    required this.onOpenUpdates,
+  const _HelpAndShortcutsPane({
+    required this.isGuest,
+    required this.onOpenOnboarding,
   });
 
   @override
@@ -1289,6 +1442,169 @@ class _AboutAndUpdatesPane extends StatelessWidget {
     final tokens = BkThemeTokens.of(context);
     final colorScheme = Theme.of(context).colorScheme;
     final scope = AppBackstageScope.of(context);
+
+    return SingleChildScrollView(
+      key: const ValueKey('backstage_help_pane'),
+      padding: const EdgeInsetsDirectional.all(BkSpace.xl),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.backstageHelpTab,
+                style: TextStyle(
+                  fontSize: BkFontSize.display,
+                  fontWeight: FontWeight.w700,
+                  color: tokens['text']!,
+                ),
+              ),
+              const SizedBox(height: BkSpace.xs),
+              Text(
+                l10n.backstageHelpSubtitle,
+                style: TextStyle(
+                  fontSize: BkFontSize.body,
+                  color: tokens['muted']!,
+                  height: 1.4,
+                ),
+              ),
+              if (!isGuest && onOpenOnboarding != null) ...[
+                const SizedBox(height: BkSpace.lg),
+                _BackstageCard(
+                  tokens: tokens,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _CardSectionHeader(
+                        icon: Icons.rocket_launch_outlined,
+                        title: l10n.backstageHelpOnboardingTitle,
+                        color: colorScheme.primary,
+                        tokens: tokens,
+                      ),
+                      const SizedBox(height: BkSpace.sm),
+                      Text(
+                        l10n.backstageHelpOnboardingSubtitle,
+                        style: TextStyle(
+                          fontSize: BkFontSize.small,
+                          color: tokens['muted']!,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: BkSpace.md),
+                      FilledButton.icon(
+                        key: const ValueKey(
+                          'backstage_help_restart_tour_button',
+                        ),
+                        onPressed: () {
+                          scope.close();
+                          onOpenOnboarding!();
+                        },
+                        icon: const Icon(
+                          Icons.play_arrow_rounded,
+                          size: BkIconSize.small + 2,
+                        ),
+                        label: Text(l10n.backstageHelpRestartTourAction),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: BkSpace.lg),
+              _BackstageCard(
+                tokens: tokens,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _CardSectionHeader(
+                      icon: Icons.keyboard_outlined,
+                      title: l10n.keyboardShortcuts,
+                      color: colorScheme.primary,
+                      tokens: tokens,
+                    ),
+                    const SizedBox(height: BkSpace.xs),
+                    Text(
+                      l10n.keyboardShortcutsSubtitle,
+                      style: TextStyle(
+                        fontSize: BkFontSize.small,
+                        color: tokens['muted']!,
+                      ),
+                    ),
+                    const SizedBox(height: BkSpace.md),
+                    const KeyboardShortcutsContent(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutAndUpdatesPane extends StatelessWidget {
+  final PackageInfo? packageInfo;
+  final bool hasAppUpdateCubit;
+  final bool hasUpdate;
+  final String? activeStoreId;
+  final bool hasSyncCubit;
+  final String localeCode;
+  final VoidCallback? onOpenUpdates;
+
+  const _AboutAndUpdatesPane({
+    required this.packageInfo,
+    required this.hasAppUpdateCubit,
+    required this.hasUpdate,
+    required this.activeStoreId,
+    required this.hasSyncCubit,
+    required this.localeCode,
+    required this.onOpenUpdates,
+  });
+
+  Future<void> _copyDiagnostics(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required bool useMock,
+  }) async {
+    final buffer = StringBuffer()
+      ..writeln(
+        'App: ${packageInfo?.appName.isNotEmpty == true ? packageInfo!.appName : l10n.appName}',
+      )
+      ..writeln(
+        'Version: ${packageInfo != null ? '${packageInfo!.version}+${packageInfo!.buildNumber}' : 'unknown'}',
+      )
+      ..writeln('Package: ${packageInfo?.packageName ?? 'unknown'}')
+      ..writeln('Platform: ${defaultTargetPlatform.name}')
+      ..writeln('Locale: $localeCode')
+      ..writeln('Mode: ${useMock ? 'mock' : 'live'}')
+      ..writeln('API: ${AppConfig.apiBaseUrl}');
+    if (activeStoreId != null && activeStoreId!.isNotEmpty) {
+      buffer.writeln('Active Store ID: $activeStoreId');
+    }
+    if (hasSyncCubit) {
+      try {
+        final syncState = context.read<SyncCubit>().state;
+        buffer.writeln(
+          'Sync: phase=${syncState.phase.name}, pending=${syncState.pendingCount}, failed=${syncState.failedCount}, conflicts=${syncState.conflictCount}',
+        );
+      } catch (_) {}
+    }
+
+    await Clipboard.setData(ClipboardData(text: buffer.toString().trim()));
+    if (!context.mounted) return;
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text(l10n.backstageDiagnosticsCopied)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final scope = AppBackstageScope.of(context);
+    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: true);
 
     return SingleChildScrollView(
       key: const ValueKey('backstage_about_pane'),
@@ -1373,6 +1689,92 @@ class _AboutAndUpdatesPane extends StatelessWidget {
                       _MetadataRow(
                         label: l10n.backstagePackageNameLabel,
                         value: packageInfo!.packageName,
+                        tokens: tokens,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: BkSpace.lg),
+              _BackstageCard(
+                key: const ValueKey('backstage_diagnostics_card'),
+                tokens: tokens,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: BkSpace.sm,
+                      runSpacing: BkSpace.sm,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.monitor_heart_outlined,
+                              size: BkIconSize.medium,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(width: BkSpace.sm),
+                            Text(
+                              l10n.backstageDiagnosticsTitle,
+                              style: TextStyle(
+                                fontSize: BkFontSize.body + 1,
+                                fontWeight: FontWeight.w700,
+                                color: tokens['text']!,
+                              ),
+                            ),
+                          ],
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey(
+                            'backstage_copy_diagnostics_button',
+                          ),
+                          onPressed: () => _copyDiagnostics(
+                            context,
+                            l10n: l10n,
+                            useMock: useMock,
+                          ),
+                          icon: const Icon(
+                            Icons.content_copy_rounded,
+                            size: BkIconSize.small + 1,
+                          ),
+                          label: Text(l10n.backstageDiagnosticsCopyAction),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: BkSpace.md),
+                    Divider(
+                      height: 1,
+                      thickness: BkBorderWidth.hairline,
+                      color: tokens['border']!,
+                    ),
+                    const SizedBox(height: BkSpace.md),
+                    _MetadataRow(
+                      label: l10n.backstageDiagnosticsModeLabel,
+                      value: useMock
+                          ? l10n.backstageDiagnosticsModeMock
+                          : l10n.backstageDiagnosticsModeLive,
+                      tokens: tokens,
+                    ),
+                    const SizedBox(height: BkSpace.xs + 2),
+                    _MetadataRow(
+                      label: l10n.backstageDiagnosticsApiUrlLabel,
+                      value: AppConfig.apiBaseUrl,
+                      tokens: tokens,
+                    ),
+                    const SizedBox(height: BkSpace.xs + 2),
+                    _MetadataRow(
+                      label: l10n.backstageDiagnosticsPlatformLabel,
+                      value: defaultTargetPlatform.name,
+                      tokens: tokens,
+                    ),
+                    if (activeStoreId != null && activeStoreId!.isNotEmpty) ...[
+                      const SizedBox(height: BkSpace.xs + 2),
+                      _MetadataRow(
+                        label: l10n.backstageDiagnosticsStoreIdLabel,
+                        value: activeStoreId!,
                         tokens: tokens,
                       ),
                     ],
@@ -1469,6 +1871,7 @@ class _BackstageCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   const _BackstageCard({
+    super.key,
     required this.tokens,
     required this.child,
     this.padding = const EdgeInsetsDirectional.all(BkSpace.lg),

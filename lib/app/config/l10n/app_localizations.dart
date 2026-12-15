@@ -1001,8 +1001,32 @@ abstract class AppLocalizations {
   String get backstageUpdatesSectionTitle;
   String get backstageOpenSyncAction;
   String get backstageSectionAccount;
+  String get backstageSectionAdministration;
+  String get backstageSectionWorkstation;
+  String get backstageSectionSystemHelp;
   String get backstageSectionApplication;
   String get backstageSessionSummaryTitle;
+  String get backstagePrintersTemplatesTab;
+  String get backstageUsersRolesTab;
+  String get backstageHelpTab;
+  String get backstageHelpSubtitle;
+  String get backstageHelpOnboardingTitle;
+  String get backstageHelpOnboardingSubtitle;
+  String get backstageHelpRestartTourAction;
+  String get backstageDiagnosticsTitle;
+  String get backstageDiagnosticsModeLabel;
+  String get backstageDiagnosticsModeMock;
+  String get backstageDiagnosticsModeLive;
+  String get backstageDiagnosticsApiUrlLabel;
+  String get backstageDiagnosticsPlatformLabel;
+  String get backstageDiagnosticsStoreIdLabel;
+  String get backstageDiagnosticsCopyAction;
+  String get backstageDiagnosticsCopied;
+  String get backstageOverviewUsersAction;
+  String get backstageOverviewPrintersAction;
+  String get usersTabStaff;
+  String get usersTabRoles;
+  String get usersAddAction;
 }
 
 class _AppLocalizationsDelegate

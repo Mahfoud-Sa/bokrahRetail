@@ -100,15 +100,17 @@ Future<void> showKeyboardShortcutsDialog(BuildContext context) {
   );
 }
 
-/// Modal dialog listing the application's keyboard shortcuts grouped by category.
-class KeyboardShortcutsDialog extends StatelessWidget {
-  const KeyboardShortcutsDialog({super.key});
+/// Reusable keyboard shortcuts list grouped by category.
+///
+/// Rendered inside both [KeyboardShortcutsDialog] (`F1`) and the
+/// Office Backstage Help & Shortcuts pane.
+class KeyboardShortcutsContent extends StatelessWidget {
+  const KeyboardShortcutsContent({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final tokens = BkThemeTokens.of(context);
-    final colorScheme = Theme.of(context).colorScheme;
 
     final groups = <_ShortcutGroup>[
       _ShortcutGroup(
@@ -162,6 +164,29 @@ class KeyboardShortcutsDialog extends StatelessWidget {
         ],
       ),
     ];
+
+    return Column(
+      key: const ValueKey('keyboard_shortcuts_content'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) const SizedBox(height: BkSpace.lg),
+          _ShortcutSection(group: groups[i], tokens: tokens),
+        ],
+      ],
+    );
+  }
+}
+
+/// Modal dialog listing the application's keyboard shortcuts grouped by category.
+class KeyboardShortcutsDialog extends StatelessWidget {
+  const KeyboardShortcutsDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Dialog(
       key: const ValueKey('keyboard_shortcuts_dialog'),
@@ -243,18 +268,10 @@ class KeyboardShortcutsDialog extends StatelessWidget {
             Divider(height: 1, color: tokens['border']!),
 
             // Shortcuts list
-            Flexible(
+            const Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(BkSpace.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < groups.length; i++) ...[
-                      if (i > 0) const SizedBox(height: BkSpace.lg),
-                      _ShortcutSection(group: groups[i], tokens: tokens),
-                    ],
-                  ],
-                ),
+                padding: EdgeInsets.all(BkSpace.lg),
+                child: KeyboardShortcutsContent(),
               ),
             ),
 

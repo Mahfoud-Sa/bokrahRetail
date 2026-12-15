@@ -26,13 +26,19 @@ Adopt **Microsoft Office Backstage View** as Bokrah Retail's standard UI referen
    - **Compact / Mobile (`< 800px`):** Adapts cleanly to a top Backstage bar + horizontal scrollable tab strip + content pane with zero horizontal overflow down to `360px`.
 
 3. **In-Canvas vs. Out-of-Canvas Boundary:**
-   - **Workspace (in-canvas):** Day-to-day retail operations (POS selling, purchase invoices, inventory, chart of accounts, suppliers).
-   - **Backstage (out-of-canvas):** Operator account, profile editing, store profile & store switching, appearance/language & application settings, store synchronization, app information & updates, and sign-out / authentication actions.
+   - **Workspace (in-canvas):** Day-to-day retail operations (POS selling, sales history, purchase invoices, inventory catalog/warehouses/units/barcodes, chart of accounts, suppliers).
+   - **Backstage (out-of-canvas):**
+     - **Account & Store:** Account overview (active store & multi-store switching, live Appearance/Language toggles), My Profile, Store Profile.
+     - **Administration (role-gated):** Users & Roles (`UsersPage(embedded: true)`), Currencies & Exchange Rates (`CurrenciesPage(showAppBar: false)`).
+     - **Workstation & Data:** Settings & Appearance (`SettingsPage(embedded: true)`), Printers & Document Templates (`DocumentDesignerPage(embedded: true)`), Store Synchronization (`SyncStatusPage(showAppBar: false)`).
+     - **System & Help:** Help & Keyboard Shortcuts (`KeyboardShortcutsContent` + interactive guided tour restart), App Information, Updates & Diagnostics (environment mode, API endpoint, platform, copyable diagnostic summary).
+     - **Pinned Footer:** Add Store (when onboarding incomplete), Sign Out, or Sign In / Create Account (Guest).
 
-4. **Primary Entry Point — Operator Name / Avatar Trigger:**
-   - Clicking the operator's username/avatar (`HomeUserAccountMenu`, key `header_user_menu_trigger`, and `header_guest_menu_trigger` in Guest mode) opens `HomeAccountBackstage` covering the full workspace.
-   - Authenticated operators land on an Office-style Account Overview with operator details, active store card/switcher, instant live Appearance & Language controls, and tabs for My Profile, Store Profile, Settings, Sync, and App Information & Updates, plus Sign Out.
-   - Guests land on a read-only Guest Overview with Sign In / Create Account actions, live Appearance & Language controls, Settings, and App Information.
+4. **Unified Entry Points:**
+   - Clicking the operator's username/avatar (`HomeUserAccountMenu`, key `header_user_menu_trigger`, and `header_guest_menu_trigger` in Guest mode) opens `HomeAccountBackstage` on the Account Overview tab.
+   - Out-of-canvas shell triggers — `Ctrl+,`, top-bar `SyncStatusBadge`, update pill, desktop `File`/`Settings`/`Help` menu items (Profile, Store Profile, Sync, Settings, Printers & Templates, Currencies, Users & Roles, Updates, App Information), and the sidebar version footer — all route into `showHomeAccountBackstage(..., initialTabId: ...)` so active workspace state underneath is preserved.
+   - The workspace sidebar stays focused strictly on day-to-day operational screens (Sales & Purchases, Accounting & Finance, Inventory & Operations) and does not duplicate Backstage account, settings, or administration items.
+   - Guests land on a read-only Guest Overview with Sign In / Create Account actions, live Appearance & Language controls, Settings, Help & Shortcuts, and App Information & Diagnostics.
 
 ## Considered Options
 

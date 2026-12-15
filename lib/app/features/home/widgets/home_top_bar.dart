@@ -220,9 +220,11 @@ class HomeDesktopTopBar extends StatelessWidget {
 class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int selectedIndex;
   final PackageInfo? packageInfo;
+  final bool? canAccessUsers;
   final VoidCallback onOpenSync;
   final VoidCallback onOpenNotifications;
   final VoidCallback onOpenUpdates;
+  final VoidCallback? onOpenOnboarding;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenStoreProfile;
@@ -236,9 +238,11 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.selectedIndex,
     this.packageInfo,
+    this.canAccessUsers,
     required this.onOpenSync,
     required this.onOpenNotifications,
     required this.onOpenUpdates,
+    this.onOpenOnboarding,
     required this.onOpenProfile,
     required this.onOpenSettings,
     required this.onOpenStoreProfile,
@@ -324,8 +328,10 @@ class HomeMobileAppBar extends StatelessWidget implements PreferredSizeWidget {
             isMobile: true,
             isGuest: isGuest,
             hasUpdate: hasUpdate,
+            canAccessUsers: canAccessUsers,
             packageInfo: packageInfo,
             onOpenUpdates: onOpenUpdates,
+            onOpenOnboarding: onOpenOnboarding,
             onOpenProfile: onOpenProfile,
             onOpenSettings: onOpenSettings,
             onOpenStoreProfile: onOpenStoreProfile,
@@ -459,8 +465,10 @@ class HomeUserAccountMenu extends StatelessWidget {
   final bool compact;
   final bool showLabel;
   final bool hasUpdate;
+  final bool? canAccessUsers;
   final PackageInfo? packageInfo;
   final VoidCallback? onOpenUpdates;
+  final VoidCallback? onOpenOnboarding;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenStoreProfile;
@@ -477,8 +485,10 @@ class HomeUserAccountMenu extends StatelessWidget {
     this.compact = false,
     this.showLabel = true,
     this.hasUpdate = false,
+    this.canAccessUsers,
     this.packageInfo,
     this.onOpenUpdates,
+    this.onOpenOnboarding,
     required this.onOpenProfile,
     required this.onOpenSettings,
     required this.onOpenStoreProfile,
@@ -495,8 +505,10 @@ class HomeUserAccountMenu extends StatelessWidget {
       isMobile: isMobile,
       isGuest: isGuest,
       hasUpdate: hasUpdate,
+      canAccessUsers: canAccessUsers,
       packageInfo: packageInfo,
       onOpenUpdates: onOpenUpdates,
+      onOpenOnboarding: onOpenOnboarding,
       onAddStore: onAddStore,
       onSignIn: onSignIn,
       onRegister: onRegister,

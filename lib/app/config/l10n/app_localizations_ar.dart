@@ -1917,7 +1917,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get docDesignerSeparator => 'الفاصل بين الحقول';
 
   @override
-  String get docDesignerSelectedFields => 'الحقول المحددة (اسحب لإعادة الترتيب)';
+  String get docDesignerSelectedFields =>
+      'الحقول المحددة (اسحب لإعادة الترتيب)';
 
   @override
   String get docDesignerAvailableFields => 'الحقول المتاحة للإضافة';
@@ -2390,8 +2391,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profilePhotoUploadError => 'فشل رفع الصورة';
 
   @override
-  String get profilePhotoPathNotFound =>
-      'تعذر العثور على الملف بالمسار المحدد';
+  String get profilePhotoPathNotFound => 'تعذر العثور على الملف بالمسار المحدد';
 
   @override
   String get syncPageTitle => 'مزامنة بيانات المتجر';
@@ -2645,8 +2645,82 @@ class AppLocalizationsAr extends AppLocalizations {
   String get backstageSectionAccount => 'الحساب والمتجر';
 
   @override
+  String get backstageSectionAdministration => 'إدارة المتجر';
+
+  @override
+  String get backstageSectionWorkstation => 'محطة العمل والبيانات';
+
+  @override
+  String get backstageSectionSystemHelp => 'النظام والمساعدة';
+
+  @override
   String get backstageSectionApplication => 'التطبيق';
 
   @override
   String get backstageSessionSummaryTitle => 'الجلسة والتطبيق';
+
+  @override
+  String get backstagePrintersTemplatesTab => 'الطابعات والقوالب';
+
+  @override
+  String get backstageUsersRolesTab => 'المستخدمون والأدوار';
+
+  @override
+  String get backstageHelpTab => 'المساعدة والاختصارات';
+
+  @override
+  String get backstageHelpSubtitle =>
+      'اختصارات لوحة المفاتيح والجولة التفاعلية وموارد الدعم لمحطة عملك.';
+
+  @override
+  String get backstageHelpOnboardingTitle => 'الجولة الإرشادية التفاعلية';
+
+  @override
+  String get backstageHelpOnboardingSubtitle =>
+      'استعرض سريعاً نقطة البيع وفواتير المشتريات والأصناف وقائمة الحساب الخلفية.';
+
+  @override
+  String get backstageHelpRestartTourAction => 'بدء الجولة الإرشادية';
+
+  @override
+  String get backstageDiagnosticsTitle => 'التشخيص والبيئة';
+
+  @override
+  String get backstageDiagnosticsModeLabel => 'وضع الاتصال';
+
+  @override
+  String get backstageDiagnosticsModeMock => 'وضع المحاكاة المحلي';
+
+  @override
+  String get backstageDiagnosticsModeLive => 'اتصال مباشر بالخادم';
+
+  @override
+  String get backstageDiagnosticsApiUrlLabel => 'عنوان الخادم';
+
+  @override
+  String get backstageDiagnosticsPlatformLabel => 'المنصة';
+
+  @override
+  String get backstageDiagnosticsStoreIdLabel => 'معرّف المتجر النشط';
+
+  @override
+  String get backstageDiagnosticsCopyAction => 'نسخ بيانات التشخيص';
+
+  @override
+  String get backstageDiagnosticsCopied => 'تم نسخ ملخص التشخيص إلى الحافظة';
+
+  @override
+  String get backstageOverviewUsersAction => 'المستخدمون والأدوار';
+
+  @override
+  String get backstageOverviewPrintersAction => 'الطابعات والقوالب';
+
+  @override
+  String get usersTabStaff => 'فريق العمل والمستخدمين';
+
+  @override
+  String get usersTabRoles => 'الأدوار والصلاحيات';
+
+  @override
+  String get usersAddAction => 'إضافة مستخدم';
 }

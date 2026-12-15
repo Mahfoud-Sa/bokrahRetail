@@ -24,6 +24,7 @@ class UnitLocalDataSourceImpl implements UnitLocalDataSource {
   static const String _unitsKey = 'units_list';
   static const String _measurementsKey = 'measurements_list';
   static const String _seededKey = 'units_measurements_seeded_v1';
+  static const String _lengthRollsSeededKey = 'units_length_rolls_seeded_v1';
 
   final SharedPreferences sharedPreferences;
   final bool seedDefaults;
@@ -129,31 +130,110 @@ class UnitLocalDataSourceImpl implements UnitLocalDataSource {
       factor: 100.0,
       itemId: 0,
     ),
+    UnitModel(
+      id: 10,
+      name: 'لفة 305 متر',
+      symbol: 'roll-305m',
+      measurementId: 4,
+      factor: 30500.0,
+      itemId: 0,
+    ),
+    UnitModel(
+      id: 11,
+      name: 'لفة 500 متر',
+      symbol: 'roll-500m',
+      measurementId: 4,
+      factor: 50000.0,
+      itemId: 0,
+    ),
   ];
 
   Future<void> _ensureDefaultsSeeded() async {
     if (!seedDefaults) return;
-    if (sharedPreferences.getBool(_seededKey) == true) return;
 
-    final existingMeasurements =
-        sharedPreferences.getStringList(_measurementsKey) ?? [];
-    final existingUnits = sharedPreferences.getStringList(_unitsKey) ?? [];
+    if (sharedPreferences.getBool(_seededKey) != true) {
+      final existingMeasurements =
+          sharedPreferences.getStringList(_measurementsKey) ?? [];
+      final existingUnits = sharedPreferences.getStringList(_unitsKey) ?? [];
 
-    if (existingMeasurements.isEmpty) {
-      await sharedPreferences.setStringList(
-        _measurementsKey,
-        _defaultMeasurements.map((m) => json.encode(m.toMap())).toList(),
-      );
+      if (existingMeasurements.isEmpty) {
+        await sharedPreferences.setStringList(
+          _measurementsKey,
+          _defaultMeasurements.map((m) => json.encode(m.toMap())).toList(),
+        );
+      }
+
+      if (existingUnits.isEmpty) {
+        await sharedPreferences.setStringList(
+          _unitsKey,
+          _defaultUnits.map((u) => json.encode(u.toMap())).toList(),
+        );
+        await sharedPreferences.setBool(_lengthRollsSeededKey, true);
+      }
+
+      await sharedPreferences.setBool(_seededKey, true);
     }
 
-    if (existingUnits.isEmpty) {
+    if (sharedPreferences.getBool(_lengthRollsSeededKey) != true) {
+      await _seedMissingLengthRollUnits();
+      await sharedPreferences.setBool(_lengthRollsSeededKey, true);
+    }
+  }
+
+  Future<void> _seedMissingLengthRollUnits() async {
+    final measurements = _readMeasurementsSync();
+    final lengthMeasurement = measurements
+        .where((m) => m.id == 4 || m.name.trim() == 'الطول')
+        .firstOrNull;
+    if (lengthMeasurement?.id == null) return;
+    final lengthMeasurementId = lengthMeasurement!.id!;
+
+    final allUnits = _readUnitsSync();
+    final systemUnits = allUnits.where((u) => u.itemId == 0).toList();
+    final meterUnit = systemUnits
+        .where(
+          (u) =>
+              u.measurementId == lengthMeasurementId &&
+              (u.symbol.trim().toLowerCase() == 'm' || u.name.trim() == 'متر'),
+        )
+        .firstOrNull;
+    final meterFactor = (meterUnit != null && meterUnit.factor > 0)
+        ? meterUnit.factor
+        : 100.0;
+
+    var maxId = allUnits.fold<int>(
+      0,
+      (max, u) => (u.id != null && u.id! > max) ? u.id! : max,
+    );
+
+    const rollSpecs = [
+      (name: 'لفة 305 متر', symbol: 'roll-305m', meters: 305.0),
+      (name: 'لفة 500 متر', symbol: 'roll-500m', meters: 500.0),
+    ];
+
+    var modified = false;
+    for (final spec in rollSpecs) {
+      if (hasDuplicateUnitName(systemUnits, spec.name)) continue;
+      maxId += 1;
+      final unit = UnitModel(
+        id: maxId,
+        name: spec.name,
+        symbol: spec.symbol,
+        measurementId: lengthMeasurementId,
+        factor: roundUnitValue(meterFactor * spec.meters),
+        itemId: 0,
+      );
+      allUnits.add(unit);
+      systemUnits.add(unit);
+      modified = true;
+    }
+
+    if (modified) {
       await sharedPreferences.setStringList(
         _unitsKey,
-        _defaultUnits.map((u) => json.encode(u.toMap())).toList(),
+        allUnits.map((u) => json.encode(u.toMap())).toList(),
       );
     }
-
-    await sharedPreferences.setBool(_seededKey, true);
   }
 
   List<MeasurementModel> _readMeasurementsSync() {

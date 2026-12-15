@@ -528,7 +528,7 @@ class _AppBackstageViewState extends State<AppBackstageView> {
         key: entry.key,
         padding: const EdgeInsets.symmetric(
           horizontal: BkSpace.md,
-          vertical: BkSpace.xs + 2,
+          vertical: BkSpace.xs,
         ),
         child: Divider(
           height: 1,
@@ -540,7 +540,7 @@ class _AppBackstageViewState extends State<AppBackstageView> {
         key: entry.key,
         padding: const EdgeInsetsDirectional.fromSTEB(
           BkSpace.lg,
-          BkSpace.md,
+          BkSpace.sm + 2,
           BkSpace.lg,
           BkSpace.xs,
         ),
@@ -1121,7 +1121,7 @@ class _BackstageRailItemState extends State<_BackstageRailItem> {
             child: Container(
               padding: const EdgeInsetsDirectional.symmetric(
                 horizontal: 12,
-                vertical: 10,
+                vertical: 8,
               ),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(BkRadius.md),

@@ -16,10 +16,16 @@ class SettingsPage extends StatelessWidget {
   /// full auth/session providers in isolated widget tests.
   final bool? canManageAppIconOverride;
 
+  /// Optional override invoked when opening Document Designer & Templates
+  /// (e.g., switching to the Backstage Printers & Templates tab without
+  /// pushing a separate route).
+  final VoidCallback? onOpenDocumentDesigner;
+
   const SettingsPage({
     super.key,
     this.embedded = false,
     this.canManageAppIconOverride,
+    this.onOpenDocumentDesigner,
   });
 
   bool _resolveCanManageAppIcon(BuildContext context) {
@@ -167,9 +173,12 @@ class SettingsPage extends StatelessWidget {
                   title: Text(l10n.docDesignerTitle),
                   subtitle: Text(l10n.docDesignerSubtitle),
                   trailing: BkButton(
+                    key: const ValueKey('settings_open_doc_designer_button'),
                     label: l10n.docDesignerTitle,
                     variant: BkButtonVariant.secondary,
-                    onPressed: () => context.push('/document-designer'),
+                    onPressed:
+                        onOpenDocumentDesigner ??
+                        () => context.push('/document-designer'),
                   ),
                 ),
               ),

@@ -99,6 +99,8 @@ HomeDesktopMenuBar _buildMenuBar({
   VoidCallback? onOpenStoreProfile,
   VoidCallback? onAddStore,
   VoidCallback? onOpenDocumentDesigner,
+  VoidCallback? onOpenCurrencies,
+  VoidCallback? onOpenUsers,
   VoidCallback? onOpenOnboarding,
   VoidCallback? onOpenKeyboardShortcuts,
   VoidCallback? onShowAppInfo,
@@ -127,6 +129,8 @@ HomeDesktopMenuBar _buildMenuBar({
     onOpenStoreProfile: onOpenStoreProfile ?? () {},
     onAddStore: onAddStore ?? () {},
     onOpenDocumentDesigner: onOpenDocumentDesigner ?? () {},
+    onOpenCurrencies: onOpenCurrencies,
+    onOpenUsers: onOpenUsers,
     onOpenOnboarding: onOpenOnboarding ?? () {},
     onOpenKeyboardShortcuts: onOpenKeyboardShortcuts ?? () {},
     onShowAppInfo: onShowAppInfo ?? () {},
@@ -695,6 +699,44 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('header_register_menu_item')));
       await tester.pumpAndSettle();
       expect(registerTapped, isTrue);
+    },
+  );
+
+  testWidgets(
+    'invokes dedicated onOpenCurrencies and onOpenUsers callbacks when provided',
+    (tester) async {
+      final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+      addTearDown(settingsCubit.close);
+
+      int? pageSelected;
+      var currenciesOpened = false;
+      var usersOpened = false;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          settingsCubit: settingsCubit,
+          child: _buildMenuBar(
+            onSelectPage: (index) => pageSelected = index,
+            onOpenCurrencies: () => currenciesOpened = true,
+            onOpenUsers: () => usersOpened = true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('menu_bar_settings')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('menu_bar_currencies')));
+      await tester.pumpAndSettle();
+      expect(currenciesOpened, isTrue);
+      expect(pageSelected, isNull);
+
+      await tester.tap(find.byKey(const ValueKey('menu_bar_settings')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('menu_bar_users')));
+      await tester.pumpAndSettle();
+      expect(usersOpened, isTrue);
+      expect(pageSelected, isNull);
     },
   );
 }

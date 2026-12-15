@@ -700,5 +700,61 @@ void main() {
         expect(units.first.factor, 1.0);
       },
     );
+
+    test(
+      'seeds 305m and 500m cable roll units under Length with exact meter conversions',
+      () async {
+        final dataSource = UnitLocalDataSourceImpl(sharedPreferences: prefs);
+        final repository = UnitRepositoryImpl(localDataSource: dataSource);
+
+        final lengthUnits = await repository.getUnitsByMeasurementId(4);
+        final meter = lengthUnits.firstWhere((u) => u.name == 'متر');
+        final roll305 = lengthUnits.firstWhere((u) => u.name == 'لفة 305 متر');
+        final roll500 = lengthUnits.firstWhere((u) => u.name == 'لفة 500 متر');
+
+        expect(roll305.symbol, 'roll-305m');
+        expect(roll305.factor, 30500.0);
+        expect(roll305.convertTo(1, meter), 305.0);
+
+        expect(roll500.symbol, 'roll-500m');
+        expect(roll500.factor, 50000.0);
+        expect(roll500.convertTo(1, meter), 500.0);
+      },
+    );
+
+    test(
+      'migrates existing installs with 305m and 500m length rolls once without re-seeding after delete',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'units_measurements_seeded_v1': true,
+          'measurements_list': [
+            '{"id":4,"name":"الطول","description":"وحدات قياس الطول والمسافة"}',
+          ],
+          'units_list': [
+            '{"id":8,"name":"سنتيمتر","symbol":"cm","measurementId":4,"factor":0.01,"itemId":0}',
+            '{"id":9,"name":"متر","symbol":"m","measurementId":4,"factor":1.0,"itemId":0}',
+          ],
+        });
+        prefs = await SharedPreferences.getInstance();
+
+        final dataSource = UnitLocalDataSourceImpl(sharedPreferences: prefs);
+        final repository = UnitRepositoryImpl(localDataSource: dataSource);
+
+        final lengthUnits = await repository.getUnitsByMeasurementId(4);
+        final roll305 = lengthUnits.firstWhere((u) => u.name == 'لفة 305 متر');
+        final roll500 = lengthUnits.firstWhere((u) => u.name == 'لفة 500 متر');
+
+        // Respects meter as base unit (factor 1.0)
+        expect(roll305.factor, 305.0);
+        expect(roll500.factor, 500.0);
+
+        // Deleting them does not cause re-seeding on subsequent reads
+        expect(await repository.deleteUnit(roll305.id!), isTrue);
+        expect(await repository.deleteUnit(roll500.id!), isTrue);
+        final afterDelete = await repository.getUnitsByMeasurementId(4);
+        expect(afterDelete.any((u) => u.name == 'لفة 305 متر'), isFalse);
+        expect(afterDelete.any((u) => u.name == 'لفة 500 متر'), isFalse);
+      },
+    );
   });
 }

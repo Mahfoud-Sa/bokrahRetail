@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/widgets/guards/permission_guard.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_rbac_cubit.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_rbac_state.dart';
@@ -14,7 +15,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class UsersPage extends StatefulWidget {
-  const UsersPage({super.key});
+  final bool embedded;
+
+  const UsersPage({super.key, this.embedded = false});
 
   @override
   State<UsersPage> createState() => _UsersPageState();
@@ -52,6 +55,7 @@ class _UsersPageState extends State<UsersPage>
   Future<void> _loadUsers() async {
     setState(() => _isLoading = true);
     final users = await _usersService.getAllUsers();
+    if (!mounted) return;
     setState(() {
       _users = users;
       _isLoading = false;
@@ -62,8 +66,7 @@ class _UsersPageState extends State<UsersPage>
     return _users.where((user) {
       // Role filter
       if (_selectedRoleFilter != 'all') {
-        if (_selectedRoleFilter == 'admin' &&
-            user.role != OperatorRole.admin) {
+        if (_selectedRoleFilter == 'admin' && user.role != OperatorRole.admin) {
           return false;
         }
         if (_selectedRoleFilter == 'cashier' &&
@@ -88,8 +91,7 @@ class _UsersPageState extends State<UsersPage>
         final matchesEmail = user.email.toLowerCase().contains(q);
         final matchesPhone =
             user.phoneNumber != null && user.phoneNumber!.contains(q);
-        final matchesRole =
-            user.displayRoleName.toLowerCase().contains(q);
+        final matchesRole = user.displayRoleName.toLowerCase().contains(q);
 
         return matchesName || matchesEmail || matchesPhone || matchesRole;
       }
@@ -127,7 +129,8 @@ class _UsersPageState extends State<UsersPage>
         ? rolesCubit.state.roles
         : RoleModel.defaultRoles;
 
-    String selectedRoleName = user?.customRoleName ??
+    String selectedRoleName =
+        user?.customRoleName ??
         user?.role.nameEn ??
         (availableRoles.isNotEmpty ? availableRoles.first.name : 'Cashier');
 
@@ -148,8 +151,9 @@ class _UsersPageState extends State<UsersPage>
                 selectedRoleName.trim().toLowerCase(),
             orElse: () => currentRoles.first,
           );
-          final activePermissions =
-              rolesState.getPermissionsForRole(activeRoleModel);
+          final activePermissions = rolesState.getPermissionsForRole(
+            activeRoleModel,
+          );
 
           return Directionality(
             textDirection: TextDirection.rtl,
@@ -162,10 +166,9 @@ class _UsersPageState extends State<UsersPage>
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.1),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(BkRadius.md),
                     ),
                     child: Icon(
@@ -238,8 +241,9 @@ class _UsersPageState extends State<UsersPage>
                                   child: Text(
                                     dialogError!,
                                     style: TextStyle(
-                                      color:
-                                          Theme.of(context).colorScheme.error,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.error,
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -297,13 +301,11 @@ class _UsersPageState extends State<UsersPage>
                               ),
                             ),
                             border: OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.circular(BkRadius.md),
+                              borderRadius: BorderRadius.circular(BkRadius.md),
                             ),
                           ),
                           validator: (v) {
-                            if (!isEditing &&
-                                (v == null || v.trim().isEmpty)) {
+                            if (!isEditing && (v == null || v.trim().isEmpty)) {
                               return 'يرجى إدخال كلمة المرور';
                             }
                             if (v != null &&
@@ -322,8 +324,7 @@ class _UsersPageState extends State<UsersPage>
                             obscureText: obscureConfirmPassword,
                             decoration: InputDecoration(
                               labelText: 'تأكيد كلمة المرور *',
-                              prefixIcon:
-                                  const Icon(Icons.lock_reset_outlined),
+                              prefixIcon: const Icon(Icons.lock_reset_outlined),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   obscureConfirmPassword
@@ -336,8 +337,9 @@ class _UsersPageState extends State<UsersPage>
                                 ),
                               ),
                               border: OutlineInputBorder(
-                                borderRadius:
-                                    BorderRadius.circular(BkRadius.md),
+                                borderRadius: BorderRadius.circular(
+                                  BkRadius.md,
+                                ),
                               ),
                             ),
                             validator: (v) {
@@ -377,9 +379,12 @@ class _UsersPageState extends State<UsersPage>
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               isExpanded: true,
-                              value: currentRoles.any((r) =>
-                                      r.name.trim().toLowerCase() ==
-                                      selectedRoleName.trim().toLowerCase())
+                              value:
+                                  currentRoles.any(
+                                    (r) =>
+                                        r.name.trim().toLowerCase() ==
+                                        selectedRoleName.trim().toLowerCase(),
+                                  )
                                   ? activeRoleModel.name
                                   : currentRoles.first.name,
                               items: currentRoles.map((role) {
@@ -392,9 +397,9 @@ class _UsersPageState extends State<UsersPage>
                                             ? Icons.shield_outlined
                                             : Icons.badge_outlined,
                                         size: 18,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
@@ -418,8 +423,7 @@ class _UsersPageState extends State<UsersPage>
                               }).toList(),
                               onChanged: (val) {
                                 if (val != null) {
-                                  setDialogState(
-                                      () => selectedRoleName = val);
+                                  setDialogState(() => selectedRoleName = val);
                                 }
                               },
                             ),
@@ -439,9 +443,9 @@ class _UsersPageState extends State<UsersPage>
                                 .withValues(alpha: 0.35),
                             borderRadius: BorderRadius.circular(BkRadius.sm),
                             border: Border.all(
-                              color: Theme.of(context)
-                                  .dividerColor
-                                  .withValues(alpha: 0.2),
+                              color: Theme.of(
+                                context,
+                              ).dividerColor.withValues(alpha: 0.2),
                             ),
                           ),
                           child: Column(
@@ -452,8 +456,9 @@ class _UsersPageState extends State<UsersPage>
                                   Icon(
                                     Icons.verified_user_outlined,
                                     size: 16,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -471,61 +476,63 @@ class _UsersPageState extends State<UsersPage>
                                   'لا توجد صلاحيات معينة لهذا الدور. يمكنك تخصيص الصلاحيات من تبويب "الأدوار والصلاحيات".',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color:
-                                        Theme.of(context).colorScheme.outline,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.outline,
                                   ),
                                 )
                               else
                                 Wrap(
                                   spacing: 4,
                                   runSpacing: 4,
-                                  children: activePermissions.take(6).map((p) {
-                                    return Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primaryContainer
-                                            .withValues(alpha: 0.5),
-                                        borderRadius:
-                                            BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        p.description,
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onPrimaryContainer,
-                                        ),
-                                      ),
-                                    );
-                                  }).toList()
-                                    ..addAll([
-                                      if (activePermissions.length > 6)
-                                        Container(
-                                          padding:
-                                              const EdgeInsets.symmetric(
+                                  children:
+                                      activePermissions.take(6).map((p) {
+                                        return Container(
+                                          padding: const EdgeInsets.symmetric(
                                             horizontal: 6,
                                             vertical: 2,
                                           ),
                                           decoration: BoxDecoration(
                                             color: Theme.of(context)
                                                 .colorScheme
-                                                .surfaceContainerHighest,
-                                            borderRadius:
-                                                BorderRadius.circular(4),
+                                                .primaryContainer
+                                                .withValues(alpha: 0.5),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
                                           ),
                                           child: Text(
-                                            '+${activePermissions.length - 6} أخرى',
-                                            style: const TextStyle(
-                                                fontSize: 10),
+                                            p.description,
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onPrimaryContainer,
+                                            ),
                                           ),
-                                        ),
-                                    ]),
+                                        );
+                                      }).toList()..addAll([
+                                        if (activePermissions.length > 6)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              '+${activePermissions.length - 6} أخرى',
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                              ),
+                                            ),
+                                          ),
+                                      ]),
                                 ),
                             ],
                           ),
@@ -579,16 +586,16 @@ class _UsersPageState extends State<UsersPage>
                               avatar: const Icon(Icons.male, size: 16),
                               label: const Text('ذكر'),
                               selected: selectedGender == 'ذكر',
-                              onSelected: (val) => setDialogState(
-                                  () => selectedGender = 'ذكر'),
+                              onSelected: (val) =>
+                                  setDialogState(() => selectedGender = 'ذكر'),
                             ),
                             const SizedBox(width: 8),
                             ChoiceChip(
                               avatar: const Icon(Icons.female, size: 16),
                               label: const Text('أنثى'),
                               selected: selectedGender == 'أنثى',
-                              onSelected: (val) => setDialogState(
-                                  () => selectedGender = 'أنثى'),
+                              onSelected: (val) =>
+                                  setDialogState(() => selectedGender = 'أنثى'),
                             ),
                           ],
                         ),
@@ -622,8 +629,9 @@ class _UsersPageState extends State<UsersPage>
                 BkButton(
                   label: 'إلغاء',
                   variant: BkButtonVariant.secondary,
-                  onPressed:
-                      isSubmitting ? null : () => Navigator.pop(dialogCtx),
+                  onPressed: isSubmitting
+                      ? null
+                      : () => Navigator.pop(dialogCtx),
                 ),
                 BkButton(
                   label: isSubmitting
@@ -656,8 +664,7 @@ class _UsersPageState extends State<UsersPage>
                           });
 
                           try {
-                            final enteredPass =
-                                passwordController.text.trim();
+                            final enteredPass = passwordController.text.trim();
                             final finalPassword = enteredPass.isNotEmpty
                                 ? enteredPass
                                 : user?.password;
@@ -666,7 +673,8 @@ class _UsersPageState extends State<UsersPage>
                               id: user?.id,
                               name: nameController.text.trim(),
                               email: cleanEmail,
-                              phoneNumber: phoneController.text.trim().isNotEmpty
+                              phoneNumber:
+                                  phoneController.text.trim().isNotEmpty
                                   ? phoneController.text.trim()
                                   : null,
                               address: addressController.text.trim().isNotEmpty
@@ -674,8 +682,8 @@ class _UsersPageState extends State<UsersPage>
                                   : null,
                               birthDate:
                                   birthDateController.text.trim().isNotEmpty
-                                      ? birthDateController.text.trim()
-                                      : null,
+                                  ? birthDateController.text.trim()
+                                  : null,
                               gender: selectedGender,
                               role: OperatorRole.fromString(selectedRoleName),
                               customRoleName: activeRoleModel.displayName,
@@ -692,8 +700,8 @@ class _UsersPageState extends State<UsersPage>
                             // 2. Synchronize / Provision to Store RBAC backend if store context exists
                             if (success) {
                               try {
-                                final storeRbacCubit =
-                                    context.read<StoreRbacCubit>();
+                                final storeRbacCubit = context
+                                    .read<StoreRbacCubit>();
                                 if (storeRbacCubit.state.storeId != null) {
                                   if (!isEditing) {
                                     await storeRbacCubit.provisionMember(
@@ -717,8 +725,8 @@ class _UsersPageState extends State<UsersPage>
                               if (dialogCtx.mounted) {
                                 // If the updated user is the active operator, update session state
                                 try {
-                                  final sessionCubit =
-                                      context.read<SessionCubit>();
+                                  final sessionCubit = context
+                                      .read<SessionCubit>();
                                   final currentActive =
                                       sessionCubit.state.currentOperator;
                                   if (currentActive != null &&
@@ -813,7 +821,12 @@ class _UsersPageState extends State<UsersPage>
     );
   }
 
-  Widget _buildMetricBadge(String label, String value, IconData icon, Color color) {
+  Widget _buildMetricBadge(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
@@ -866,592 +879,658 @@ class _UsersPageState extends State<UsersPage>
     } catch (_) {}
 
     // Check if current user is an Admin or Store Owner
-    final bool canManageUsers = (activeOperator?.role == OperatorRole.admin) ||
+    final bool canManageUsers =
+        (activeOperator?.role == OperatorRole.admin) ||
         (rbacState?.isCurrentMemberOwner ?? true) ||
         (rbacState?.can('store.members.manage') ?? false);
 
     final filteredList = _filteredUsers;
     final totalCount = _users.length;
     final activeCount = _users.where((u) => u.isActive).length;
-    final adminCount =
-        _users.where((u) => u.role == OperatorRole.admin).length;
+    final adminCount = _users.where((u) => u.role == OperatorRole.admin).length;
+
+    final l10n = AppLocalizations.of(context);
+    final tokens = BkThemeTokens.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    final tabBarView = TabBarView(
+      controller: _tabController,
+      children: [
+        // Tab 1: Users List & Management
+        _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
+                onRefresh: _loadUsers,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(BkSpace.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Metrics Summary Header
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          _buildMetricBadge(
+                            'إجمالي المستخدمين',
+                            '$totalCount',
+                            Icons.people,
+                            Theme.of(context).colorScheme.primary,
+                          ),
+                          _buildMetricBadge(
+                            'المستخدمين النشطين',
+                            '$activeCount',
+                            Icons.check_circle_outline,
+                            Colors.green,
+                          ),
+                          _buildMetricBadge(
+                            'المسؤولين',
+                            '$adminCount',
+                            Icons.security,
+                            Colors.amber.shade800,
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: BkSpace.md),
+
+                      // Search and Filters Toolbar
+                      BkCard(
+                        child: Padding(
+                          padding: const EdgeInsets.all(BkSpace.sm),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchController,
+                                      decoration: InputDecoration(
+                                        hintText:
+                                            'البحث بالاسم، البريد، أو الهاتف...',
+                                        prefixIcon: const Icon(Icons.search),
+                                        suffixIcon: _searchQuery.isNotEmpty
+                                            ? IconButton(
+                                                icon: const Icon(Icons.clear),
+                                                onPressed: () {
+                                                  _searchController.clear();
+                                                  setState(
+                                                    () => _searchQuery = '',
+                                                  );
+                                                },
+                                              )
+                                            : null,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            BkRadius.md,
+                                          ),
+                                          borderSide: BorderSide.none,
+                                        ),
+                                        filled: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                            ),
+                                      ),
+                                      onChanged: (v) =>
+                                          setState(() => _searchQuery = v),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (canManageUsers)
+                                    BkButton(
+                                      label: 'إضافة مستخدم',
+                                      icon: Icons.person_add,
+                                      variant: BkButtonVariant.primary,
+                                      onPressed: () => _showAddEditDialog(),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+
+                              // Filter Chips
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    const Text(
+                                      'تصفية حسب:',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    ChoiceChip(
+                                      label: const Text('الكل'),
+                                      selected: _selectedRoleFilter == 'all',
+                                      onSelected: (selected) {
+                                        if (selected) {
+                                          setState(
+                                            () => _selectedRoleFilter = 'all',
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    ChoiceChip(
+                                      label: const Text('المسؤولين'),
+                                      selected: _selectedRoleFilter == 'admin',
+                                      onSelected: (selected) {
+                                        if (selected) {
+                                          setState(
+                                            () => _selectedRoleFilter = 'admin',
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    ChoiceChip(
+                                      label: const Text('الكاشير'),
+                                      selected:
+                                          _selectedRoleFilter == 'cashier',
+                                      onSelected: (selected) {
+                                        if (selected) {
+                                          setState(
+                                            () =>
+                                                _selectedRoleFilter = 'cashier',
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    ChoiceChip(
+                                      label: const Text('المحاسبين'),
+                                      selected:
+                                          _selectedRoleFilter == 'accountant',
+                                      onSelected: (selected) {
+                                        if (selected) {
+                                          setState(
+                                            () => _selectedRoleFilter =
+                                                'accountant',
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    const SizedBox(width: 12),
+                                    FilterChip(
+                                      label: const Text('النشطين فقط'),
+                                      selected: _onlyActiveFilter,
+                                      onSelected: (val) => setState(
+                                        () => _onlyActiveFilter = val,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: BkSpace.md),
+
+                      // Users List
+                      if (_users.isEmpty)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(BkSpace.xl),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.people_outline,
+                                  size: 80,
+                                  color: Theme.of(context).colorScheme.outline,
+                                ),
+                                const SizedBox(height: BkSpace.md),
+                                Text(
+                                  'لا يوجد مستخدمون بعد',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: BkSpace.sm),
+                                Text(
+                                  'يمكن للمسؤول إضافة أعضاء الفريق وتعيين الصلاحيات وكلمات المرور الخاصة بهم.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.outline,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: BkSpace.xl),
+                                if (canManageUsers)
+                                  BkButton(
+                                    label: 'إضافة أول مستخدم للنظام',
+                                    icon: Icons.person_add,
+                                    variant: BkButtonVariant.primary,
+                                    onPressed: () => _showAddEditDialog(),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else if (filteredList.isEmpty)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(BkSpace.xl),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.search_off,
+                                  size: 64,
+                                  color: Theme.of(context).colorScheme.outline,
+                                ),
+                                const SizedBox(height: BkSpace.md),
+                                const Text(
+                                  'لا توجد نتائج مطابقة لبحثك',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: BkSpace.sm),
+                                TextButton(
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() {
+                                      _searchQuery = '';
+                                      _selectedRoleFilter = 'all';
+                                      _onlyActiveFilter = false;
+                                    });
+                                  },
+                                  child: const Text('إعادة ضبط الفلاتر'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: filteredList.length,
+                          itemBuilder: (context, index) {
+                            final user = filteredList[index];
+                            final isActiveOperator =
+                                activeOperator != null &&
+                                ((user.id != null &&
+                                        user.id == activeOperator.id) ||
+                                    user.email == activeOperator.email);
+
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: BkSpace.sm,
+                              ),
+                              child: BkCard(
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 6,
+                                  ),
+                                  leading: CircleAvatar(
+                                    radius: 22,
+                                    backgroundColor: user.isActive
+                                        ? Theme.of(context).colorScheme.primary
+                                        : Theme.of(context).disabledColor,
+                                    child: Text(
+                                      user.name.isNotEmpty
+                                          ? user.name[0].toUpperCase()
+                                          : '?',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ),
+                                  title: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                user.name,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            BkBadge(
+                                              label: user.isActive
+                                                  ? 'نشط'
+                                                  : 'معطّل',
+                                              tone: user.isActive
+                                                  ? BkTone.success
+                                                  : BkTone.neutral,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (isActiveOperator) ...[
+                                        const BkBadge(
+                                          label: 'المشغّل الحالي',
+                                          tone: BkTone.info,
+                                        ),
+                                        const SizedBox(width: BkSpace.sm),
+                                      ],
+                                      BkBadge(
+                                        label: user.displayRoleName,
+                                        tone: user.role == OperatorRole.admin
+                                            ? BkTone.warning
+                                            : user.role ==
+                                                  OperatorRole.accountant
+                                            ? BkTone.info
+                                            : BkTone.success,
+                                      ),
+                                    ],
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.email_outlined,
+                                            size: 14,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.outline,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            user.email,
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          if (user.phoneNumber != null &&
+                                              user.phoneNumber!.isNotEmpty) ...[
+                                            const SizedBox(width: 12),
+                                            Icon(
+                                              Icons.phone_outlined,
+                                              size: 14,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.outline,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              user.phoneNumber!,
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                      if (user.address != null &&
+                                          user.address!.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.location_on_outlined,
+                                              size: 14,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.outline,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              user.address!,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.outline,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // Set as active operator button if not already
+                                      if (!isActiveOperator && user.isActive)
+                                        IconButton(
+                                          icon: const Icon(Icons.login_rounded),
+                                          tooltip: 'التبديل إلى هذا المشغّل',
+                                          onPressed: () {
+                                            try {
+                                              context
+                                                  .read<SessionCubit>()
+                                                  .switchOperator(user);
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'تم التبديل إلى المشغّل "${user.name}"',
+                                                  ),
+                                                  duration: const Duration(
+                                                    seconds: 2,
+                                                  ),
+                                                ),
+                                              );
+                                            } catch (_) {}
+                                          },
+                                        ),
+
+                                      // Edit Button
+                                      if (canManageUsers)
+                                        IconButton(
+                                          icon: Icon(
+                                            Icons.edit_outlined,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                          ),
+                                          tooltip: 'تعديل',
+                                          onPressed: () =>
+                                              _showAddEditDialog(user: user),
+                                        ),
+
+                                      // Delete Button
+                                      if (canManageUsers)
+                                        IconButton(
+                                          icon: Icon(
+                                            Icons.delete_outline,
+                                            color: isActiveOperator
+                                                ? Theme.of(
+                                                    context,
+                                                  ).disabledColor
+                                                : Theme.of(
+                                                    context,
+                                                  ).colorScheme.error,
+                                          ),
+                                          tooltip: isActiveOperator
+                                              ? 'المشغّل الحالي (لا يمكن حذفه)'
+                                              : 'حذف المستخدم',
+                                          onPressed: isActiveOperator
+                                              ? null
+                                              : () async {
+                                                  final confirm = await showDialog<bool>(
+                                                    context: context,
+                                                    builder: (context) => AlertDialog(
+                                                      title: const Text(
+                                                        'حذف مستخدم',
+                                                      ),
+                                                      content: Text(
+                                                        'هل أنت متأكد من حذف المستخدم "${user.name}"؟ لن يتمكن من تسجيل الدخول للنظام بعد ذلك.',
+                                                      ),
+                                                      actions: [
+                                                        BkButton(
+                                                          label: 'إلغاء',
+                                                          variant:
+                                                              BkButtonVariant
+                                                                  .secondary,
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                context,
+                                                                false,
+                                                              ),
+                                                        ),
+                                                        BkButton(
+                                                          label: 'تأكيد الحذف',
+                                                          variant:
+                                                              BkButtonVariant
+                                                                  .danger,
+                                                          onPressed: () =>
+                                                              Navigator.pop(
+                                                                context,
+                                                                true,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                  if (confirm == true) {
+                                                    if (user.id != null) {
+                                                      await _usersService
+                                                          .deleteUser(user.id!);
+                                                    }
+                                                    _loadUsers();
+                                                  }
+                                                },
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+
+        // Tab 2: Roles & Permissions Management View
+        const RolesManagementView(),
+      ],
+    );
+
+    final tabs = [
+      Tab(
+        icon: const Icon(Icons.people_alt_outlined),
+        text: l10n?.usersTabStaff ?? 'فريق العمل والمستخدمين',
+      ),
+      Tab(
+        icon: const Icon(Icons.admin_panel_settings_outlined),
+        text: l10n?.usersTabRoles ?? 'الأدوار والصلاحيات',
+      ),
+    ];
+
+    if (widget.embedded) {
+      return Scaffold(
+        key: const ValueKey('users_page_embedded'),
+        backgroundColor: tokens['background']!,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              color: tokens['surface']!,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                BkSpace.xl,
+                BkSpace.lg,
+                BkSpace.xl,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n?.backstageUsersRolesTab ??
+                              'إدارة المستخدمين والأدوار',
+                          style: TextStyle(
+                            fontSize: BkFontSize.display,
+                            fontWeight: FontWeight.w700,
+                            color: tokens['text']!,
+                          ),
+                        ),
+                      ),
+                      if (_tabController.index == 0 && canManageUsers)
+                        FilledButton.icon(
+                          key: const ValueKey('users_embedded_add_button'),
+                          onPressed: () => _showAddEditDialog(),
+                          icon: const Icon(
+                            Icons.person_add_alt_1,
+                            size: BkIconSize.small + 2,
+                          ),
+                          label: Text(l10n?.usersAddAction ?? 'إضافة مستخدم'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: BkSpace.md),
+                  TabBar(
+                    controller: _tabController,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    labelColor: colorScheme.primary,
+                    unselectedLabelColor: tokens['muted']!,
+                    indicatorColor: colorScheme.primary,
+                    dividerColor: Colors.transparent,
+                    tabs: tabs,
+                  ),
+                ],
+              ),
+            ),
+            Divider(
+              height: 1,
+              thickness: BkBorderWidth.hairline,
+              color: tokens['border']!,
+            ),
+            Expanded(child: tabBarView),
+          ],
+        ),
+      );
+    }
 
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text(
-            'إدارة المستخدمين والأدوار',
-            style: TextStyle(fontWeight: FontWeight.bold),
+          title: Text(
+            l10n?.backstageUsersRolesTab ?? 'إدارة المستخدمين والأدوار',
+            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          bottom: TabBar(
-            controller: _tabController,
-            tabs: const [
-              Tab(
-                icon: Icon(Icons.people_alt_outlined),
-                text: 'فريق العمل والمستخدمين',
-              ),
-              Tab(
-                icon: Icon(Icons.admin_panel_settings_outlined),
-                text: 'الأدوار والصلاحيات',
-              ),
-            ],
-          ),
+          bottom: TabBar(controller: _tabController, tabs: tabs),
           actions: [
             if (canManageUsers)
               IconButton(
                 icon: const Icon(Icons.person_add_alt_1),
-                tooltip: 'إضافة مستخدم جديد',
+                tooltip: l10n?.usersAddAction ?? 'إضافة مستخدم جديد',
                 onPressed: () => _showAddEditDialog(),
               ),
           ],
         ),
-        body: TabBarView(
-          controller: _tabController,
-          children: [
-            // Tab 1: Users List & Management
-            _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _loadUsers,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(BkSpace.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Metrics Summary Header
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 8,
-                            children: [
-                              _buildMetricBadge(
-                                'إجمالي المستخدمين',
-                                '$totalCount',
-                                Icons.people,
-                                Theme.of(context).colorScheme.primary,
-                              ),
-                              _buildMetricBadge(
-                                'المستخدمين النشطين',
-                                '$activeCount',
-                                Icons.check_circle_outline,
-                                Colors.green,
-                              ),
-                              _buildMetricBadge(
-                                'المسؤولين',
-                                '$adminCount',
-                                Icons.security,
-                                Colors.amber.shade800,
-                              ),
-                            ],
-                          ),
-
-                          const SizedBox(height: BkSpace.md),
-
-                          // Search and Filters Toolbar
-                          BkCard(
-                            child: Padding(
-                              padding: const EdgeInsets.all(BkSpace.sm),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: TextField(
-                                          controller: _searchController,
-                                          decoration: InputDecoration(
-                                            hintText:
-                                                'البحث بالاسم، البريد، أو الهاتف...',
-                                            prefixIcon:
-                                                const Icon(Icons.search),
-                                            suffixIcon:
-                                                _searchQuery.isNotEmpty
-                                                    ? IconButton(
-                                                        icon: const Icon(
-                                                            Icons.clear),
-                                                        onPressed: () {
-                                                          _searchController
-                                                              .clear();
-                                                          setState(() =>
-                                                              _searchQuery =
-                                                                  '');
-                                                        },
-                                                      )
-                                                    : null,
-                                            border: OutlineInputBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      BkRadius.md),
-                                              borderSide: BorderSide.none,
-                                            ),
-                                            filled: true,
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                    horizontal: 16),
-                                          ),
-                                          onChanged: (v) => setState(
-                                              () => _searchQuery = v),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      if (canManageUsers)
-                                        BkButton(
-                                          label: 'إضافة مستخدم',
-                                          icon: Icons.person_add,
-                                          variant: BkButtonVariant.primary,
-                                          onPressed: () =>
-                                              _showAddEditDialog(),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-
-                                  // Filter Chips
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: Row(
-                                      children: [
-                                        const Text(
-                                          'تصفية حسب:',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        ChoiceChip(
-                                          label: const Text('الكل'),
-                                          selected:
-                                              _selectedRoleFilter == 'all',
-                                          onSelected: (selected) {
-                                            if (selected) {
-                                              setState(() =>
-                                                  _selectedRoleFilter =
-                                                      'all');
-                                            }
-                                          },
-                                        ),
-                                        const SizedBox(width: 6),
-                                        ChoiceChip(
-                                          label: const Text('المسؤولين'),
-                                          selected:
-                                              _selectedRoleFilter == 'admin',
-                                          onSelected: (selected) {
-                                            if (selected) {
-                                              setState(() =>
-                                                  _selectedRoleFilter =
-                                                      'admin');
-                                            }
-                                          },
-                                        ),
-                                        const SizedBox(width: 6),
-                                        ChoiceChip(
-                                          label: const Text('الكاشير'),
-                                          selected:
-                                              _selectedRoleFilter == 'cashier',
-                                          onSelected: (selected) {
-                                            if (selected) {
-                                              setState(() =>
-                                                  _selectedRoleFilter =
-                                                      'cashier');
-                                            }
-                                          },
-                                        ),
-                                        const SizedBox(width: 6),
-                                        ChoiceChip(
-                                          label: const Text('المحاسبين'),
-                                          selected: _selectedRoleFilter ==
-                                              'accountant',
-                                          onSelected: (selected) {
-                                            if (selected) {
-                                              setState(() =>
-                                                  _selectedRoleFilter =
-                                                      'accountant');
-                                            }
-                                          },
-                                        ),
-                                        const SizedBox(width: 12),
-                                        FilterChip(
-                                          label: const Text('النشطين فقط'),
-                                          selected: _onlyActiveFilter,
-                                          onSelected: (val) => setState(
-                                              () => _onlyActiveFilter = val),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(height: BkSpace.md),
-
-                          // Users List
-                          if (_users.isEmpty)
-                            Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(BkSpace.xl),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.people_outline,
-                                      size: 80,
-                                      color:
-                                          Theme.of(context).colorScheme.outline,
-                                    ),
-                                    const SizedBox(height: BkSpace.md),
-                                    Text(
-                                      'لا يوجد مستخدمون بعد',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                    ),
-                                    const SizedBox(height: BkSpace.sm),
-                                    Text(
-                                      'يمكن للمسؤول إضافة أعضاء الفريق وتعيين الصلاحيات وكلمات المرور الخاصة بهم.',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .outline,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: BkSpace.xl),
-                                    if (canManageUsers)
-                                      BkButton(
-                                        label: 'إضافة أول مستخدم للنظام',
-                                        icon: Icons.person_add,
-                                        variant: BkButtonVariant.primary,
-                                        onPressed: () =>
-                                            _showAddEditDialog(),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else if (filteredList.isEmpty)
-                            Center(
-                              child: Padding(
-                                padding: const EdgeInsets.all(BkSpace.xl),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.search_off,
-                                      size: 64,
-                                      color:
-                                          Theme.of(context).colorScheme.outline,
-                                    ),
-                                    const SizedBox(height: BkSpace.md),
-                                    const Text(
-                                      'لا توجد نتائج مطابقة لبحثك',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: BkSpace.sm),
-                                    TextButton(
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() {
-                                          _searchQuery = '';
-                                          _selectedRoleFilter = 'all';
-                                          _onlyActiveFilter = false;
-                                        });
-                                      },
-                                      child: const Text('إعادة ضبط الفلاتر'),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          else
-                            ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: filteredList.length,
-                              itemBuilder: (context, index) {
-                                final user = filteredList[index];
-                                final isActiveOperator = activeOperator !=
-                                        null &&
-                                    ((user.id != null &&
-                                            user.id == activeOperator.id) ||
-                                        user.email == activeOperator.email);
-
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.only(bottom: BkSpace.sm),
-                                  child: BkCard(
-                                    child: ListTile(
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 6,
-                                      ),
-                                      leading: CircleAvatar(
-                                        radius: 22,
-                                        backgroundColor: user.isActive
-                                            ? Theme.of(context)
-                                                .colorScheme
-                                                .primary
-                                            : Theme.of(context).disabledColor,
-                                        child: Text(
-                                          user.name.isNotEmpty
-                                              ? user.name[0].toUpperCase()
-                                              : '?',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                      ),
-                                      title: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Row(
-                                              children: [
-                                                Flexible(
-                                                  child: Text(
-                                                    user.name,
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      fontSize: 15,
-                                                    ),
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                BkBadge(
-                                                  label: user.isActive
-                                                      ? 'نشط'
-                                                      : 'معطّل',
-                                                  tone: user.isActive
-                                                      ? BkTone.success
-                                                      : BkTone.neutral,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          if (isActiveOperator) ...[
-                                            const BkBadge(
-                                              label: 'المشغّل الحالي',
-                                              tone: BkTone.info,
-                                            ),
-                                            const SizedBox(width: BkSpace.sm),
-                                          ],
-                                          BkBadge(
-                                            label: user.displayRoleName,
-                                            tone: user.role ==
-                                                    OperatorRole.admin
-                                                ? BkTone.warning
-                                                : user.role ==
-                                                        OperatorRole.accountant
-                                                    ? BkTone.info
-                                                    : BkTone.success,
-                                          ),
-                                        ],
-                                      ),
-                                      subtitle: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const SizedBox(height: 4),
-                                          Row(
-                                            children: [
-                                              Icon(
-                                                Icons.email_outlined,
-                                                size: 14,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .outline,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                user.email,
-                                                style: const TextStyle(
-                                                    fontSize: 13),
-                                              ),
-                                              if (user.phoneNumber != null &&
-                                                  user.phoneNumber!.isNotEmpty) ...[
-                                                const SizedBox(width: 12),
-                                                Icon(
-                                                  Icons.phone_outlined,
-                                                  size: 14,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .outline,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  user.phoneNumber!,
-                                                  style: const TextStyle(
-                                                      fontSize: 12),
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                          if (user.address != null &&
-                                              user.address!.isNotEmpty) ...[
-                                            const SizedBox(height: 2),
-                                            Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.location_on_outlined,
-                                                  size: 14,
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .outline,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  user.address!,
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: Theme.of(context)
-                                                        .colorScheme
-                                                        .outline,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                      trailing: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          // Set as active operator button if not already
-                                          if (!isActiveOperator && user.isActive)
-                                            IconButton(
-                                              icon: const Icon(
-                                                  Icons.login_rounded),
-                                              tooltip: 'التبديل إلى هذا المشغّل',
-                                              onPressed: () {
-                                                try {
-                                                  context
-                                                      .read<SessionCubit>()
-                                                      .switchOperator(user);
-                                                  ScaffoldMessenger.of(context)
-                                                      .showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        'تم التبديل إلى المشغّل "${user.name}"',
-                                                      ),
-                                                      duration: const Duration(
-                                                          seconds: 2),
-                                                    ),
-                                                  );
-                                                } catch (_) {}
-                                              },
-                                            ),
-
-                                          // Edit Button
-                                          if (canManageUsers)
-                                            IconButton(
-                                              icon: Icon(
-                                                Icons.edit_outlined,
-                                                color: Theme.of(context)
-                                                    .colorScheme
-                                                    .primary,
-                                              ),
-                                              tooltip: 'تعديل',
-                                              onPressed: () =>
-                                                  _showAddEditDialog(user: user),
-                                            ),
-
-                                          // Delete Button
-                                          if (canManageUsers)
-                                            IconButton(
-                                              icon: Icon(
-                                                Icons.delete_outline,
-                                                color: isActiveOperator
-                                                    ? Theme.of(context)
-                                                        .disabledColor
-                                                    : Theme.of(context)
-                                                        .colorScheme
-                                                        .error,
-                                              ),
-                                              tooltip: isActiveOperator
-                                                  ? 'المشغّل الحالي (لا يمكن حذفه)'
-                                                  : 'حذف المستخدم',
-                                              onPressed: isActiveOperator
-                                                  ? null
-                                                  : () async {
-                                                      final confirm =
-                                                          await showDialog<bool>(
-                                                        context: context,
-                                                        builder: (context) =>
-                                                            AlertDialog(
-                                                          title: const Text(
-                                                              'حذف مستخدم'),
-                                                          content: Text(
-                                                            'هل أنت متأكد من حذف المستخدم "${user.name}"؟ لن يتمكن من تسجيل الدخول للنظام بعد ذلك.',
-                                                          ),
-                                                          actions: [
-                                                            BkButton(
-                                                              label: 'إلغاء',
-                                                              variant:
-                                                                  BkButtonVariant
-                                                                      .secondary,
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                      context,
-                                                                      false),
-                                                            ),
-                                                            BkButton(
-                                                              label: 'تأكيد الحذف',
-                                                              variant:
-                                                                  BkButtonVariant
-                                                                      .danger,
-                                                              onPressed: () =>
-                                                                  Navigator.pop(
-                                                                      context,
-                                                                      true),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      );
-                                                      if (confirm == true) {
-                                                        if (user.id != null) {
-                                                          await _usersService
-                                                              .deleteUser(
-                                                                  user.id!);
-                                                        }
-                                                        _loadUsers();
-                                                      }
-                                                    },
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-            // Tab 2: Roles & Permissions Management View
-            const RolesManagementView(),
-          ],
-        ),
+        body: tabBarView,
         floatingActionButton: _tabController.index == 0 && canManageUsers
             ? FloatingActionButton(
                 onPressed: () => _showAddEditDialog(),
-                backgroundColor: Theme.of(context).colorScheme.primary,
+                backgroundColor: colorScheme.primary,
                 child: const Icon(Icons.person_add, color: Colors.white),
               )
             : null,
@@ -1459,4 +1538,3 @@ class _UsersPageState extends State<UsersPage>
     );
   }
 }
-

@@ -642,22 +642,13 @@ class _AddItemPageState extends State<AddItemPage> {
                       title: 'التسعير والمخزون والوحدات',
                       icon: Icons.price_change_outlined,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: InkWell(
-                                onTap: _manageUnits,
-                                child: IgnorePointer(
-                                  child: TextFormField(
-                                    decoration: buildAppInputDecoration(
-                                      label: 'إدارة الوحدات (${_units.length})',
-                                      icon: Icons.straighten,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                        ItemUnitsSection(
+                          units: _units,
+                          itemId: widget.item?.id,
+                          onUnitsChanged: (updated) {
+                            setState(() => _units = updated);
+                          },
+                          onOpenAdvancedManager: _manageUnits,
                         ),
                       ],
                     ),

@@ -42,6 +42,8 @@ class HomeDesktopMenuBar extends StatelessWidget {
   final VoidCallback onOpenStoreProfile;
   final VoidCallback onAddStore;
   final VoidCallback onOpenDocumentDesigner;
+  final VoidCallback? onOpenCurrencies;
+  final VoidCallback? onOpenUsers;
   final VoidCallback onOpenOnboarding;
   final VoidCallback onOpenKeyboardShortcuts;
   final VoidCallback onShowAppInfo;
@@ -72,6 +74,8 @@ class HomeDesktopMenuBar extends StatelessWidget {
     required this.onOpenStoreProfile,
     required this.onAddStore,
     required this.onOpenDocumentDesigner,
+    this.onOpenCurrencies,
+    this.onOpenUsers,
     required this.onOpenOnboarding,
     required this.onOpenKeyboardShortcuts,
     required this.onShowAppInfo,
@@ -232,8 +236,10 @@ class HomeDesktopMenuBar extends StatelessWidget {
                     showLabel: showOperatorName,
                     isGuest: isGuest,
                     hasUpdate: hasUpdate,
+                    canAccessUsers: canAccessUsers,
                     packageInfo: packageInfo,
                     onOpenUpdates: onOpenUpdates,
+                    onOpenOnboarding: onOpenOnboarding,
                     onOpenProfile: onOpenProfile,
                     onOpenSettings: onOpenSettings,
                     onOpenStoreProfile: onOpenStoreProfile,
@@ -793,24 +799,54 @@ class HomeDesktopMenuBar extends StatelessWidget {
             style: _navLabelStyle(selectedIndex == 21, colorScheme),
           ),
         ),
-        _navItem(
-          key: const ValueKey('menu_bar_currencies'),
-          index: 19,
-          icon: Icons.currency_exchange_rounded,
-          label: l10n.currenciesTitle,
-          tokens: tokens,
-          colorScheme: colorScheme,
-        ),
-        if (!isGuest && canAccessUsers) ...[
-          const Divider(height: 1),
+        if (onOpenCurrencies != null)
+          MenuItemButton(
+            key: const ValueKey('menu_bar_currencies'),
+            leadingIcon: Icon(
+              Icons.currency_exchange_rounded,
+              size: BkIconSize.small + 2,
+              color: selectedIndex == 19 ? colorScheme.primary : null,
+            ),
+            onPressed: onOpenCurrencies,
+            child: Text(
+              l10n.currenciesTitle,
+              style: _navLabelStyle(selectedIndex == 19, colorScheme),
+            ),
+          )
+        else
           _navItem(
-            key: const ValueKey('menu_bar_users'),
-            index: 11,
-            icon: Icons.manage_accounts_outlined,
-            label: l10n.menuBarUserManagement,
+            key: const ValueKey('menu_bar_currencies'),
+            index: 19,
+            icon: Icons.currency_exchange_rounded,
+            label: l10n.currenciesTitle,
             tokens: tokens,
             colorScheme: colorScheme,
           ),
+        if (!isGuest && canAccessUsers) ...[
+          const Divider(height: 1),
+          if (onOpenUsers != null)
+            MenuItemButton(
+              key: const ValueKey('menu_bar_users'),
+              leadingIcon: Icon(
+                Icons.manage_accounts_outlined,
+                size: BkIconSize.small + 2,
+                color: selectedIndex == 11 ? colorScheme.primary : null,
+              ),
+              onPressed: onOpenUsers,
+              child: Text(
+                l10n.menuBarUserManagement,
+                style: _navLabelStyle(selectedIndex == 11, colorScheme),
+              ),
+            )
+          else
+            _navItem(
+              key: const ValueKey('menu_bar_users'),
+              index: 11,
+              icon: Icons.manage_accounts_outlined,
+              label: l10n.menuBarUserManagement,
+              tokens: tokens,
+              colorScheme: colorScheme,
+            ),
         ],
       ],
       child: Text(l10n.menuBarSettings),

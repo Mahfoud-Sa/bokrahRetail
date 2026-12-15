@@ -235,7 +235,10 @@ void main() {
         expect(find.text('Mock Store Profile'), findsOneWidget);
 
         // Jump to App Information tab and verify metadata
-        await tester.tap(find.byKey(const ValueKey('backstage_tab_about')));
+        final aboutTab = find.byKey(const ValueKey('backstage_tab_about'));
+        await tester.ensureVisible(aboutTab);
+        await tester.pumpAndSettle();
+        await tester.tap(aboutTab);
         await tester.pumpAndSettle();
         expect(find.text('1.4.0'), findsOneWidget);
         expect(find.text('app.bokrah.retail'), findsOneWidget);
@@ -366,6 +369,250 @@ void main() {
         await tester.tap(registerBtn);
         await tester.pumpAndSettle();
         expect(registered, isTrue);
+      },
+    );
+
+    testWidgets(
+      'exposes Administration, Printers & Templates, Help & Shortcuts, and Diagnostics tabs with live navigation',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        addTearDown(settingsCubit.close);
+
+        const store = StoreEntity(
+          id: '7',
+          nameAr: 'متجر الرواد',
+          nameEn: 'Al-Ruwad Store',
+          businessType: 'Electronics',
+          currency: 'SAR',
+          currentUserRole: 'Owner',
+        );
+
+        var onboardingStarted = false;
+
+        await tester.pumpWidget(
+          _buildApp(
+            settingsCubit: settingsCubit,
+            authState: AuthState.initial().copyWith(
+              status: AuthStatus.authenticated,
+              userName: 'Admin Operator',
+              email: 'admin@bokrah.app',
+              roles: const ['Admin'],
+            ),
+            storeState: const StoreLoaded(
+              store: store,
+              hasStore: true,
+              activeStoreId: 7,
+              accessibleStores: [store],
+            ),
+            syncState: const SyncState(phase: SyncPhase.synced),
+            child: HomeAccountBackstage(
+              isMobile: false,
+              isGuest: false,
+              canAccessUsers: true,
+              packageInfo: PackageInfo(
+                appName: 'Bokrah Retail',
+                packageName: 'app.bokrah.retail',
+                version: '1.5.0',
+                buildNumber: '50',
+              ),
+              onOpenOnboarding: () => onboardingStarted = true,
+              onAddStore: () {},
+              onSignIn: () {},
+              onRegister: () {},
+              onSignOut: () {},
+              usersBuilder: (_) => const Center(child: Text('Mock Users Tab')),
+              currenciesBuilder: (_) =>
+                  const Center(child: Text('Mock Currencies Tab')),
+              documentDesignerBuilder: (_) =>
+                  const Center(child: Text('Mock Printers & Templates Tab')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // New overview quick actions jump straight to Users & Roles and Printers
+        expect(
+          find.byKey(const ValueKey('backstage_overview_users_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('backstage_overview_printers_button')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('backstage_overview_users_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Mock Users Tab'), findsOneWidget);
+
+        // Switch to Currencies tab from rail
+        await tester.tap(
+          find.byKey(const ValueKey('backstage_tab_currencies')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Mock Currencies Tab'), findsOneWidget);
+
+        // Switch to Settings tab and tap Document Designer button -> stays in Backstage
+        await tester.tap(
+          find.byKey(const ValueKey('header_account_settings_item')),
+        );
+        await tester.pumpAndSettle();
+        final openDocBtn = find.byKey(
+          const ValueKey('settings_open_doc_designer_button'),
+        );
+        await tester.ensureVisible(openDocBtn);
+        await tester.pumpAndSettle();
+        await tester.tap(openDocBtn);
+        await tester.pumpAndSettle();
+        expect(find.text('Mock Printers & Templates Tab'), findsOneWidget);
+
+        // Switch to App Information & verify Diagnostics card
+        final aboutTab = find.byKey(const ValueKey('backstage_tab_about'));
+        await tester.ensureVisible(aboutTab);
+        await tester.pumpAndSettle();
+        await tester.tap(aboutTab);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('backstage_diagnostics_card')),
+          findsOneWidget,
+        );
+        expect(find.text('7'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('backstage_copy_diagnostics_button')),
+          findsOneWidget,
+        );
+
+        // Switch to Help & Shortcuts tab and trigger guided tour
+        final helpTab = find.byKey(const ValueKey('backstage_tab_help'));
+        await tester.ensureVisible(helpTab);
+        await tester.pumpAndSettle();
+        await tester.tap(helpTab);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('backstage_help_pane')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('keyboard_shortcuts_content')),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('backstage_help_restart_tour_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(onboardingStarted, isTrue);
+      },
+    );
+
+    testWidgets(
+      'hides Users & Roles for non-admin cashiers while preserving Help and Currencies tabs',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        addTearDown(settingsCubit.close);
+
+        await tester.pumpWidget(
+          _buildApp(
+            settingsCubit: settingsCubit,
+            authState: AuthState.initial().copyWith(
+              status: AuthStatus.authenticated,
+              userName: 'Cashier User',
+              roles: const ['Cashier'],
+            ),
+            storeState: const StoreLoaded(hasStore: true),
+            child: HomeAccountBackstage(
+              isMobile: false,
+              isGuest: false,
+              canAccessUsers: false,
+              onAddStore: () {},
+              onSignIn: () {},
+              onRegister: () {},
+              onSignOut: () {},
+              currenciesBuilder: (_) => const SizedBox.shrink(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('backstage_tab_users')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('backstage_overview_users_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('backstage_tab_currencies')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('backstage_tab_help')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'hides admin, printers, and tour actions in Guest mode while keeping Help & Shortcuts accessible',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+        addTearDown(settingsCubit.close);
+
+        await tester.pumpWidget(
+          _buildApp(
+            settingsCubit: settingsCubit,
+            authState: AuthState.initial().copyWith(status: AuthStatus.guest),
+            storeState: const StoreInitial(),
+            child: HomeAccountBackstage(
+              isMobile: false,
+              isGuest: true,
+              onOpenOnboarding: () {},
+              onAddStore: () {},
+              onSignIn: () {},
+              onRegister: () {},
+              onSignOut: () {},
+              usersBuilder: (_) => const SizedBox.shrink(),
+              currenciesBuilder: (_) => const SizedBox.shrink(),
+              documentDesignerBuilder: (_) => const SizedBox.shrink(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('backstage_tab_users')), findsNothing);
+        expect(
+          find.byKey(const ValueKey('backstage_tab_currencies')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('backstage_tab_printers_templates')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey('backstage_tab_help')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('backstage_tab_help')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('keyboard_shortcuts_content')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('backstage_help_restart_tour_button')),
+          findsNothing,
+        );
       },
     );
   });
