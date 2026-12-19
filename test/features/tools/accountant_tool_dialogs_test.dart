@@ -79,7 +79,7 @@ void main() {
   });
 
   testWidgets(
-    'opens all 7 accountant tool dialogs in Arabic RTL without errors',
+    'opens all accountant tool dialogs in Arabic RTL without errors',
     (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -108,6 +108,7 @@ void main() {
         AccountantToolType.depreciationBreakEven: const ValueKey(
           'tool_dialog_depreciation_breakeven',
         ),
+        AccountantToolType.calendar: const ValueKey('tool_dialog_calendar'),
       };
 
       for (final entry in expectedKeys.entries) {
@@ -123,10 +124,50 @@ void main() {
 
         expect(find.byKey(entry.value), findsOneWidget);
 
-        await tester.tap(find.text('إغلاق'));
+        if (entry.key == AccountantToolType.calendar) {
+          await tester.tap(find.byKey(const ValueKey('calendar_close_button')));
+        } else {
+          await tester.tap(find.text('إغلاق'));
+        }
         await tester.pumpAndSettle();
         expect(find.byKey(entry.value), findsNothing);
       }
     },
   );
+
+  testWidgets('calendar tool saves a note for the selected date', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+    addTearDown(settingsCubit.close);
+
+    await tester.pumpWidget(
+      _wrapDialogHost(
+        settingsCubit: settingsCubit,
+        tool: AccountantToolType.calendar,
+        isArabic: false,
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('open_tool_btn')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('calendar_note_field')),
+      'Call the supplier',
+    );
+    await tester.tap(find.text('Add note'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Call the supplier'), findsOneWidget);
+    final preferences = await SharedPreferences.getInstance();
+    expect(
+      preferences.getString('home_calendar_notes_v1'),
+      contains('Call the supplier'),
+    );
+  });
 }

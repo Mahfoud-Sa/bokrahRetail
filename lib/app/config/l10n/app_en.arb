@@ -1047,5 +1047,137 @@
   "itemImportPasteAnalyzeButton": "Analyze & Preview",
   "itemImportExistingTitle": "Import from Existing Item",
   "itemImportExistingSearchHint": "Search by name, subname, brand, or barcode...",
-  "itemImportExistingEmpty": "No catalog items available to import from."
+  "itemImportExistingEmpty": "No catalog items available to import from.",
+  "itemEditorAddTitle": "Add Item",
+  "itemEditorEditTitle": "Edit Item",
+  "itemEditorSectionBasic": "Basic Information",
+  "itemEditorSectionPopularNames": "Popular Names",
+  "itemEditorSectionClassification": "Classification",
+  "itemEditorSectionMedia": "Media",
+  "itemEditorSectionCompany": "Company & Brand",
+  "itemEditorSectionDescriptions": "Descriptions",
+  "itemEditorSectionUnits": "Units & Conversions",
+  "itemEditorSectionColors": "Colors",
+  "itemEditorSectionAdvantages": "Features",
+  "itemEditorSectionBarcodes": "Barcodes",
+  "itemEditorSave": "Save Item",
+  "itemEditorSaveChanges": "Save Changes",
+  "saveAndNew": "Save & New",
+  "settingsExcelSectionTitle": "Excel Downloads",
+  "settingsExcelSectionSubtitle": "Download the Excel templates currently available in Bokrah Retail.",
+  "settingsItemsExcelTemplateTitle": "Item Catalog Template",
+  "settingsItemsExcelTemplateSubtitle": "Template for importing or preparing item details.",
+  "settingsPurchaseExcelTemplateTitle": "Purchase Invoice Template",
+  "settingsPurchaseExcelTemplateSubtitle": "Template for preparing purchase invoice item rows.",
+  "settingsExcelDownload": "Download Excel template",
+  "settingsExcelTemplateSaved": "Excel template saved successfully.",
+  "settingsExcelTemplateSaveFailed": "Could not save the Excel template.",
+  "dashboardTitle": "Accounting Dashboard",
+  "dashboardLoadFailed": "Could not load dashboard data.",
+  "dashboardPeriodToday": "Today",
+  "dashboardPeriod7Days": "Last 7 days",
+  "dashboardPeriodThisMonth": "This month",
+  "dashboardPeriodAllTime": "All time",
+  "dashboardRefresh": "Refresh dashboard",
+  "dashboardSalesTotal": "Recorded sales",
+  "dashboardPurchaseTotal": "Recorded purchases",
+  "dashboardUnitsSold": "Units sold",
+  "dashboardUnitsSoldNote": "Units on completed sales",
+  "dashboardRecordedSalesNote": "Completed sales in selected period",
+  "dashboardRecordedPurchasesNote": "Purchase invoices in selected period",
+  "dashboardInventoryCostEstimate": "Estimated inventory cost",
+  "dashboardInventoryEstimateNote": "Current quantity × current item cost",
+  "dashboardStockAlerts": "Stock alerts",
+  "dashboardLowStockItems": "Low-stock items (1–5 units)",
+  "dashboardOutOfStockItems": "Out-of-stock items",
+  "dashboardAccountingDisclaimer": "These are operational totals, not net profit or cash flow. Inventory cost is an estimate based on current item costs.",
+  "dashboardDateLabel": "Today",
+  "dashboardNoCurrentAlerts": "There are no current stock alerts.",
+  "dashboardOutOfStockAlert": "Out of stock",
+  "dashboardLowStockAlert": "Only {quantity} units remain",
+  "@dashboardLowStockAlert": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardRecentOperations": "Recent operations",
+  "dashboardNoRecentOperations": "No sales or purchase invoices yet.",
+  "dashboardSaleOperation": "Sale · {reference}",
+  "@dashboardSaleOperation": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardPurchaseOperation": "Purchase · {reference}",
+  "@dashboardPurchaseOperation": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardWalkInCustomer": "Walk-in customer",
+  "dashboardTodayNote": "Today's note",
+  "dashboardNoteOutOfStock": "{count} item(s) are out of stock. Review replenishment today.",
+  "@dashboardNoteOutOfStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardNoteLowStock": "{count} item(s) have low stock. Consider reviewing purchase needs.",
+  "@dashboardNoteLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardNoteHealthyStock": "No low-stock items are currently recorded. Keep monitoring stock and daily operations.",
+  "homePageTitle": "Home",
+  "homePageSubtitle": "Your store's daily activity and items that need attention.",
+  "homeQuickAccessTitle": "Quick access",
+  "sectionHome": "Workspace",
+  "homeOverviewDisclaimer": "Stock alerts reflect current quantities. Profit and cash-flow totals are not shown until their underlying accounting records are complete.",
+  "homePublicInformationTitle": "Today's public information",
+  "homeWeatherLabel": "Weather",
+  "homeNextHolidayLabel": "Next public holiday",
+  "homeStoreLocationLabel": "Store location",
+  "homeInformationUnavailable": "Information unavailable",
+  "homeNoUpcomingHoliday": "No upcoming public holiday found this year",
+  "homeWeatherClear": "Clear",
+  "homeWeatherCloudy": "Cloudy",
+  "homeWeatherFog": "Fog",
+  "homeWeatherRain": "Rain",
+  "homeWeatherSnow": "Snow",
+  "homeWeatherThunderstorm": "Thunderstorm",
+  "homeExchangeRateDisclaimer": "Exchange rates are configured in this store and are not live market quotes.",
+  "homePublicInformationSources": "Weather data: MET Norway · Public holidays: Nager.Date",
+  "homeCalendarTitle": "Calendar",
+  "homeCalendarPreviousMonth": "Previous month",
+  "homeCalendarNextMonth": "Next month",
+  "toolCalendar": "Calendar",
+  "calendarNotesForDate": "Notes for {date}",
+  "@calendarNotesForDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "calendarNoteHint": "Write a note for this date",
+  "calendarAddNote": "Add note",
+  "calendarNoNotes": "No notes for this date",
+  "calendarDeleteNote": "Delete note",
+  "calendarNoteSaveError": "Could not save the note. Please try again.",
+  "homeConfiguredExchangeRateLabel": "Configured rate: {from} to {to}",
+  "@homeConfiguredExchangeRateLabel": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  }
 }

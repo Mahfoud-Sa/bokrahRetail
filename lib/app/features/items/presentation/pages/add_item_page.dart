@@ -23,6 +23,7 @@ import 'package:bokrah_retailer/app/features/items/data/services/items_service.d
 import 'package:bokrah_retailer/app/features/items/domain/entities/item_ai_suggestion.dart';
 import 'package:bokrah_retailer/app/features/items/domain/services/local_item_autofill_engine.dart';
 import 'package:bokrah_retailer/app/features/items/domain/usecases/item_catalog_importer.dart';
+import 'package:bokrah_retailer/app/features/items/presentation/widgets/item_editor_section_navigation.dart';
 import 'package:bokrah_retailer/app/features/companies/presentation/bloc/companies_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
@@ -58,6 +59,10 @@ class AddItemPage extends StatefulWidget {
 
 class _AddItemPageState extends State<AddItemPage> {
   final _formKey = GlobalKey<FormState>();
+  final _editorScrollController = ScrollController();
+  final _nameFocusNode = FocusNode();
+  final _editorSectionKeys = List.generate(10, (_) => GlobalKey());
+  int _selectedEditorSection = 0;
   final ItemsService _itemsService = ItemsService();
   final BarcodesService _barcodesService = BarcodesService();
   final DepartmentsService _departmentsService =
@@ -260,6 +265,8 @@ class _AddItemPageState extends State<AddItemPage> {
 
   @override
   void dispose() {
+    _editorScrollController.dispose();
+    _nameFocusNode.dispose();
     _nameController.dispose();
     _subnameController.dispose();
     _mainImageController.dispose();
@@ -316,7 +323,7 @@ class _AddItemPageState extends State<AddItemPage> {
     );
   }
 
-  Future<void> _saveItem() async {
+  Future<void> _saveItem({bool saveAndNew = false}) async {
     if (!await AppAccessGuard.requireStore(
       context: context,
       returnRoute: '/add-item',
@@ -446,7 +453,11 @@ class _AddItemPageState extends State<AddItemPage> {
           backgroundColor: AppTheme.success,
         ),
       );
-      Navigator.pop(context, true);
+      if (saveAndNew && widget.item == null) {
+        await _resetForNewItem();
+      } else {
+        Navigator.pop(context, true);
+      }
     } else {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -457,6 +468,59 @@ class _AddItemPageState extends State<AddItemPage> {
         ),
       );
     }
+  }
+
+  Future<void> _resetForNewItem() async {
+    final freshUnits = await _loadUnitsForItem();
+    if (!mounted) return;
+    setState(() {
+      _nameController.clear();
+      _subnameController.clear();
+      _usageStatus = ItemUsageStatus.newItem;
+      _mainImageController.clear();
+      _subImages = [];
+      _videoController.clear();
+      _companyController.clear();
+      _brandController.clear();
+      _manufactureYearController.clear();
+      _shortDescriptionController.clear();
+      _fullDescriptionController.clear();
+      _selectedDepartmentId = null;
+      _selectedCategoryId = null;
+      _selectedCompanyId = null;
+      _selectedBarcodeIds = {};
+      _popularNames = [];
+      _colors = [];
+      _advantages = [];
+      _baseUnitName = 'حبة';
+      _units = freshUnits;
+      _importedSellPrice = null;
+      _importedPurchasePrice = null;
+      _importedQuantity = null;
+    });
+    _formKey.currentState?.reset();
+    _editorScrollController.jumpTo(0);
+    _nameFocusNode.requestFocus();
+  }
+
+  bool _handleEditorScroll(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    var nearestIndex = _selectedEditorSection;
+    var nearestDistance = double.infinity;
+    for (var i = 0; i < _editorSectionKeys.length; i++) {
+      final sectionContext = _editorSectionKeys[i].currentContext;
+      final renderObject = sectionContext?.findRenderObject();
+      if (renderObject is! RenderBox || !renderObject.hasSize) continue;
+      final top = renderObject.localToGlobal(Offset.zero).dy;
+      if (top >= kToolbarHeight + 12 && top < nearestDistance) {
+        nearestDistance = top;
+        nearestIndex = i;
+      }
+    }
+    if (nearestIndex != _selectedEditorSection && mounted) {
+      setState(() => _selectedEditorSection = nearestIndex);
+    }
+    return false;
   }
 
   Future<void> _addNewCompany() async {
@@ -1145,312 +1209,507 @@ class _AddItemPageState extends State<AddItemPage> {
     final companiesState = context.watch<CompaniesCubit>().state;
     final companies = companiesState.companies;
     final isEditing = widget.item != null;
-    final l10n = AppLocalizations.of(context);
+    final l10n = AppLocalizations.of(context)!;
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(isEditing ? 'تعديل عنصر' : 'إضافة عنصر جديد'),
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          actions: [
-            if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16.0),
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: FilledButton.icon(
-                  onPressed: _saveItem,
-                  icon: const Icon(Icons.check, size: 18),
-                  label: const Text('حفظ العنصر'),
-                ),
-              ),
-          ],
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          isEditing ? l10n.itemEditorEditTitle : l10n.itemEditorAddTitle,
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1200),
-              child: Form(
-                key: _formKey,
-                child: ResponsiveFormGrid(
-                  header: isEditing
-                      ? null
-                      : ItemImportBar(
-                          isBusy: _isImporting || _isLoading,
-                          onImportFromFile: _importFromFile,
-                          onPasteImport: _importFromPaste,
-                          onImportFromExisting: _importFromExistingItem,
-                          onDownloadTemplate: _downloadImportTemplate,
-                        ),
-                  sections: [
-                    // 1. Basic Info & Usage Status
-                    FormSectionCard(
-                      title: 'المعلومات الأساسية وحالة الاستخدام',
-                      icon: Icons.info_outline,
-                      children: [
-                        AppFormTextField(
-                          controller: _nameController,
-                          label: 'اسم العنصر *',
-                          icon: Icons.title,
-                          validator: (v) => v == null || v.trim().isEmpty
-                              ? 'يرجى إدخال اسم العنصر'
-                              : null,
-                        ),
-                        const SizedBox(height: 10),
-                        ItemAiAutofillBar(
-                          isLoading: _isAutoFilling,
-                          onAutoFill: _runAiAutoFill,
-                        ),
-                        const SizedBox(height: 12),
-                        AppFormTextField(
-                          controller: _subnameController,
-                          label: 'الاسم الفرعي / الإضافي (Subname)',
-                          icon: Icons.subtitles_outlined,
-                          hintText: 'مثال: الإصدار الثاني / الطراز الفضي',
-                        ),
-                        const SizedBox(height: 16),
-                        ItemUsageStatusSelector(
-                          value: _usageStatus,
-                          onChanged: (status) {
-                            setState(() => _usageStatus = status);
-                          },
-                        ),
-                      ],
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        actions: MediaQuery.sizeOf(context).width < 560
+            ? [
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-
-                    // 2. Popular / Public Names (Multiple)
-                    FormSectionCard(
-                      title:
-                          l10n?.itemPopularNamesSectionTitle ??
-                          'الأسماء الشعبية / الشائعة',
-                      icon: Icons.label_outline,
-                      children: [
-                        ItemPopularNamesSection(
-                          popularNames: _popularNames,
-                          onPopularNamesChanged: (updated) {
-                            setState(() => _popularNames = updated);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    // 3. Department & Category Tree Classification
-                    FormSectionCard(
-                      title:
-                          'القسم وتصنيف شجرة الفئات (Department & Category Tree)',
-                      icon: Icons.account_tree_outlined,
-                      children: [
-                        ItemDepartmentSelector(
-                          departments: _departments,
-                          selectedDepartmentId: _selectedDepartmentId,
-                          onChanged: (val) {
-                            setState(() => _selectedDepartmentId = val);
-                          },
-                          onQuickAdd: _quickAddDepartment,
-                        ),
-                        const SizedBox(height: 16),
-                        const Divider(),
-                        const SizedBox(height: 12),
-                        ItemCategorySelector(
-                          categories: _categories,
-                          selectedCategoryId: _selectedCategoryId,
-                          categoryPathBuilder: (id) => _categoriesService
-                              .getCategoryPath(id, _categories),
-                          onChanged: (val) {
-                            setState(() => _selectedCategoryId = val);
-                          },
-                          onBrowseTree: _openCategoryTreePicker,
-                          onQuickAdd: _quickAddCategory,
-                        ),
-                      ],
-                    ),
-
-                    // 3. Media Section (Main Image, Subimages, Video)
-                    FormSectionCard(
-                      title: 'الصور والوسائط (Media)',
-                      icon: Icons.perm_media_outlined,
-                      children: [
-                        ItemMediaSection(
-                          mainImageController: _mainImageController,
-                          subImages: _subImages,
-                          onSubImagesChanged: (updated) {
-                            setState(() => _subImages = updated);
-                          },
-                          videoController: _videoController,
-                        ),
-                      ],
-                    ),
-
-                    // 4. Manufacturer, Brand & Year
-                    FormSectionCard(
-                      title: 'بيانات الصنع والعلامة التجارية',
-                      icon: Icons.business_outlined,
-                      children: [
-                        ItemCompanyBrandSelector(
-                          companies: companies,
-                          selectedCompanyId: _selectedCompanyId,
-                          isLoading: companiesState.isDirectoryLoading,
-                          isRequired: !isEditing,
-                          companyController: _companyController,
-                          brandController: _brandController,
-                          onCompanyChanged: (id) {
-                            setState(() => _selectedCompanyId = id);
-                          },
-                          onAddCompany: _addNewCompany,
-                        ),
-                        const SizedBox(height: 12),
-                        AppFormTextField(
-                          controller: _manufactureYearController,
-                          label: 'سنة الصنع (Manufacture Year)',
-                          icon: Icons.calendar_today_outlined,
-                          keyboardType: TextInputType.number,
-                          hintText: 'مثال: 2024',
-                          validator: (v) {
-                            if (v != null && v.trim().isNotEmpty) {
-                              final year = int.tryParse(v.trim());
-                              if (year == null || year < 1900 || year > 2100) {
-                                return 'يرجى إدخال سنة صنع صالحة (مثال: 2024)';
-                              }
-                            }
-                            return null;
-                          },
-                        ),
-                      ],
-                    ),
-
-                    // 5. Descriptions (Short and Full)
-                    FormSectionCard(
-                      title: 'الوصف والتفاصيل',
-                      icon: Icons.notes_outlined,
-                      children: [
-                        AppFormTextField(
-                          controller: _shortDescriptionController,
-                          label: 'الوصف المختصر (Short Description)',
-                          icon: Icons.short_text,
-                          maxLines: 2,
-                          hintText:
-                              'ملخص موجز يظهر في القوائم السريعة والفواتير',
-                        ),
-                        const SizedBox(height: 12),
-                        AppFormTextField(
-                          controller: _fullDescriptionController,
-                          label: 'الوصف الكامل (Full Description)',
-                          icon: Icons.description_outlined,
-                          maxLines: 4,
-                          hintText:
-                              'شرح مفصل لكافة مواصفات العنصر وميزاته والضمان',
-                        ),
-                      ],
-                    ),
-
-                    // 6. Pricing, Stock & Units
-                    FormSectionCard(
-                      title: 'التسعير والمخزون والوحدات',
-                      icon: Icons.price_change_outlined,
-                      children: [
-                        ItemUnitsSection(
-                          baseUnitName: _baseUnitName,
-                          onBaseUnitNameChanged: (name) {
-                            setState(() => _baseUnitName = name);
-                          },
-                          units: _units,
-                          itemId: widget.item?.id,
-                          onUnitsChanged: (updated) {
-                            setState(() => _units = updated);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    // 7. Colors (Multiple Colors)
-                    FormSectionCard(
-                      title: l10n?.itemColorsSectionTitle ?? 'الألوان المتوفرة',
-                      icon: Icons.palette_outlined,
-                      children: [
-                        ItemColorsSection(
-                          colors: _colors,
-                          onColorsChanged: (updated) {
-                            setState(() => _colors = updated);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    // 8. Advantages
-                    FormSectionCard(
-                      title: 'المميزات (Advantages)',
-                      icon: Icons.star_outline,
-                      children: [
-                        ItemAdvantagesSection(
-                          advantages: _advantages,
-                          onAdvantagesChanged: (updated) {
-                            setState(() => _advantages = updated);
-                          },
-                        ),
-                      ],
-                    ),
-
-                    // 8. Linked Barcodes (M:M)
-                    FormSectionCard(
-                      title: 'الباركودات المرتبطة',
-                      icon: Icons.qr_code_2_outlined,
-                      children: [
-                        ItemBarcodeLinksSelector(
-                          availableBarcodes: _allBarcodes,
-                          selectedBarcodeIds: _selectedBarcodeIds,
-                          onSelectionChanged: (updated) {
-                            setState(() => _selectedBarcodeIds = updated);
-                          },
-                          onCreateBarcode: (code, label) async {
-                            final existing = _allBarcodes
-                                .where((b) => b.code == code)
-                                .firstOrNull;
-                            if (existing != null) return existing;
-
-                            final newBarcode = BarcodeEntity(
-                              id: DateTime.now().millisecondsSinceEpoch,
-                              code: code,
-                              label: label,
-                            );
-                            final ok = await _barcodesService.saveBarcode(
-                              newBarcode,
-                            );
-                            if (!ok) return null;
-                            final reloaded = await _barcodesService
-                                .getAllBarcodes();
-                            if (mounted) {
-                              setState(() => _allBarcodes = reloaded);
-                            }
-                            return reloaded
-                                .where((b) => b.code == code)
-                                .firstOrNull;
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                  footer: FormActionBar(
-                    isSubmitting: _isLoading,
-                    submitLabel: isEditing ? 'حفظ التعديلات' : 'حفظ العنصر',
-                    onSubmit: _saveItem,
-                    onCancel: () {
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
+                  )
+                else
+                  IconButton(
+                    key: const ValueKey('item_editor_header_save'),
+                    tooltip: isEditing
+                        ? l10n.itemEditorSaveChanges
+                        : l10n.itemEditorSave,
+                    onPressed: () => _saveItem(),
+                    icon: const Icon(Icons.check),
+                  ),
+                if (!isEditing)
+                  PopupMenuButton<String>(
+                    tooltip: l10n.aiSettingsConfigureButton,
+                    onSelected: (value) {
+                      if (value == 'save_new') {
+                        _saveItem(saveAndNew: true);
+                      } else if (value == 'ai_settings') {
+                        AiSettingsDialog.show(context);
                       }
                     },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'save_new',
+                        child: Text(l10n.saveAndNew),
+                      ),
+                      PopupMenuItem(
+                        value: 'ai_settings',
+                        child: Text(l10n.aiSettingsConfigureButton),
+                      ),
+                    ],
+                  )
+                else
+                  PopupMenuButton<String>(
+                    tooltip: l10n.aiSettingsConfigureButton,
+                    onSelected: (_) => AiSettingsDialog.show(context),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'ai_settings',
+                        child: Text(l10n.aiSettingsConfigureButton),
+                      ),
+                    ],
+                  ),
+              ]
+            : [
+                if (_isLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16.0),
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                    child: FilledButton.icon(
+                      key: const ValueKey('item_editor_header_save'),
+                      onPressed: () => _saveItem(),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: Text(
+                        isEditing
+                            ? l10n.itemEditorSaveChanges
+                            : l10n.itemEditorSave,
+                      ),
+                    ),
+                  ),
+                  if (!isEditing)
+                    TextButton.icon(
+                      key: const ValueKey('item_editor_header_save_new'),
+                      onPressed: () => _saveItem(saveAndNew: true),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(l10n.saveAndNew),
+                    ),
+                  PopupMenuButton<String>(
+                    tooltip: l10n.aiSettingsConfigureButton,
+                    onSelected: (value) {
+                      if (value == 'ai_settings') {
+                        AiSettingsDialog.show(context);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(
+                        value: 'ai_settings',
+                        child: Text(l10n.aiSettingsConfigureButton),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final sectionNavigation = ItemEditorSectionNavigation(
+            selectedIndex: _selectedEditorSection,
+            compact: constraints.maxWidth < 900 || constraints.maxHeight < 720,
+            labels: [
+              l10n.itemEditorSectionBasic,
+              l10n.itemEditorSectionPopularNames,
+              l10n.itemEditorSectionClassification,
+              l10n.itemEditorSectionMedia,
+              l10n.itemEditorSectionCompany,
+              l10n.itemEditorSectionDescriptions,
+              l10n.itemEditorSectionUnits,
+              l10n.itemEditorSectionColors,
+              l10n.itemEditorSectionAdvantages,
+              l10n.itemEditorSectionBarcodes,
+            ],
+            icons: const [
+              Icons.info_outline,
+              Icons.label_outline,
+              Icons.account_tree_outlined,
+              Icons.perm_media_outlined,
+              Icons.business_outlined,
+              Icons.notes_outlined,
+              Icons.straighten_outlined,
+              Icons.palette_outlined,
+              Icons.star_outline,
+              Icons.qr_code_2_outlined,
+            ],
+            onSelected: (index) {
+              setState(() => _selectedEditorSection = index);
+              final targetContext = _editorSectionKeys[index].currentContext;
+              if (targetContext != null) {
+                Scrollable.ensureVisible(
+                  targetContext,
+                  duration: const Duration(milliseconds: 250),
+                  alignment: 0.05,
+                );
+              }
+            },
+          );
+          final formContent = NotificationListener<ScrollNotification>(
+            onNotification: _handleEditorScroll,
+            child: SingleChildScrollView(
+              controller: _editorScrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Form(
+                    key: _formKey,
+                    child: ResponsiveFormGrid(
+                      header: isEditing
+                          ? null
+                          : ItemImportBar(
+                              isBusy: _isImporting || _isLoading,
+                              onImportFromFile: _importFromFile,
+                              onPasteImport: _importFromPaste,
+                              onImportFromExisting: _importFromExistingItem,
+                              onDownloadTemplate: _downloadImportTemplate,
+                            ),
+                      sections: [
+                        // 1. Basic Info & Usage Status
+                        FormSectionCard(
+                          key: _editorSectionKeys[0],
+                          title: l10n.itemEditorSectionBasic,
+                          icon: Icons.info_outline,
+                          children: [
+                            AppFormTextField(
+                              controller: _nameController,
+                              focusNode: _nameFocusNode,
+                              label: 'اسم العنصر *',
+                              icon: Icons.title,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'يرجى إدخال اسم العنصر'
+                                  : null,
+                            ),
+                            const SizedBox(height: 10),
+                            ItemAiAutofillBar(
+                              isLoading: _isAutoFilling,
+                              onAutoFill: _runAiAutoFill,
+                            ),
+                            const SizedBox(height: 12),
+                            AppFormTextField(
+                              controller: _subnameController,
+                              label: 'الاسم الفرعي / الإضافي (Subname)',
+                              icon: Icons.subtitles_outlined,
+                              hintText: 'مثال: الإصدار الثاني / الطراز الفضي',
+                            ),
+                            const SizedBox(height: 16),
+                            ItemUsageStatusSelector(
+                              value: _usageStatus,
+                              onChanged: (status) {
+                                setState(() => _usageStatus = status);
+                              },
+                            ),
+                          ],
+                        ),
+
+                        // 2. Popular / Public Names (Multiple)
+                        FormSectionCard(
+                          key: _editorSectionKeys[1],
+                          title: l10n.itemPopularNamesSectionTitle,
+                          icon: Icons.label_outline,
+                          children: [
+                            ItemPopularNamesSection(
+                              popularNames: _popularNames,
+                              onPopularNamesChanged: (updated) {
+                                setState(() => _popularNames = updated);
+                              },
+                            ),
+                          ],
+                        ),
+
+                        // 3. Department & Category Tree Classification
+                        FormSectionCard(
+                          key: _editorSectionKeys[2],
+                          title: l10n.itemEditorSectionClassification,
+                          icon: Icons.account_tree_outlined,
+                          children: [
+                            ItemDepartmentSelector(
+                              departments: _departments,
+                              selectedDepartmentId: _selectedDepartmentId,
+                              onChanged: (val) {
+                                setState(() => _selectedDepartmentId = val);
+                              },
+                              onQuickAdd: _quickAddDepartment,
+                            ),
+                            const SizedBox(height: 16),
+                            const Divider(),
+                            const SizedBox(height: 12),
+                            ItemCategorySelector(
+                              categories: _categories,
+                              selectedCategoryId: _selectedCategoryId,
+                              categoryPathBuilder: (id) => _categoriesService
+                                  .getCategoryPath(id, _categories),
+                              onChanged: (val) {
+                                setState(() => _selectedCategoryId = val);
+                              },
+                              onBrowseTree: _openCategoryTreePicker,
+                              onQuickAdd: _quickAddCategory,
+                            ),
+                          ],
+                        ),
+
+                        // 3. Media Section (Main Image, Subimages, Video)
+                        FormSectionCard(
+                          key: _editorSectionKeys[3],
+                          title: l10n.itemEditorSectionMedia,
+                          icon: Icons.perm_media_outlined,
+                          children: [
+                            ItemMediaSection(
+                              mainImageController: _mainImageController,
+                              subImages: _subImages,
+                              onSubImagesChanged: (updated) {
+                                setState(() => _subImages = updated);
+                              },
+                              videoController: _videoController,
+                            ),
+                          ],
+                        ),
+
+                        // 4. Manufacturer, Brand & Year
+                        FormSectionCard(
+                          key: _editorSectionKeys[4],
+                          title: l10n.itemEditorSectionCompany,
+                          icon: Icons.business_outlined,
+                          children: [
+                            ItemCompanyBrandSelector(
+                              companies: companies,
+                              selectedCompanyId: _selectedCompanyId,
+                              isLoading: companiesState.isDirectoryLoading,
+                              isRequired: !isEditing,
+                              companyController: _companyController,
+                              brandController: _brandController,
+                              onCompanyChanged: (id) {
+                                setState(() => _selectedCompanyId = id);
+                              },
+                              onAddCompany: _addNewCompany,
+                            ),
+                            const SizedBox(height: 12),
+                            AppFormTextField(
+                              controller: _manufactureYearController,
+                              label: 'سنة الصنع (Manufacture Year)',
+                              icon: Icons.calendar_today_outlined,
+                              keyboardType: TextInputType.number,
+                              hintText: 'مثال: 2024',
+                              validator: (v) {
+                                if (v != null && v.trim().isNotEmpty) {
+                                  final year = int.tryParse(v.trim());
+                                  if (year == null ||
+                                      year < 1900 ||
+                                      year > 2100) {
+                                    return 'يرجى إدخال سنة صنع صالحة (مثال: 2024)';
+                                  }
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+
+                        // 5. Descriptions (Short and Full)
+                        FormSectionCard(
+                          key: _editorSectionKeys[5],
+                          title: l10n.itemEditorSectionDescriptions,
+                          icon: Icons.notes_outlined,
+                          children: [
+                            AppFormTextField(
+                              controller: _shortDescriptionController,
+                              label: 'الوصف المختصر (Short Description)',
+                              icon: Icons.short_text,
+                              maxLines: 2,
+                              hintText:
+                                  'ملخص موجز يظهر في القوائم السريعة والفواتير',
+                            ),
+                            const SizedBox(height: 12),
+                            AppFormTextField(
+                              controller: _fullDescriptionController,
+                              label: 'الوصف الكامل (Full Description)',
+                              icon: Icons.description_outlined,
+                              maxLines: 4,
+                              hintText:
+                                  'شرح مفصل لكافة مواصفات العنصر وميزاته والضمان',
+                            ),
+                          ],
+                        ),
+
+                        // 6. Pricing, Stock & Units
+                        FormSectionCard(
+                          key: _editorSectionKeys[6],
+                          title: l10n.itemEditorSectionUnits,
+                          icon: Icons.price_change_outlined,
+                          children: [
+                            ItemUnitsSection(
+                              baseUnitName: _baseUnitName,
+                              onBaseUnitNameChanged: (name) {
+                                setState(() => _baseUnitName = name);
+                              },
+                              units: _units,
+                              itemId: widget.item?.id,
+                              onUnitsChanged: (updated) {
+                                setState(() => _units = updated);
+                              },
+                            ),
+                          ],
+                        ),
+
+                        // 7. Colors (Multiple Colors)
+                        FormSectionCard(
+                          key: _editorSectionKeys[7],
+                          title: l10n.itemColorsSectionTitle,
+                          icon: Icons.palette_outlined,
+                          children: [
+                            ItemColorsSection(
+                              colors: _colors,
+                              onColorsChanged: (updated) {
+                                setState(() => _colors = updated);
+                              },
+                            ),
+                          ],
+                        ),
+
+                        // 8. Advantages
+                        FormSectionCard(
+                          key: _editorSectionKeys[8],
+                          title: l10n.itemEditorSectionAdvantages,
+                          icon: Icons.star_outline,
+                          children: [
+                            ItemAdvantagesSection(
+                              advantages: _advantages,
+                              onAdvantagesChanged: (updated) {
+                                setState(() => _advantages = updated);
+                              },
+                            ),
+                          ],
+                        ),
+
+                        // 8. Linked Barcodes (M:M)
+                        FormSectionCard(
+                          key: _editorSectionKeys[9],
+                          title: l10n.itemEditorSectionBarcodes,
+                          icon: Icons.qr_code_2_outlined,
+                          children: [
+                            ItemBarcodeLinksSelector(
+                              availableBarcodes: _allBarcodes,
+                              selectedBarcodeIds: _selectedBarcodeIds,
+                              onSelectionChanged: (updated) {
+                                setState(() => _selectedBarcodeIds = updated);
+                              },
+                              onCreateBarcode: (code, label) async {
+                                final existing = _allBarcodes
+                                    .where((b) => b.code == code)
+                                    .firstOrNull;
+                                if (existing != null) return existing;
+
+                                final newBarcode = BarcodeEntity(
+                                  id: DateTime.now().millisecondsSinceEpoch,
+                                  code: code,
+                                  label: label,
+                                );
+                                final ok = await _barcodesService.saveBarcode(
+                                  newBarcode,
+                                );
+                                if (!ok) return null;
+                                final reloaded = await _barcodesService
+                                    .getAllBarcodes();
+                                if (mounted) {
+                                  setState(() => _allBarcodes = reloaded);
+                                }
+                                return reloaded
+                                    .where((b) => b.code == code)
+                                    .firstOrNull;
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          );
+          if (constraints.maxWidth < 900) {
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+                  child: sectionNavigation,
+                ),
+                Expanded(child: formContent),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: 210, child: sectionNavigation),
+              const VerticalDivider(width: 1),
+              Expanded(child: formContent),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final saveNewButton = TextButton.icon(
+              key: const ValueKey('item_editor_footer_save_new'),
+              onPressed: _isLoading ? null : () => _saveItem(saveAndNew: true),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(l10n.saveAndNew),
+            );
+            final actions = FormActionBar(
+              key: const ValueKey('item_editor_footer_actions'),
+              isSubmitting: _isLoading,
+              submitLabel: isEditing
+                  ? l10n.itemEditorSaveChanges
+                  : l10n.itemEditorSave,
+              cancelLabel: l10n.cancel,
+              onSubmit: () => _saveItem(),
+              onCancel: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                }
+              },
+            );
+
+            return Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 12),
+              child: constraints.maxWidth < 560
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!isEditing)
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: saveNewButton,
+                          ),
+                        actions,
+                      ],
+                    )
+                  : Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [if (!isEditing) saveNewButton, actions],
+                    ),
+            );
+          },
         ),
       ),
     );

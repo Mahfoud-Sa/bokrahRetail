@@ -35,6 +35,7 @@ InputDecoration buildAppInputDecoration({
 /// Standardized [TextFormField] using [buildAppInputDecoration].
 class AppFormTextField extends StatelessWidget {
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final String label;
   final IconData icon;
   final TextInputType? keyboardType;
@@ -48,6 +49,7 @@ class AppFormTextField extends StatelessWidget {
   const AppFormTextField({
     super.key,
     required this.controller,
+    this.focusNode,
     required this.label,
     required this.icon,
     this.keyboardType,
@@ -63,6 +65,7 @@ class AppFormTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
+      focusNode: focusNode,
       keyboardType: keyboardType,
       maxLines: maxLines,
       validator: validator,

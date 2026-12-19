@@ -45,6 +45,7 @@ class HomePageMeta {
         (isArabic ? 'النظام والإدارة' : 'System & Settings');
 
     final section = switch (index) {
+      22 => l10n?.sectionHome ?? (isArabic ? 'مساحة العمل' : 'Workspace'),
       17 || 18 || 20 => salesPurchases,
       >= 0 && <= 5 => accounting,
       (>= 6 && <= 10) || 14 || 15 => inventory,
@@ -61,6 +62,7 @@ class HomePageMeta {
   static String _pageTitle(AppLocalizations? l10n, int index, bool isArabic) {
     if (isArabic) {
       return switch (index) {
+        22 => l10n?.homePageTitle ?? 'الرئيسية',
         0 => 'لوحة التحكم المحاسبية',
         1 => 'المبيعات والمعاملات',
         2 => 'القيود اليومية',
@@ -87,6 +89,7 @@ class HomePageMeta {
       };
     }
     return switch (index) {
+      22 => l10n?.homePageTitle ?? 'Home',
       0 => 'Accounting Dashboard',
       1 => 'Sales & Transactions',
       2 => 'Journal Entries',
@@ -115,6 +118,7 @@ class HomePageMeta {
 
   static IconData _pageIcon(int index) {
     return switch (index) {
+      22 => Icons.home_outlined,
       0 => Icons.dashboard_outlined,
       1 => Icons.receipt_long_outlined,
       2 => Icons.edit_note_outlined,

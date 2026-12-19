@@ -356,17 +356,14 @@ class _ItemMediaSectionState extends State<ItemMediaSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 4,
           children: [
-            Flexible(
-              child: Text(
-                'الصور الإضافية والفرعية (Sub-images) (${widget.subImages.length})',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
+            Text(
+              'الصور الإضافية والفرعية (Sub-images) (${widget.subImages.length})',
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
             ),
             Wrap(
               spacing: 4,

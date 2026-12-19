@@ -1,5 +1,6 @@
 import 'package:bokrah_retailer/app/features/tools/domain/entities/accountant_tool_type.dart';
 import 'package:bokrah_retailer/app/features/tools/presentation/dialogs/cash_drawer_counter_dialog.dart';
+import 'package:bokrah_retailer/app/features/tools/presentation/dialogs/calendar_tool_dialog.dart';
 import 'package:bokrah_retailer/app/features/tools/presentation/dialogs/currency_converter_dialog.dart';
 import 'package:bokrah_retailer/app/features/tools/presentation/dialogs/depreciation_breakeven_dialog.dart';
 import 'package:bokrah_retailer/app/features/tools/presentation/dialogs/discount_calculator_dialog.dart';
@@ -24,6 +25,7 @@ Future<void> showAccountantToolDialog(
     AccountantToolType.tapeCalculator => const TapeCalculatorDialog(),
     AccountantToolType.depreciationBreakEven =>
       const DepreciationBreakEvenDialog(),
+    AccountantToolType.calendar => const CalendarToolDialog(),
   };
 
   return showDialog<void>(

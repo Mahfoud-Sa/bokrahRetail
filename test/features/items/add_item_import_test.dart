@@ -24,6 +24,52 @@ class _FakeCompaniesCubit extends Cubit<CompaniesState>
 }
 
 void main() {
+  testWidgets('AddItemPage uses compact navigation in a short window', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'language_code': 'en'});
+    final prefs = await SharedPreferences.getInstance();
+    final settingsCubit = SettingsCubit(
+      localDataSource: SettingsLocalDataSource(sharedPreferences: prefs),
+    );
+    final companiesCubit = _FakeCompaniesCubit();
+    addTearDown(() async {
+      await settingsCubit.close();
+      await companiesCubit.close();
+    });
+
+    tester.view.physicalSize = const Size(1200, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<SettingsCubit>.value(value: settingsCubit),
+          BlocProvider<CompaniesCubit>.value(value: companiesCubit),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const AddItemPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final layoutError = tester.takeException();
+    expect(
+      find.byKey(const ValueKey('item_editor_section_dropdown')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('item_editor_section_navigation')),
+      findsNothing,
+    );
+    expect(layoutError, isNull);
+  });
+
   testWidgets('AddItemPage imports CSV file into form and supports Undo', (
     tester,
   ) async {
@@ -68,6 +114,24 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      Directionality.of(
+        tester.element(find.byKey(const ValueKey('item_import_bar'))),
+      ),
+      TextDirection.ltr,
+    );
+    expect(
+      find.byKey(const ValueKey('item_editor_header_save')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('item_editor_footer_actions')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('item_editor_header_save_new')),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('item_import_file_button')));
     await tester.pumpAndSettle();
 

@@ -359,6 +359,15 @@ class HomeDesktopMenuBar extends StatelessWidget {
       style: buttonStyle,
       menuStyle: menuStyle,
       menuChildren: [
+        MenuItemButton(
+          key: const ValueKey('menu_bar_home'),
+          leadingIcon: const Icon(
+            Icons.home_outlined,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => onSelectPage(22),
+          child: Text(l10n.homePageTitle),
+        ),
         if (!isGuest)
           MenuItemButton(
             key: const ValueKey('menu_bar_sync'),
@@ -718,6 +727,16 @@ class HomeDesktopMenuBar extends StatelessWidget {
           ),
           onPressed: () => triggerTool(AccountantToolType.currencyConverter),
           child: Text(l10n.toolCurrencyConverter),
+        ),
+        const Divider(height: 1),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_calendar'),
+          leadingIcon: const Icon(
+            Icons.calendar_month_outlined,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.calendar),
+          child: Text(l10n.toolCalendar),
         ),
         const Divider(height: 1),
         MenuItemButton(

@@ -40,19 +40,28 @@ class ItemCategorySelector extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Row(
-              children: [
-                Icon(
-                  Icons.account_tree_outlined,
-                  size: 18,
-                  color: AppTheme.deepCobalt,
-                ),
-                SizedBox(width: 6),
-                Text(
-                  'الفئة من شجرة الفئات (Category Tree)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-              ],
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.account_tree_outlined,
+                    size: 18,
+                    color: AppTheme.deepCobalt,
+                  ),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'الفئة من شجرة الفئات (Category Tree)',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             Row(
               children: [

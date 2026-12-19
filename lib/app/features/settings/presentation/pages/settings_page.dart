@@ -5,6 +5,7 @@ import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/widgets/custom_app_icon_section.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/widgets/excel_downloads_section.dart';
 import 'package:bokrah_retailer/app/features/users/presentation/cubits/session_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -163,6 +164,8 @@ class SettingsPage extends StatelessWidget {
               ],
               const SizedBox(height: 20),
               const AiSettingsSection(),
+              const SizedBox(height: 20),
+              const ExcelDownloadsSection(),
               const SizedBox(height: 20),
               Card(
                 elevation: 0,

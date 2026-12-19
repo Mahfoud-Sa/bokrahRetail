@@ -3307,4 +3307,194 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get itemImportExistingEmpty =>
       'لا توجد أصناف في الدليل للاستيراد منها.';
+
+  @override
+  String get itemEditorAddTitle => 'إضافة صنف';
+  @override
+  String get itemEditorEditTitle => 'تعديل الصنف';
+  @override
+  String get itemEditorSectionBasic => 'المعلومات الأساسية';
+  @override
+  String get itemEditorSectionPopularNames => 'الأسماء الشائعة';
+  @override
+  String get itemEditorSectionClassification => 'التصنيف';
+  @override
+  String get itemEditorSectionMedia => 'الوسائط';
+  @override
+  String get itemEditorSectionCompany => 'الشركة والعلامة التجارية';
+  @override
+  String get itemEditorSectionDescriptions => 'الأوصاف';
+  @override
+  String get itemEditorSectionUnits => 'الوحدات والتحويلات';
+  @override
+  String get itemEditorSectionColors => 'الألوان';
+  @override
+  String get itemEditorSectionAdvantages => 'المميزات';
+  @override
+  String get itemEditorSectionBarcodes => 'الباركودات';
+  @override
+  String get itemEditorSave => 'حفظ الصنف';
+  @override
+  String get itemEditorSaveChanges => 'حفظ التعديلات';
+  @override
+  String get saveAndNew => 'حفظ وإضافة جديد';
+
+  @override
+  String get settingsExcelSectionTitle => 'تنزيلات Excel';
+  @override
+  String get settingsExcelSectionSubtitle =>
+      'نزّل قوالب Excel المتاحة حالياً في بكرة ريتيل.';
+  @override
+  String get settingsItemsExcelTemplateTitle => 'قالب دليل الأصناف';
+  @override
+  String get settingsItemsExcelTemplateSubtitle =>
+      'قالب لاستيراد بيانات الأصناف أو تجهيزها.';
+  @override
+  String get settingsPurchaseExcelTemplateTitle => 'قالب فاتورة الشراء';
+  @override
+  String get settingsPurchaseExcelTemplateSubtitle =>
+      'قالب لتجهيز صفوف الأصناف في فاتورة الشراء.';
+  @override
+  String get settingsExcelDownload => 'تنزيل قالب Excel';
+  @override
+  String get settingsExcelTemplateSaved => 'تم حفظ قالب Excel بنجاح.';
+  @override
+  String get settingsExcelTemplateSaveFailed => 'تعذر حفظ قالب Excel.';
+  @override
+  String get dashboardTitle => 'لوحة التحكم المحاسبية';
+  @override
+  String get dashboardLoadFailed => 'تعذر تحميل بيانات لوحة التحكم.';
+  @override
+  String get dashboardPeriodToday => 'اليوم';
+  @override
+  String get dashboardPeriod7Days => 'آخر ٧ أيام';
+  @override
+  String get dashboardPeriodThisMonth => 'هذا الشهر';
+  @override
+  String get dashboardPeriodAllTime => 'كل الفترات';
+  @override
+  String get dashboardRefresh => 'تحديث لوحة التحكم';
+  @override
+  String get dashboardSalesTotal => 'إجمالي المبيعات المسجلة';
+  @override
+  String get dashboardPurchaseTotal => 'إجمالي المشتريات المسجلة';
+  @override
+  String get dashboardUnitsSold => 'الوحدات المباعة';
+  @override
+  String get dashboardUnitsSoldNote => 'الوحدات ضمن المبيعات المكتملة';
+  @override
+  String get dashboardRecordedSalesNote =>
+      'المبيعات المكتملة خلال الفترة المحددة';
+  @override
+  String get dashboardRecordedPurchasesNote =>
+      'فواتير الشراء خلال الفترة المحددة';
+  @override
+  String get dashboardInventoryCostEstimate => 'التكلفة التقديرية للمخزون';
+  @override
+  String get dashboardInventoryEstimateNote =>
+      'الكمية الحالية × تكلفة الصنف الحالية';
+  @override
+  String get dashboardStockAlerts => 'تنبيهات المخزون';
+  @override
+  String get dashboardLowStockItems => 'أصناف منخفضة المخزون (١–٥ وحدات)';
+  @override
+  String get dashboardOutOfStockItems => 'أصناف نافدة من المخزون';
+  @override
+  String get dashboardAccountingDisclaimer =>
+      'هذه إجماليات تشغيلية وليست صافي ربح أو تدفقاً نقدياً. تكلفة المخزون تقديرية وتعتمد على تكاليف الأصناف الحالية.';
+  @override
+  String get dashboardDateLabel => 'اليوم';
+  @override
+  String get dashboardNoCurrentAlerts => 'لا توجد تنبيهات مخزون حالية.';
+  @override
+  String get dashboardOutOfStockAlert => 'نفد المخزون';
+  @override
+  String dashboardLowStockAlert(int quantity) => 'المتبقي $quantity وحدات فقط';
+  @override
+  String get dashboardRecentOperations => 'آخر العمليات';
+  @override
+  String get dashboardNoRecentOperations =>
+      'لا توجد فواتير مبيعات أو مشتريات بعد.';
+  @override
+  String dashboardSaleOperation(String reference) => 'بيع · $reference';
+  @override
+  String dashboardPurchaseOperation(String reference) => 'شراء · $reference';
+  @override
+  String get dashboardWalkInCustomer => 'عميل نقدي';
+  @override
+  String get dashboardTodayNote => 'ملاحظة اليوم';
+  @override
+  String dashboardNoteOutOfStock(int count) =>
+      'يوجد $count أصناف نافدة من المخزون. راجع احتياجات إعادة الطلب اليوم.';
+  @override
+  String dashboardNoteLowStock(int count) =>
+      'يوجد $count أصناف منخفضة المخزون. راجع احتياجات الشراء.';
+  @override
+  String get dashboardNoteHealthyStock =>
+      'لا توجد أصناف منخفضة المخزون حالياً. واصل متابعة المخزون والعمليات اليومية.';
+  @override
+  String get homePageTitle => 'الرئيسية';
+  @override
+  String get homePageSubtitle =>
+      'ملخص نشاط متجرك اليومي والأصناف التي تحتاج إلى متابعة.';
+  @override
+  String get homeQuickAccessTitle => 'الوصول السريع';
+  @override
+  String get sectionHome => 'مساحة العمل';
+  @override
+  String get homeOverviewDisclaimer =>
+      'تعكس تنبيهات المخزون الكميات الحالية. لا نعرض الربح والتدفق النقدي حتى تكتمل القيود المحاسبية اللازمة.';
+  @override
+  String get homePublicInformationTitle => 'معلومات عامة لليوم';
+  @override
+  String get homeWeatherLabel => 'الطقس';
+  @override
+  String get homeNextHolidayLabel => 'العطلة الرسمية القادمة';
+  @override
+  String get homeStoreLocationLabel => 'موقع المتجر';
+  @override
+  String get homeInformationUnavailable => 'المعلومات غير متاحة';
+  @override
+  String get homeNoUpcomingHoliday => 'لا توجد عطلة رسمية قادمة هذا العام';
+  @override
+  String get homeWeatherClear => 'صحو';
+  @override
+  String get homeWeatherCloudy => 'غائم';
+  @override
+  String get homeWeatherFog => 'ضباب';
+  @override
+  String get homeWeatherRain => 'ممطر';
+  @override
+  String get homeWeatherSnow => 'ثلوج';
+  @override
+  String get homeWeatherThunderstorm => 'عواصف رعدية';
+  @override
+  String get homeExchangeRateDisclaimer =>
+      'أسعار الصرف مضبوطة في المتجر وليست أسعاراً مباشرة من السوق.';
+  @override
+  String get homePublicInformationSources =>
+      'مصدر الطقس: MET Norway · العطلات الرسمية: Nager.Date';
+  @override
+  String get homeCalendarTitle => 'التقويم';
+  @override
+  String get homeCalendarPreviousMonth => 'الشهر السابق';
+  @override
+  String get homeCalendarNextMonth => 'الشهر التالي';
+  @override
+  String get toolCalendar => 'التقويم';
+  @override
+  String calendarNotesForDate(String date) => 'ملاحظات يوم $date';
+  @override
+  String get calendarNoteHint => 'اكتب ملاحظة لهذا اليوم';
+  @override
+  String get calendarAddNote => 'إضافة ملاحظة';
+  @override
+  String get calendarNoNotes => 'لا توجد ملاحظات لهذا اليوم';
+  @override
+  String get calendarDeleteNote => 'حذف الملاحظة';
+  @override
+  String get calendarNoteSaveError => 'تعذّر حفظ الملاحظة. حاول مرة أخرى.';
+  @override
+  String homeConfiguredExchangeRateLabel(String from, String to) =>
+      'السعر المعتمد: $from مقابل $to';
 }

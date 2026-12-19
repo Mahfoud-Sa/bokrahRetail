@@ -59,8 +59,10 @@ class _ItemCompanyBrandSelectorState extends State<ItemCompanyBrandSelector> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 4,
           children: [
             Text(
               l10n.manufacturerCompany,

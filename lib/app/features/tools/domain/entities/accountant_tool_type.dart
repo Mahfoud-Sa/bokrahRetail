@@ -10,6 +10,7 @@ enum AccountantToolType {
   currencyConverter,
   tapeCalculator,
   depreciationBreakEven,
+  calendar,
 }
 
 /// Calculation mode for VAT / Tax calculations.

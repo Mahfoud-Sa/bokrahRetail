@@ -22,6 +22,8 @@ import 'package:bokrah_retailer/app/features/users/presentation/pages/profile_pa
 import 'package:bokrah_retailer/app/features/store/presentation/pages/store_info_page.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/home/notification_page.dart';
+import 'package:bokrah_retailer/app/features/home/dashboard_page.dart';
+import 'package:bokrah_retailer/app/features/home/home_overview_page.dart';
 import 'package:bokrah_retailer/app/features/home/side_bar_item.dart';
 import 'package:bokrah_retailer/app/features/onboarding/onboarding.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_account_backstage.dart';
@@ -58,7 +60,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int selectedIndex = 0;
+  int selectedIndex = 22;
   PackageInfo? _packageInfo;
   bool isItemsExpanded = true;
   bool _isSidebarVisible = true;
@@ -363,7 +365,7 @@ class _HomePageState extends State<HomePage> {
 
     final pages = [
       // 0: Accounting Dashboard
-      const ComingSoonView.dashboard(showBackButton: false),
+      const DashboardPage(),
       // 1: Transactions & Sales
       SalesHistoryPage(
         showAppBar: false,
@@ -371,15 +373,15 @@ class _HomePageState extends State<HomePage> {
       ),
       // 2: Journal Entries
       ComingSoonView.journalEntries(
-        onBack: () => setState(() => selectedIndex = 0),
+        onBack: () => setState(() => selectedIndex = 22),
       ),
       // 3: Invoices
-      ComingSoonView.invoices(onBack: () => setState(() => selectedIndex = 0)),
+      ComingSoonView.invoices(onBack: () => setState(() => selectedIndex = 22)),
       // 4: Chart of Accounts
       const ChartOfAccountsPage(showAppBar: false),
       // 5: Financial Reports
       ComingSoonView.financialReports(
-        onBack: () => setState(() => selectedIndex = 0),
+        onBack: () => setState(() => selectedIndex = 22),
       ),
       // 6: Items
       const ItemsPage(showAppBar: false),
@@ -398,7 +400,7 @@ class _HomePageState extends State<HomePage> {
               description: isArabic
                   ? 'إدارة فريق العمل والأدوار والصلاحيات تتطلب تسجيل الدخول بحساب مسؤول معتمد.'
                   : 'Managing team members, roles, and permissions requires signing in with an authorized administrator account.',
-              onBackToDashboard: () => setState(() => selectedIndex = 0),
+              onBackToDashboard: () => setState(() => selectedIndex = 22),
             )
           : const UsersPage(),
       // 12: Profile
@@ -408,7 +410,7 @@ class _HomePageState extends State<HomePage> {
               description: isArabic
                   ? 'الملف الشخصي متاح للمستخدمين المسجلين فقط. سجل الدخول للوصول إلى بياناتك الشخصية.'
                   : 'User profiles are only available for authenticated accounts. Sign in to view and edit your profile.',
-              onBackToDashboard: () => setState(() => selectedIndex = 0),
+              onBackToDashboard: () => setState(() => selectedIndex = 22),
             )
           : const ProfilePage(showAppBar: false),
       // 13: Store Info
@@ -418,7 +420,7 @@ class _HomePageState extends State<HomePage> {
               description: isArabic
                   ? 'تعديل السجل التجاري والبيانات الضريبية للمنشأة يتطلب تسجيل الدخول بحساب مسؤول معتمد.'
                   : 'Modifying commercial registration and enterprise settings requires signing in with an authorized account.',
-              onBackToDashboard: () => setState(() => selectedIndex = 0),
+              onBackToDashboard: () => setState(() => selectedIndex = 22),
             )
           : const StoreInfoPage(),
       // 14: Category Tree
@@ -443,9 +445,13 @@ class _HomePageState extends State<HomePage> {
           ? GuestRestrictedView(
               title: AppLocalizations.of(context)!.docDesignerTitle,
               description: AppLocalizations.of(context)!.docDesignerSubtitle,
-              onBackToDashboard: () => setState(() => selectedIndex = 0),
+              onBackToDashboard: () => setState(() => selectedIndex = 22),
             )
           : const DocumentDesignerPage(embedded: true),
+      // 22: Main Home
+      HomeOverviewPage(
+        onNavigate: (index) => setState(() => selectedIndex = index),
+      ),
     ];
 
     SessionState? sessionState;
@@ -545,6 +551,15 @@ class _HomePageState extends State<HomePage> {
             child: ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
+                SidebarItem(
+                  icon: Icons.home_outlined,
+                  label: AppLocalizations.of(context)!.homePageTitle,
+                  isSelected: selectedIndex == 22,
+                  onTap: () {
+                    setState(() => selectedIndex = 22);
+                    if (isMobile) Navigator.of(context).pop();
+                  },
+                ),
                 SidebarItem(
                   key: _posTourKey,
                   icon: Icons.point_of_sale_outlined,
@@ -918,7 +933,7 @@ class _HomePageState extends State<HomePage> {
             const SingleActivator(LogicalKeyboardKey.keyB, control: true): () =>
                 setState(() => _isSidebarVisible = !_isSidebarVisible),
             const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
-                setState(() => selectedIndex = 0),
+                setState(() => selectedIndex = 22),
             const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
                 setState(() => selectedIndex = 17),
             const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>

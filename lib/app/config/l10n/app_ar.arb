@@ -1044,5 +1044,137 @@
   "itemImportPasteAnalyzeButton": "تحليل ومعاينة",
   "itemImportExistingTitle": "استيراد من صنف حالي",
   "itemImportExistingSearchHint": "ابحث بالاسم أو الاسم الفرعي أو العلامة أو الباركود...",
-  "itemImportExistingEmpty": "لا توجد أصناف في الدليل للاستيراد منها."
+  "itemImportExistingEmpty": "لا توجد أصناف في الدليل للاستيراد منها.",
+  "itemEditorAddTitle": "إضافة صنف",
+  "itemEditorEditTitle": "تعديل الصنف",
+  "itemEditorSectionBasic": "المعلومات الأساسية",
+  "itemEditorSectionPopularNames": "الأسماء الشائعة",
+  "itemEditorSectionClassification": "التصنيف",
+  "itemEditorSectionMedia": "الوسائط",
+  "itemEditorSectionCompany": "الشركة والعلامة التجارية",
+  "itemEditorSectionDescriptions": "الأوصاف",
+  "itemEditorSectionUnits": "الوحدات والتحويلات",
+  "itemEditorSectionColors": "الألوان",
+  "itemEditorSectionAdvantages": "المميزات",
+  "itemEditorSectionBarcodes": "الباركودات",
+  "itemEditorSave": "حفظ الصنف",
+  "itemEditorSaveChanges": "حفظ التعديلات",
+  "saveAndNew": "حفظ وإضافة جديد",
+  "settingsExcelSectionTitle": "تنزيلات Excel",
+  "settingsExcelSectionSubtitle": "نزّل قوالب Excel المتاحة حالياً في بكرة ريتيل.",
+  "settingsItemsExcelTemplateTitle": "قالب دليل الأصناف",
+  "settingsItemsExcelTemplateSubtitle": "قالب لاستيراد بيانات الأصناف أو تجهيزها.",
+  "settingsPurchaseExcelTemplateTitle": "قالب فاتورة الشراء",
+  "settingsPurchaseExcelTemplateSubtitle": "قالب لتجهيز صفوف الأصناف في فاتورة الشراء.",
+  "settingsExcelDownload": "تنزيل قالب Excel",
+  "settingsExcelTemplateSaved": "تم حفظ قالب Excel بنجاح.",
+  "settingsExcelTemplateSaveFailed": "تعذر حفظ قالب Excel.",
+  "dashboardTitle": "لوحة التحكم المحاسبية",
+  "dashboardLoadFailed": "تعذر تحميل بيانات لوحة التحكم.",
+  "dashboardPeriodToday": "اليوم",
+  "dashboardPeriod7Days": "آخر ٧ أيام",
+  "dashboardPeriodThisMonth": "هذا الشهر",
+  "dashboardPeriodAllTime": "كل الفترات",
+  "dashboardRefresh": "تحديث لوحة التحكم",
+  "dashboardSalesTotal": "إجمالي المبيعات المسجلة",
+  "dashboardPurchaseTotal": "إجمالي المشتريات المسجلة",
+  "dashboardUnitsSold": "الوحدات المباعة",
+  "dashboardUnitsSoldNote": "الوحدات ضمن المبيعات المكتملة",
+  "dashboardRecordedSalesNote": "المبيعات المكتملة خلال الفترة المحددة",
+  "dashboardRecordedPurchasesNote": "فواتير الشراء خلال الفترة المحددة",
+  "dashboardInventoryCostEstimate": "التكلفة التقديرية للمخزون",
+  "dashboardInventoryEstimateNote": "الكمية الحالية × تكلفة الصنف الحالية",
+  "dashboardStockAlerts": "تنبيهات المخزون",
+  "dashboardLowStockItems": "أصناف منخفضة المخزون (١–٥ وحدات)",
+  "dashboardOutOfStockItems": "أصناف نافدة من المخزون",
+  "dashboardAccountingDisclaimer": "هذه إجماليات تشغيلية وليست صافي ربح أو تدفقاً نقدياً. تكلفة المخزون تقديرية وتعتمد على تكاليف الأصناف الحالية.",
+  "dashboardDateLabel": "اليوم",
+  "dashboardNoCurrentAlerts": "لا توجد تنبيهات مخزون حالية.",
+  "dashboardOutOfStockAlert": "نفد المخزون",
+  "dashboardLowStockAlert": "المتبقي {quantity} وحدات فقط",
+  "@dashboardLowStockAlert": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardRecentOperations": "آخر العمليات",
+  "dashboardNoRecentOperations": "لا توجد فواتير مبيعات أو مشتريات بعد.",
+  "dashboardSaleOperation": "بيع · {reference}",
+  "@dashboardSaleOperation": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardPurchaseOperation": "شراء · {reference}",
+  "@dashboardPurchaseOperation": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardWalkInCustomer": "عميل نقدي",
+  "dashboardTodayNote": "ملاحظة اليوم",
+  "dashboardNoteOutOfStock": "يوجد {count} أصناف نافدة من المخزون. راجع احتياجات إعادة الطلب اليوم.",
+  "@dashboardNoteOutOfStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardNoteLowStock": "يوجد {count} أصناف منخفضة المخزون. راجع احتياجات الشراء.",
+  "@dashboardNoteLowStock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardNoteHealthyStock": "لا توجد أصناف منخفضة المخزون حالياً. واصل متابعة المخزون والعمليات اليومية.",
+  "homePageTitle": "الرئيسية",
+  "homePageSubtitle": "ملخص نشاط متجرك اليومي والأصناف التي تحتاج إلى متابعة.",
+  "homeQuickAccessTitle": "الوصول السريع",
+  "sectionHome": "مساحة العمل",
+  "homeOverviewDisclaimer": "تعكس تنبيهات المخزون الكميات الحالية. لا نعرض الربح والتدفق النقدي حتى تكتمل القيود المحاسبية اللازمة.",
+  "homePublicInformationTitle": "معلومات عامة لليوم",
+  "homeWeatherLabel": "الطقس",
+  "homeNextHolidayLabel": "العطلة الرسمية القادمة",
+  "homeStoreLocationLabel": "موقع المتجر",
+  "homeInformationUnavailable": "المعلومات غير متاحة",
+  "homeNoUpcomingHoliday": "لا توجد عطلة رسمية قادمة هذا العام",
+  "homeWeatherClear": "صحو",
+  "homeWeatherCloudy": "غائم",
+  "homeWeatherFog": "ضباب",
+  "homeWeatherRain": "ممطر",
+  "homeWeatherSnow": "ثلوج",
+  "homeWeatherThunderstorm": "عواصف رعدية",
+  "homeExchangeRateDisclaimer": "أسعار الصرف مضبوطة في المتجر وليست أسعاراً مباشرة من السوق.",
+  "homePublicInformationSources": "مصدر الطقس: MET Norway · العطلات الرسمية: Nager.Date",
+  "homeCalendarTitle": "التقويم",
+  "homeCalendarPreviousMonth": "الشهر السابق",
+  "homeCalendarNextMonth": "الشهر التالي",
+  "toolCalendar": "التقويم",
+  "calendarNotesForDate": "ملاحظات يوم {date}",
+  "@calendarNotesForDate": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "calendarNoteHint": "اكتب ملاحظة لهذا اليوم",
+  "calendarAddNote": "إضافة ملاحظة",
+  "calendarNoNotes": "لا توجد ملاحظات لهذا اليوم",
+  "calendarDeleteNote": "حذف الملاحظة",
+  "calendarNoteSaveError": "تعذّر حفظ الملاحظة. حاول مرة أخرى.",
+  "homeConfiguredExchangeRateLabel": "السعر المعتمد: {from} مقابل {to}",
+  "@homeConfiguredExchangeRateLabel": {
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  }
 }

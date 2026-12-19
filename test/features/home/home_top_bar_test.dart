@@ -174,6 +174,27 @@ Widget _buildHarness({
 }
 
 void main() {
+  testWidgets('resolves the new main home page independently', (tester) async {
+    HomePageMeta? meta;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) {
+            meta = HomePageMeta.resolve(context, 22, isArabic: true);
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+
+    expect(meta?.title, 'الرئيسية');
+    expect(meta?.section, 'مساحة العمل');
+    expect(meta?.icon, Icons.home_outlined);
+  });
+
   group('HomeDesktopTopBar', () {
     testWidgets(
       'renders calm 44px Fluent page context header with breadcrumb at start and healthy sync at end in English LTR',

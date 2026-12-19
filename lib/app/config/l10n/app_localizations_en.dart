@@ -3316,4 +3316,197 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get itemImportExistingEmpty =>
       'No catalog items available to import from.';
+
+  @override
+  String get itemEditorAddTitle => 'Add Item';
+  @override
+  String get itemEditorEditTitle => 'Edit Item';
+  @override
+  String get itemEditorSectionBasic => 'Basic Information';
+  @override
+  String get itemEditorSectionPopularNames => 'Popular Names';
+  @override
+  String get itemEditorSectionClassification => 'Classification';
+  @override
+  String get itemEditorSectionMedia => 'Media';
+  @override
+  String get itemEditorSectionCompany => 'Company & Brand';
+  @override
+  String get itemEditorSectionDescriptions => 'Descriptions';
+  @override
+  String get itemEditorSectionUnits => 'Units & Conversions';
+  @override
+  String get itemEditorSectionColors => 'Colors';
+  @override
+  String get itemEditorSectionAdvantages => 'Features';
+  @override
+  String get itemEditorSectionBarcodes => 'Barcodes';
+  @override
+  String get itemEditorSave => 'Save Item';
+  @override
+  String get itemEditorSaveChanges => 'Save Changes';
+  @override
+  String get saveAndNew => 'Save & New';
+
+  @override
+  String get settingsExcelSectionTitle => 'Excel Downloads';
+  @override
+  String get settingsExcelSectionSubtitle =>
+      'Download the Excel templates currently available in Bokrah Retail.';
+  @override
+  String get settingsItemsExcelTemplateTitle => 'Item Catalog Template';
+  @override
+  String get settingsItemsExcelTemplateSubtitle =>
+      'Template for importing or preparing item details.';
+  @override
+  String get settingsPurchaseExcelTemplateTitle => 'Purchase Invoice Template';
+  @override
+  String get settingsPurchaseExcelTemplateSubtitle =>
+      'Template for preparing purchase invoice item rows.';
+  @override
+  String get settingsExcelDownload => 'Download Excel template';
+  @override
+  String get settingsExcelTemplateSaved => 'Excel template saved successfully.';
+  @override
+  String get settingsExcelTemplateSaveFailed =>
+      'Could not save the Excel template.';
+  @override
+  String get dashboardTitle => 'Accounting Dashboard';
+  @override
+  String get dashboardLoadFailed => 'Could not load dashboard data.';
+  @override
+  String get dashboardPeriodToday => 'Today';
+  @override
+  String get dashboardPeriod7Days => 'Last 7 days';
+  @override
+  String get dashboardPeriodThisMonth => 'This month';
+  @override
+  String get dashboardPeriodAllTime => 'All time';
+  @override
+  String get dashboardRefresh => 'Refresh dashboard';
+  @override
+  String get dashboardSalesTotal => 'Recorded sales';
+  @override
+  String get dashboardPurchaseTotal => 'Recorded purchases';
+  @override
+  String get dashboardUnitsSold => 'Units sold';
+  @override
+  String get dashboardUnitsSoldNote => 'Units on completed sales';
+  @override
+  String get dashboardRecordedSalesNote => 'Completed sales in selected period';
+  @override
+  String get dashboardRecordedPurchasesNote =>
+      'Purchase invoices in selected period';
+  @override
+  String get dashboardInventoryCostEstimate => 'Estimated inventory cost';
+  @override
+  String get dashboardInventoryEstimateNote =>
+      'Current quantity × current item cost';
+  @override
+  String get dashboardStockAlerts => 'Stock alerts';
+  @override
+  String get dashboardLowStockItems => 'Low-stock items (1–5 units)';
+  @override
+  String get dashboardOutOfStockItems => 'Out-of-stock items';
+  @override
+  String get dashboardAccountingDisclaimer =>
+      'These are operational totals, not net profit or cash flow. Inventory cost is an estimate based on current item costs.';
+  @override
+  String get dashboardDateLabel => 'Today';
+  @override
+  String get dashboardNoCurrentAlerts => 'There are no current stock alerts.';
+  @override
+  String get dashboardOutOfStockAlert => 'Out of stock';
+  @override
+  String dashboardLowStockAlert(int quantity) => 'Only $quantity units remain';
+  @override
+  String get dashboardRecentOperations => 'Recent operations';
+  @override
+  String get dashboardNoRecentOperations =>
+      'No sales or purchase invoices yet.';
+  @override
+  String dashboardSaleOperation(String reference) => 'Sale · $reference';
+  @override
+  String dashboardPurchaseOperation(String reference) =>
+      'Purchase · $reference';
+  @override
+  String get dashboardWalkInCustomer => 'Walk-in customer';
+  @override
+  String get dashboardTodayNote => "Today's note";
+  @override
+  String dashboardNoteOutOfStock(int count) =>
+      '$count item(s) are out of stock. Review replenishment today.';
+  @override
+  String dashboardNoteLowStock(int count) =>
+      '$count item(s) have low stock. Consider reviewing purchase needs.';
+  @override
+  String get dashboardNoteHealthyStock =>
+      'No low-stock items are currently recorded. Keep monitoring stock and daily operations.';
+  @override
+  String get homePageTitle => 'Home';
+  @override
+  String get homePageSubtitle =>
+      "Your store's daily activity and items that need attention.";
+  @override
+  String get homeQuickAccessTitle => 'Quick access';
+  @override
+  String get sectionHome => 'Workspace';
+  @override
+  String get homeOverviewDisclaimer =>
+      'Stock alerts reflect current quantities. Profit and cash-flow totals are not shown until their underlying accounting records are complete.';
+  @override
+  String get homePublicInformationTitle => "Today's public information";
+  @override
+  String get homeWeatherLabel => 'Weather';
+  @override
+  String get homeNextHolidayLabel => 'Next public holiday';
+  @override
+  String get homeStoreLocationLabel => 'Store location';
+  @override
+  String get homeInformationUnavailable => 'Information unavailable';
+  @override
+  String get homeNoUpcomingHoliday =>
+      'No upcoming public holiday found this year';
+  @override
+  String get homeWeatherClear => 'Clear';
+  @override
+  String get homeWeatherCloudy => 'Cloudy';
+  @override
+  String get homeWeatherFog => 'Fog';
+  @override
+  String get homeWeatherRain => 'Rain';
+  @override
+  String get homeWeatherSnow => 'Snow';
+  @override
+  String get homeWeatherThunderstorm => 'Thunderstorm';
+  @override
+  String get homeExchangeRateDisclaimer =>
+      'Exchange rates are configured in this store and are not live market quotes.';
+  @override
+  String get homePublicInformationSources =>
+      'Weather data: MET Norway · Public holidays: Nager.Date';
+  @override
+  String get homeCalendarTitle => 'Calendar';
+  @override
+  String get homeCalendarPreviousMonth => 'Previous month';
+  @override
+  String get homeCalendarNextMonth => 'Next month';
+  @override
+  String get toolCalendar => 'Calendar';
+  @override
+  String calendarNotesForDate(String date) => 'Notes for $date';
+  @override
+  String get calendarNoteHint => 'Write a note for this date';
+  @override
+  String get calendarAddNote => 'Add note';
+  @override
+  String get calendarNoNotes => 'No notes for this date';
+  @override
+  String get calendarDeleteNote => 'Delete note';
+  @override
+  String get calendarNoteSaveError =>
+      'Could not save the note. Please try again.';
+  @override
+  String homeConfiguredExchangeRateLabel(String from, String to) =>
+      'Configured rate: $from to $to';
 }

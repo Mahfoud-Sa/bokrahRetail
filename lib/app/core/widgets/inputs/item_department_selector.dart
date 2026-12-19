@@ -34,19 +34,28 @@ class ItemDepartmentSelector extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Row(
-              children: [
-                Icon(
-                  Icons.domain_outlined,
-                  size: 18,
-                  color: AppTheme.actionBlue,
-                ),
-                SizedBox(width: 6),
-                Text(
-                  'القسم التابع له العنصر (Department)',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                ),
-              ],
+            Expanded(
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.domain_outlined,
+                    size: 18,
+                    color: AppTheme.actionBlue,
+                  ),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'القسم التابع له العنصر (Department)',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             TextButton.icon(
               onPressed: onQuickAdd,
