@@ -2736,4 +2736,584 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get usersAddAction => 'Add User';
+
+  @override
+  String get menuBarTools => 'Tools';
+
+  @override
+  String get toolVatCalculator => 'VAT / Tax Calculator';
+
+  @override
+  String get toolProfitMargin => 'Profit Margin & Markup';
+
+  @override
+  String get toolDiscountCalculator => 'Discount & Net Price';
+
+  @override
+  String get toolCashDrawerCounter => 'Cash Drawer Counter';
+
+  @override
+  String get toolCurrencyConverter => 'Currency Converter';
+
+  @override
+  String get toolTapeCalculator => 'Accounting Calculator';
+
+  @override
+  String get toolDepreciationBreakEven => 'Depreciation & Break-Even';
+
+  @override
+  String get toolReset => 'Reset';
+
+  @override
+  String get toolCopyResult => 'Copy Result';
+
+  @override
+  String get toolCopiedToClipboard => 'Copied to clipboard';
+
+  @override
+  String get toolClose => 'Close';
+
+  @override
+  String get toolVatSubtitle =>
+      'Calculate tax-exclusive or tax-inclusive VAT amounts (ZATCA 15% default)';
+
+  @override
+  String get toolVatModeExclusive => 'Add VAT (Exclusive)';
+
+  @override
+  String get toolVatModeInclusive => 'Extract VAT (Inclusive)';
+
+  @override
+  String get toolVatAmountLabel => 'Amount';
+
+  @override
+  String get toolVatRateLabel => 'VAT Rate (%)';
+
+  @override
+  String get toolVatNetAmount => 'Net Amount (Excl. VAT)';
+
+  @override
+  String get toolVatTaxAmount => 'VAT Amount';
+
+  @override
+  String get toolVatGrossAmount => 'Total (Incl. VAT)';
+
+  @override
+  String get toolMarginSubtitle =>
+      'Compute profit, gross margin %, markup %, or target selling price';
+
+  @override
+  String get toolMarginModeFromPrice => 'Cost & Price';
+
+  @override
+  String get toolMarginModeTargetMargin => 'Target Margin %';
+
+  @override
+  String get toolMarginModeTargetMarkup => 'Target Markup %';
+
+  @override
+  String get toolMarginCostPrice => 'Cost Price';
+
+  @override
+  String get toolMarginSellingPrice => 'Selling Price';
+
+  @override
+  String get toolMarginTargetPercent => 'Target Percentage (%)';
+
+  @override
+  String get toolMarginQuantity => 'Quantity';
+
+  @override
+  String get toolMarginUnitProfit => 'Unit Profit';
+
+  @override
+  String get toolMarginPercent => 'Profit Margin';
+
+  @override
+  String get toolMarkupPercent => 'Markup';
+
+  @override
+  String get toolMarginTotalProfit => 'Total Profit';
+
+  @override
+  String get toolMarginInvalidTarget => 'Target margin must be less than 100%';
+
+  @override
+  String get toolDiscountSubtitle =>
+      'Apply stacked percentage or fixed discounts with optional VAT';
+
+  @override
+  String get toolDiscountUnitPrice => 'Original Price';
+
+  @override
+  String get toolDiscountAddStep => 'Add Discount';
+
+  @override
+  String get toolDiscountPercentType => 'Percentage (%)';
+
+  @override
+  String get toolDiscountFixedType => 'Fixed Amount';
+
+  @override
+  String get toolDiscountGrossSubtotal => 'Subtotal Before Discount';
+
+  @override
+  String get toolDiscountTotalSaved => 'Total Discount';
+
+  @override
+  String get toolDiscountEffectiveRate => 'Effective Discount';
+
+  @override
+  String get toolDiscountNetBeforeVat => 'Net After Discount';
+
+  @override
+  String get toolDiscountFinalTotal => 'Final Total';
+
+  @override
+  String get toolCashDrawerSubtitle =>
+      'Count banknotes & coins and reconcile against expected shift cash';
+
+  @override
+  String get toolCashDrawerExpected => 'Expected Cash';
+
+  @override
+  String get toolCashDrawerCounted => 'Counted Total';
+
+  @override
+  String get toolCashDrawerVariance => 'Variance';
+
+  @override
+  String get toolCashDrawerPieces => 'Pieces';
+
+  @override
+  String get toolCashDrawerDenomination => 'Denomination';
+
+  @override
+  String get toolCashDrawerCount => 'Count';
+
+  @override
+  String get toolCashDrawerSubtotal => 'Subtotal';
+
+  @override
+  String get toolCashDrawerBalanced => 'Balanced';
+
+  @override
+  String get toolCashDrawerSurplus => 'Surplus';
+
+  @override
+  String get toolCashDrawerShortage => 'Shortage';
+
+  @override
+  String get toolCurrencySubtitle =>
+      'Convert between store currencies or test a custom exchange rate';
+
+  @override
+  String get toolCurrencyFrom => 'From Currency';
+
+  @override
+  String get toolCurrencyTo => 'To Currency';
+
+  @override
+  String get toolCurrencySwap => 'Swap Currencies';
+
+  @override
+  String get toolCurrencyExchangeRate => 'Exchange Rate';
+
+  @override
+  String get toolCurrencyUseCustomRate => 'Use Custom Rate';
+
+  @override
+  String get toolCurrencyConvertedResult => 'Converted Amount';
+
+  @override
+  String get toolTapeSubtitle =>
+      'Quick calculator with running operation tape (keyboard supported)';
+
+  @override
+  String get toolTapeHistoryTitle => 'Calculation Tape';
+
+  @override
+  String get toolTapeEmpty => 'Operations will appear here as you calculate';
+
+  @override
+  String get toolTapeClearHistory => 'Clear Tape';
+
+  @override
+  String get toolTapeCopyAll => 'Copy Tape';
+
+  @override
+  String get toolDepBeSubtitle =>
+      'Calculate fixed-asset depreciation schedules and break-even targets';
+
+  @override
+  String get toolTabDepreciation => 'Depreciation';
+
+  @override
+  String get toolTabBreakEven => 'Break-Even';
+
+  @override
+  String get toolDepMethodStraightLine => 'Straight-Line';
+
+  @override
+  String get toolDepMethodDeclining => 'Declining Balance (2x)';
+
+  @override
+  String get toolDepAssetCost => 'Asset Cost';
+
+  @override
+  String get toolDepSalvageValue => 'Salvage Value';
+
+  @override
+  String get toolDepUsefulLife => 'Useful Life (Years)';
+
+  @override
+  String get toolDepBase => 'Depreciable Base';
+
+  @override
+  String get toolDepFirstYear => 'Year 1 Expense';
+
+  @override
+  String get toolDepMonthlyAvg => 'Monthly Average';
+
+  @override
+  String get toolDepYear => 'Year';
+
+  @override
+  String get toolDepOpening => 'Opening';
+
+  @override
+  String get toolDepExpense => 'Expense';
+
+  @override
+  String get toolDepAccumulated => 'Accumulated';
+
+  @override
+  String get toolDepClosing => 'Closing';
+
+  @override
+  String get toolDepInvalidInput =>
+      'Asset cost and useful life must be > 0, and salvage value ≤ asset cost';
+
+  @override
+  String get toolBeFixedCosts => 'Fixed Costs';
+
+  @override
+  String get toolBeSellingPrice => 'Selling Price / Unit';
+
+  @override
+  String get toolBeVariableCost => 'Variable Cost / Unit';
+
+  @override
+  String get toolBeTargetProfit => 'Target Profit (Optional)';
+
+  @override
+  String get toolBeContributionMargin => 'Contribution Margin / Unit';
+
+  @override
+  String get toolBeUnits => 'Break-Even Units';
+
+  @override
+  String get toolBeRevenue => 'Break-Even Revenue';
+
+  @override
+  String get toolBeTargetUnits => 'Units for Target Profit';
+
+  @override
+  String get toolBeTargetRevenue => 'Revenue for Target Profit';
+
+  @override
+  String get toolBeNotViable =>
+      'Selling price must be greater than variable cost per unit';
+
+  @override
+  String get itemUnitsHelpTooltip => 'How item units work';
+
+  @override
+  String get itemUnitsHelpTitle => 'How Item Units Work';
+
+  @override
+  String get itemUnitsHelpStep1Title => '1. Base Unit';
+
+  @override
+  String get itemUnitsHelpStep1Body =>
+      'The smallest unit used to track inventory and sales (e.g. piece, meter, kg). Saved directly on the item.';
+
+  @override
+  String get itemUnitsHelpStep2Title => '2. Additional Packaging Units';
+
+  @override
+  String get itemUnitsHelpStep2Body =>
+      'Add larger units by entering a name and conversion factor relative to an existing unit (e.g. Roll = 305 Meter). You can add multiple sizes with the same name (e.g. 305m Roll and 500m Roll).';
+
+  @override
+  String get itemUnitsHelpStep3Title => '3. Chaining Units';
+
+  @override
+  String get itemUnitsHelpStep3Body =>
+      'Pick any previously added unit from the dropdown to build a conversion chain automatically (e.g. Carton = 12 Roll = 3660 Meter).';
+
+  @override
+  String get itemUnitsHelpStep4Title => '4. Custom Label (Optional)';
+
+  @override
+  String get itemUnitsHelpStep4Body =>
+      'When units share a name with different sizes, the system distinguishes them automatically and lets you set a custom label via the label icon.';
+
+  @override
+  String get itemUnitsHelpExampleTitle => 'Quick Example (Network Cable)';
+
+  @override
+  String get itemUnitsHelpExampleBody =>
+      'Base: Meter\n• Roll = 305 Meter\n• Roll = 500 Meter\n• Carton = 12 Roll (305 Meter) = 3660 Meter';
+
+  @override
+  String get aiAutoFillButton => 'AI Auto-Fill';
+
+  @override
+  String get aiAutoFillLoading => 'Analyzing...';
+
+  @override
+  String get aiAutoFillEnterNameFirst =>
+      'Please enter the item name first to generate suggestions';
+
+  @override
+  String get aiAutoFillDialogTitle => 'AI Auto-Fill Suggestions';
+
+  @override
+  String get aiAutoFillDialogSubtitle =>
+      'Review suggested fields and choose what to apply (empty fields are selected by default)';
+
+  @override
+  String get aiAutoFillSourceGemini => 'Gemini AI';
+
+  @override
+  String get aiAutoFillSourceOpenAi => 'OpenAI';
+
+  @override
+  String get aiAutoFillSourceOffline => 'Smart Offline Engine';
+
+  @override
+  String get aiAutoFillFallbackNotice =>
+      'Remote AI was unavailable; smart offline suggestions were generated automatically.';
+
+  @override
+  String get aiAutoFillAlreadyFilledHint => 'Already filled — check to replace';
+
+  @override
+  String get aiAutoFillApplySelected => 'Apply Selected';
+
+  @override
+  String get aiAutoFillAppliedSuccess => 'AI suggestions applied successfully';
+
+  @override
+  String get aiAutoFillUndo => 'Undo';
+
+  @override
+  String get aiAutoFillUndone => 'AI auto-fill undone';
+
+  @override
+  String get aiAutoFillSelectEmptyOnly => 'Empty only';
+
+  @override
+  String get aiAutoFillSelectAll => 'Select all';
+
+  @override
+  String get aiAutoFillFieldSubname => 'Subname';
+
+  @override
+  String get aiAutoFillFieldUsageStatus => 'Usage Status';
+
+  @override
+  String get aiAutoFillFieldPopularNames => 'Popular Names';
+
+  @override
+  String get aiAutoFillFieldDepartment => 'Department';
+
+  @override
+  String get aiAutoFillFieldCategory => 'Category';
+
+  @override
+  String get aiAutoFillFieldCompany => 'Company';
+
+  @override
+  String get aiAutoFillFieldBrand => 'Brand';
+
+  @override
+  String get aiAutoFillFieldYear => 'Manufacture Year';
+
+  @override
+  String get aiAutoFillFieldShortDescription => 'Short Description';
+
+  @override
+  String get aiAutoFillFieldFullDescription => 'Full Description';
+
+  @override
+  String get aiAutoFillFieldUnits => 'Units & Packaging';
+
+  @override
+  String get aiAutoFillFieldColors => 'Colors';
+
+  @override
+  String get aiAutoFillFieldAdvantages => 'Advantages';
+
+  @override
+  String get aiSettingsSectionTitle => 'AI Item Auto-Fill';
+
+  @override
+  String get aiSettingsSectionSubtitle =>
+      'Auto-fill item details from the item name using Gemini or OpenAI, with automatic smart offline fallback.';
+
+  @override
+  String get aiSettingsProviderLabel => 'AI Provider';
+
+  @override
+  String get aiSettingsProviderOffline => 'Smart Offline';
+
+  @override
+  String get aiSettingsProviderGemini => 'Gemini';
+
+  @override
+  String get aiSettingsProviderOpenAi => 'OpenAI';
+
+  @override
+  String get aiSettingsApiKeyLabel => 'API Key';
+
+  @override
+  String get aiSettingsApiKeyHint =>
+      'Enter your API key (optional — smart offline mode runs automatically without one)';
+
+  @override
+  String get aiSettingsModelLabel => 'Model Name (Optional)';
+
+  @override
+  String get aiSettingsBaseUrlLabel => 'Custom Base URL (Optional)';
+
+  @override
+  String get aiSettingsSavedMessage => 'AI settings saved';
+
+  @override
+  String get aiSettingsConfigureButton => 'AI Settings';
+
+  @override
+  String get aiSettingsSaveFailed => 'Could not save AI settings';
+
+  @override
+  String get itemImportBannerTitle => 'Quick Import';
+
+  @override
+  String get itemImportBannerSubtitle =>
+      'Import an item to fill this form, or bulk-import from Excel, CSV, JSON, clipboard, or existing items.';
+
+  @override
+  String get itemImportFromFileButton => 'Excel / CSV / JSON';
+
+  @override
+  String get itemImportPasteButton => 'Paste Data';
+
+  @override
+  String get itemImportFromExistingButton => 'From Existing';
+
+  @override
+  String get itemImportDownloadTemplateButton => 'Template';
+
+  @override
+  String get itemImportTemplateExcel => 'Excel Template (.xlsx)';
+
+  @override
+  String get itemImportTemplateCsv => 'CSV Template (.csv)';
+
+  @override
+  String get itemImportTemplateJson => 'JSON Template (.json)';
+
+  @override
+  String get itemImportTemplateSaved => 'Template saved successfully';
+
+  @override
+  String get itemImportTemplateSaveFailed => 'Could not save template file';
+
+  @override
+  String get itemImportErrorReadFailed => 'Could not read the selected file.';
+
+  @override
+  String get itemImportErrorInvalidFile =>
+      'Invalid or unsupported file format.';
+
+  @override
+  String get itemImportErrorEmptyFile => 'No item rows were found to import.';
+
+  @override
+  String get itemImportErrorMissingColumns =>
+      'Required \'Item Name\' column was not detected.';
+
+  @override
+  String get itemImportPreviewTitle => 'Import Items Preview';
+
+  @override
+  String get itemImportSummaryTotal => 'Total';
+
+  @override
+  String get itemImportSummaryReady => 'Ready';
+
+  @override
+  String get itemImportSummaryIssues => 'Issues';
+
+  @override
+  String get itemImportFilterAll => 'All';
+
+  @override
+  String get itemImportFilterReady => 'Ready';
+
+  @override
+  String get itemImportFilterIssues => 'Issues';
+
+  @override
+  String get itemImportFillFormButton => 'Fill Form';
+
+  @override
+  String get itemImportBulkSaveButton => 'Import Selected';
+
+  @override
+  String get itemImportIssueMissingName => 'Missing item name';
+
+  @override
+  String get itemImportIssueInvalidYear => 'Invalid manufacture year';
+
+  @override
+  String get itemImportIssueInvalidPrice => 'Invalid price or quantity';
+
+  @override
+  String get itemImportFormFilledSuccess => 'Item details loaded into form';
+
+  @override
+  String get itemImportFormFilledUndone => 'Imported form values undone';
+
+  @override
+  String get itemImportBulkSuccessPrefix => 'Imported items:';
+
+  @override
+  String get itemImportBulkFailed => 'Failed to import selected items.';
+
+  @override
+  String get itemImportPasteTitle => 'Paste Spreadsheet, CSV, or JSON';
+
+  @override
+  String get itemImportPasteSubtitle =>
+      'Paste rows copied from Excel / Google Sheets (tab-separated), CSV text, or JSON.';
+
+  @override
+  String get itemImportPasteHint => 'Item Name\tBase Unit\tSell Price\tBarcode';
+
+  @override
+  String get itemImportPasteAnalyzeButton => 'Analyze & Preview';
+
+  @override
+  String get itemImportExistingTitle => 'Import from Existing Item';
+
+  @override
+  String get itemImportExistingSearchHint =>
+      'Search by name, subname, brand, or barcode...';
+
+  @override
+  String get itemImportExistingEmpty =>
+      'No catalog items available to import from.';
 }

@@ -2723,4 +2723,588 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get usersAddAction => 'إضافة مستخدم';
+
+  @override
+  String get menuBarTools => 'الأدوات';
+
+  @override
+  String get toolVatCalculator => 'حاسبة ضريبة القيمة المضافة';
+
+  @override
+  String get toolProfitMargin => 'هامش الربح والتسعير';
+
+  @override
+  String get toolDiscountCalculator => 'حاسبة الخصومات وصافي السعر';
+
+  @override
+  String get toolCashDrawerCounter => 'عدّاد الصندوق وتسوية الوردية';
+
+  @override
+  String get toolCurrencyConverter => 'محوّل العملات';
+
+  @override
+  String get toolTapeCalculator => 'آلة حاسبة محاسبية';
+
+  @override
+  String get toolDepreciationBreakEven => 'الإهلاك ونقطة التعادل';
+
+  @override
+  String get toolReset => 'إعادة تعيين';
+
+  @override
+  String get toolCopyResult => 'نسخ النتيجة';
+
+  @override
+  String get toolCopiedToClipboard => 'تم النسخ إلى الحافظة';
+
+  @override
+  String get toolClose => 'إغلاق';
+
+  @override
+  String get toolVatSubtitle =>
+      'احسب الضريبة المضافة أو استخرجها من المبلغ الشامل (افتراضي 15%)';
+
+  @override
+  String get toolVatModeExclusive => 'إضافة الضريبة (غير شامل)';
+
+  @override
+  String get toolVatModeInclusive => 'استخراج الضريبة (شامل)';
+
+  @override
+  String get toolVatAmountLabel => 'المبلغ';
+
+  @override
+  String get toolVatRateLabel => 'نسبة الضريبة (%)';
+
+  @override
+  String get toolVatNetAmount => 'المبلغ الصافي (قبل الضريبة)';
+
+  @override
+  String get toolVatTaxAmount => 'قيمة الضريبة';
+
+  @override
+  String get toolVatGrossAmount => 'الإجمالي (شامل الضريبة)';
+
+  @override
+  String get toolMarginSubtitle =>
+      'احسب الربح ونسبة الهامش ونسبة الزيادة أو سعر البيع المستهدف';
+
+  @override
+  String get toolMarginModeFromPrice => 'التكلفة وسعر البيع';
+
+  @override
+  String get toolMarginModeTargetMargin => 'هامش ربح مستهدف %';
+
+  @override
+  String get toolMarginModeTargetMarkup => 'نسبة زيادة مستهدفة %';
+
+  @override
+  String get toolMarginCostPrice => 'سعر التكلفة';
+
+  @override
+  String get toolMarginSellingPrice => 'سعر البيع';
+
+  @override
+  String get toolMarginTargetPercent => 'النسبة المستهدفة (%)';
+
+  @override
+  String get toolMarginQuantity => 'الكمية';
+
+  @override
+  String get toolMarginUnitProfit => 'ربح الوحدة';
+
+  @override
+  String get toolMarginPercent => 'هامش الربح';
+
+  @override
+  String get toolMarkupPercent => 'نسبة الزيادة';
+
+  @override
+  String get toolMarginTotalProfit => 'إجمالي الربح';
+
+  @override
+  String get toolMarginInvalidTarget =>
+      'يجب أن يكون هامش الربح المستهدف أقل من 100%';
+
+  @override
+  String get toolDiscountSubtitle =>
+      'طبّق خصومات متتابعة (نسبة مئوية أو مبلغ ثابت) مع ضريبة اختيارية';
+
+  @override
+  String get toolDiscountUnitPrice => 'السعر الأصلي';
+
+  @override
+  String get toolDiscountAddStep => 'إضافة خصم';
+
+  @override
+  String get toolDiscountPercentType => 'نسبة (%)';
+
+  @override
+  String get toolDiscountFixedType => 'مبلغ ثابت';
+
+  @override
+  String get toolDiscountGrossSubtotal => 'المجموع قبل الخصم';
+
+  @override
+  String get toolDiscountTotalSaved => 'إجمالي الخصم';
+
+  @override
+  String get toolDiscountEffectiveRate => 'نسبة الخصم الفعلية';
+
+  @override
+  String get toolDiscountNetBeforeVat => 'الصافي بعد الخصم';
+
+  @override
+  String get toolDiscountFinalTotal => 'الإجمالي النهائي';
+
+  @override
+  String get toolCashDrawerSubtitle =>
+      'عدّ الفئات النقدية ومطابقتها مع الرصيد المتوقع للصندوق';
+
+  @override
+  String get toolCashDrawerExpected => 'النقد المتوقع';
+
+  @override
+  String get toolCashDrawerCounted => 'الإجمالي المعدود';
+
+  @override
+  String get toolCashDrawerVariance => 'الفرق';
+
+  @override
+  String get toolCashDrawerPieces => 'القطع';
+
+  @override
+  String get toolCashDrawerDenomination => 'الفئة';
+
+  @override
+  String get toolCashDrawerCount => 'العدد';
+
+  @override
+  String get toolCashDrawerSubtotal => 'المجموع';
+
+  @override
+  String get toolCashDrawerBalanced => 'مطابق';
+
+  @override
+  String get toolCashDrawerSurplus => 'فائض';
+
+  @override
+  String get toolCashDrawerShortage => 'عجز';
+
+  @override
+  String get toolCurrencySubtitle =>
+      'حوّل بين عملات المتجر أو جرّب سعر صرف مخصص';
+
+  @override
+  String get toolCurrencyFrom => 'من عملة';
+
+  @override
+  String get toolCurrencyTo => 'إلى عملة';
+
+  @override
+  String get toolCurrencySwap => 'تبديل العملتين';
+
+  @override
+  String get toolCurrencyExchangeRate => 'سعر الصرف';
+
+  @override
+  String get toolCurrencyUseCustomRate => 'استخدام سعر صرف مخصص';
+
+  @override
+  String get toolCurrencyConvertedResult => 'المبلغ المحوّل';
+
+  @override
+  String get toolTapeSubtitle =>
+      'آلة حاسبة سريعة مع سجل عمليات محاسبي (تدعم لوحة المفاتيح)';
+
+  @override
+  String get toolTapeHistoryTitle => 'سجل العمليات';
+
+  @override
+  String get toolTapeEmpty => 'ستظهر العمليات المحاسبية هنا أثناء الحساب';
+
+  @override
+  String get toolTapeClearHistory => 'مسح السجل';
+
+  @override
+  String get toolTapeCopyAll => 'نسخ السجل';
+
+  @override
+  String get toolDepBeSubtitle =>
+      'احسب جداول إهلاك الأصول الثابتة ونقطة التعادل للمبيعات';
+
+  @override
+  String get toolTabDepreciation => 'الإهلاك';
+
+  @override
+  String get toolTabBreakEven => 'نقطة التعادل';
+
+  @override
+  String get toolDepMethodStraightLine => 'القسط الثابت';
+
+  @override
+  String get toolDepMethodDeclining => 'القسط المتناقص (المضاعف)';
+
+  @override
+  String get toolDepAssetCost => 'تكلفة الأصل';
+
+  @override
+  String get toolDepSalvageValue => 'القيمة التخريدية';
+
+  @override
+  String get toolDepUsefulLife => 'العمر الإنتاجي (سنوات)';
+
+  @override
+  String get toolDepBase => 'القيمة القابلة للإهلاك';
+
+  @override
+  String get toolDepFirstYear => 'إهلاك السنة الأولى';
+
+  @override
+  String get toolDepMonthlyAvg => 'المتوسط الشهري';
+
+  @override
+  String get toolDepYear => 'السنة';
+
+  @override
+  String get toolDepOpening => 'الافتتاحي';
+
+  @override
+  String get toolDepExpense => 'الإهلاك';
+
+  @override
+  String get toolDepAccumulated => 'المجمع';
+
+  @override
+  String get toolDepClosing => 'الختامي';
+
+  @override
+  String get toolDepInvalidInput =>
+      'يجب أن تكون تكلفة الأصل والعمر أكبر من صفر، والقيمة التخريدية أقل أو تساوي التكلفة';
+
+  @override
+  String get toolBeFixedCosts => 'التكاليف الثابتة';
+
+  @override
+  String get toolBeSellingPrice => 'سعر بيع الوحدة';
+
+  @override
+  String get toolBeVariableCost => 'التكلفة المتغيرة للوحدة';
+
+  @override
+  String get toolBeTargetProfit => 'الربح المستهدف (اختياري)';
+
+  @override
+  String get toolBeContributionMargin => 'هامش المساهمة للوحدة';
+
+  @override
+  String get toolBeUnits => 'وحدات التعادل';
+
+  @override
+  String get toolBeRevenue => 'إيرادات التعادل';
+
+  @override
+  String get toolBeTargetUnits => 'الوحدات لتحقيق الربح المستهدف';
+
+  @override
+  String get toolBeTargetRevenue => 'الإيرادات لتحقيق الربح المستهدف';
+
+  @override
+  String get toolBeNotViable =>
+      'يجب أن يكون سعر البيع أكبر من التكلفة المتغيرة للوحدة';
+
+  @override
+  String get itemUnitsHelpTooltip => 'شرح وحدات الصنف';
+
+  @override
+  String get itemUnitsHelpTitle => 'كيف تعمل وحدات الصنف؟';
+
+  @override
+  String get itemUnitsHelpStep1Title => '1. الوحدة الأساسية';
+
+  @override
+  String get itemUnitsHelpStep1Body =>
+      'أصغر وحدة يُحسب بها المخزون والبيع (مثل: حبة، متر، كيلوجرام)، وتُحفظ مباشرة مع الصنف.';
+
+  @override
+  String get itemUnitsHelpStep2Title => '2. وحدات التعبئة الإضافية';
+
+  @override
+  String get itemUnitsHelpStep2Body =>
+      'أضف وحدات أكبر بكتابة اسمها ومعامل التحويل من وحدة موجودة (مثل: لفة = 305 متر). يمكنك إضافة أكثر من مقاس بنفس الاسم مثل لفة 305 متر ولفة 500 متر.';
+
+  @override
+  String get itemUnitsHelpStep3Title => '3. ربط وحدة بوحدة أخرى';
+
+  @override
+  String get itemUnitsHelpStep3Body =>
+      'اختر أي وحدة مضافة سابقاً من القائمة المنسدلة لبناء سلسلة تحويل تلقائية (مثل: كرتون = 12 لفة = 3660 متر).';
+
+  @override
+  String get itemUnitsHelpStep4Title => '4. التسمية المميزة (اختياري)';
+
+  @override
+  String get itemUnitsHelpStep4Body =>
+      'عند تكرار اسم الوحدة بمقاسات مختلفة يميّزها النظام تلقائياً، ويمكنك تعيين اسم مخصص لها من أيقونة التسمية.';
+
+  @override
+  String get itemUnitsHelpExampleTitle => 'مثال سريع (سلك شبكة)';
+
+  @override
+  String get itemUnitsHelpExampleBody =>
+      'الأساسية: متر\n• لفة = 305 متر\n• لفة = 500 متر\n• كرتون = 12 لفة (305 متر) = 3660 متر';
+
+  @override
+  String get aiAutoFillButton => 'تعبئة ذكية بالذكاء الاصطناعي';
+
+  @override
+  String get aiAutoFillLoading => 'جاري التحليل...';
+
+  @override
+  String get aiAutoFillEnterNameFirst =>
+      'يرجى إدخال اسم العنصر أولاً لتوليد الاقتراحات';
+
+  @override
+  String get aiAutoFillDialogTitle => 'اقتراحات التعبئة الذكية';
+
+  @override
+  String get aiAutoFillDialogSubtitle =>
+      'راجع الحقول المقترحة واختر ما تريد تطبيقه (الحقول الفارغة محددة تلقائياً)';
+
+  @override
+  String get aiAutoFillSourceGemini => 'Gemini AI';
+
+  @override
+  String get aiAutoFillSourceOpenAi => 'OpenAI';
+
+  @override
+  String get aiAutoFillSourceOffline => 'المحرك الذكي المحلي';
+
+  @override
+  String get aiAutoFillFallbackNotice =>
+      'تعذّر الاتصال بالذكاء الاصطناعي؛ تم استخدام المحرك الذكي المحلي تلقائياً.';
+
+  @override
+  String get aiAutoFillAlreadyFilledHint => 'مُعبأ مسبقاً — حدده للاستبدال';
+
+  @override
+  String get aiAutoFillApplySelected => 'تطبيق المحدد';
+
+  @override
+  String get aiAutoFillAppliedSuccess =>
+      'تم تطبيق اقتراحات الذكاء الاصطناعي بنجاح';
+
+  @override
+  String get aiAutoFillUndo => 'تراجع';
+
+  @override
+  String get aiAutoFillUndone => 'تم التراجع عن التعبئة الذكية';
+
+  @override
+  String get aiAutoFillSelectEmptyOnly => 'الفارغة فقط';
+
+  @override
+  String get aiAutoFillSelectAll => 'تحديد الكل';
+
+  @override
+  String get aiAutoFillFieldSubname => 'الاسم الفرعي';
+
+  @override
+  String get aiAutoFillFieldUsageStatus => 'حالة الاستخدام';
+
+  @override
+  String get aiAutoFillFieldPopularNames => 'الأسماء الشعبية';
+
+  @override
+  String get aiAutoFillFieldDepartment => 'القسم';
+
+  @override
+  String get aiAutoFillFieldCategory => 'الفئة';
+
+  @override
+  String get aiAutoFillFieldCompany => 'الشركة المصنعة';
+
+  @override
+  String get aiAutoFillFieldBrand => 'العلامة التجارية';
+
+  @override
+  String get aiAutoFillFieldYear => 'سنة الصنع';
+
+  @override
+  String get aiAutoFillFieldShortDescription => 'الوصف المختصر';
+
+  @override
+  String get aiAutoFillFieldFullDescription => 'الوصف الكامل';
+
+  @override
+  String get aiAutoFillFieldUnits => 'الوحدات والتعبئة';
+
+  @override
+  String get aiAutoFillFieldColors => 'الألوان';
+
+  @override
+  String get aiAutoFillFieldAdvantages => 'المميزات';
+
+  @override
+  String get aiSettingsSectionTitle => 'التعبئة الذكية بالذكاء الاصطناعي';
+
+  @override
+  String get aiSettingsSectionSubtitle =>
+      'أكمل بيانات الأصناف تلقائياً حسب اسم الصنف باستخدام Gemini أو OpenAI مع دعم كامل للوضع المحلي دون إنترنت.';
+
+  @override
+  String get aiSettingsProviderLabel => 'مزود الذكاء الاصطناعي';
+
+  @override
+  String get aiSettingsProviderOffline => 'محلي ذكي (بدون مفتاح)';
+
+  @override
+  String get aiSettingsProviderGemini => 'Gemini';
+
+  @override
+  String get aiSettingsProviderOpenAi => 'OpenAI';
+
+  @override
+  String get aiSettingsApiKeyLabel => 'مفتاح API';
+
+  @override
+  String get aiSettingsApiKeyHint =>
+      'أدخل مفتاح API الخاص بك (اختياري — بدونه يعمل الوضع المحلي تلقائياً)';
+
+  @override
+  String get aiSettingsModelLabel => 'اسم النموذج (اختياري)';
+
+  @override
+  String get aiSettingsBaseUrlLabel => 'رابط الخادم المخصص (اختياري)';
+
+  @override
+  String get aiSettingsSavedMessage => 'تم حفظ إعدادات الذكاء الاصطناعي';
+
+  @override
+  String get aiSettingsConfigureButton => 'إعدادات الذكاء الاصطناعي';
+
+  @override
+  String get aiSettingsSaveFailed => 'تعذر حفظ إعدادات الذكاء الاصطناعي';
+
+  @override
+  String get itemImportBannerTitle => 'استيراد سريع للأصناف';
+
+  @override
+  String get itemImportBannerSubtitle =>
+      'استورد صنفاً لتعبئة هذا النموذج، أو استورد عدة أصناف دفعة واحدة من Excel أو CSV أو JSON أو الحافظة أو من صنف حالي.';
+
+  @override
+  String get itemImportFromFileButton => 'ملف Excel / CSV / JSON';
+
+  @override
+  String get itemImportPasteButton => 'لصق بيانات';
+
+  @override
+  String get itemImportFromExistingButton => 'نسخ من صنف حالي';
+
+  @override
+  String get itemImportDownloadTemplateButton => 'تحميل قالب';
+
+  @override
+  String get itemImportTemplateExcel => 'قالب Excel (.xlsx)';
+
+  @override
+  String get itemImportTemplateCsv => 'قالب CSV (.csv)';
+
+  @override
+  String get itemImportTemplateJson => 'قالب JSON (.json)';
+
+  @override
+  String get itemImportTemplateSaved => 'تم حفظ القالب بنجاح';
+
+  @override
+  String get itemImportTemplateSaveFailed => 'تعذر حفظ ملف القالب';
+
+  @override
+  String get itemImportErrorReadFailed => 'تعذر قراءة الملف المحدد.';
+
+  @override
+  String get itemImportErrorInvalidFile =>
+      'صيغة الملف غير صالحة أو غير مدعومة.';
+
+  @override
+  String get itemImportErrorEmptyFile => 'لم يتم العثور على أصناف للاستيراد.';
+
+  @override
+  String get itemImportErrorMissingColumns =>
+      'لم يتم العثور على عمود \'اسم الصنف\' المطلوب.';
+
+  @override
+  String get itemImportPreviewTitle => 'معاينة استيراد الأصناف';
+
+  @override
+  String get itemImportSummaryTotal => 'الإجمالي';
+
+  @override
+  String get itemImportSummaryReady => 'جاهز';
+
+  @override
+  String get itemImportSummaryIssues => 'مشاكل';
+
+  @override
+  String get itemImportFilterAll => 'الكل';
+
+  @override
+  String get itemImportFilterReady => 'الجاهزة';
+
+  @override
+  String get itemImportFilterIssues => 'المشاكل';
+
+  @override
+  String get itemImportFillFormButton => 'تعبئة النموذج';
+
+  @override
+  String get itemImportBulkSaveButton => 'استيراد المحدد';
+
+  @override
+  String get itemImportIssueMissingName => 'اسم الصنف مفقود';
+
+  @override
+  String get itemImportIssueInvalidYear => 'سنة الصنع غير صالحة';
+
+  @override
+  String get itemImportIssueInvalidPrice => 'السعر أو الكمية غير صالحة';
+
+  @override
+  String get itemImportFormFilledSuccess =>
+      'تمت تعبئة النموذج من البيانات المستوردة';
+
+  @override
+  String get itemImportFormFilledUndone => 'تم التراجع عن تعبئة الاستيراد';
+
+  @override
+  String get itemImportBulkSuccessPrefix => 'تم استيراد الأصناف:';
+
+  @override
+  String get itemImportBulkFailed => 'تعذر استيراد الأصناف المحددة.';
+
+  @override
+  String get itemImportPasteTitle => 'لصق بيانات جدول أو CSV أو JSON';
+
+  @override
+  String get itemImportPasteSubtitle =>
+      'ألصق صفوفاً منسوخة من Excel أو Google Sheets أو نص CSV أو JSON.';
+
+  @override
+  String get itemImportPasteHint =>
+      'اسم الصنف\tالوحدة الأساسية\tسعر البيع\tالباركود';
+
+  @override
+  String get itemImportPasteAnalyzeButton => 'تحليل ومعاينة';
+
+  @override
+  String get itemImportExistingTitle => 'استيراد من صنف حالي';
+
+  @override
+  String get itemImportExistingSearchHint =>
+      'ابحث بالاسم أو الاسم الفرعي أو العلامة أو الباركود...';
+
+  @override
+  String get itemImportExistingEmpty =>
+      'لا توجد أصناف في الدليل للاستيراد منها.';
 }
