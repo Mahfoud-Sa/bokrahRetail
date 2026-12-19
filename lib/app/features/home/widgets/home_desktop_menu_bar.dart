@@ -1,9 +1,11 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
+import 'package:bokrah_retailer/app/features/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -13,7 +15,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 ///
 /// - Start: `Home` tab (shows sidebar, with Fluent active pill) + vertical
 ///   divider + [MenuBar] command menus (`File`, `Sales & Purchases`,
-///   `Inventory`, `Accounting`, `View`, `Settings`, `Help`).
+///   `Inventory`, `Accounting`, `Tools`, `View`, `Settings`, `Help`).
 /// - End (Fluent Global Utility Cluster): conditional compact Update Available
 ///   pill, `32x32` Notifications icon button, and compact [HomeUserAccountMenu]
 ///   (`28px` avatar + operator name on screens `>= 1100px`, collapsing to
@@ -39,11 +41,13 @@ class HomeDesktopMenuBar extends StatelessWidget {
   final VoidCallback onOpenUpdates;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenSettings;
+  final VoidCallback? onOpenAiSettings;
   final VoidCallback onOpenStoreProfile;
   final VoidCallback onAddStore;
   final VoidCallback onOpenDocumentDesigner;
   final VoidCallback? onOpenCurrencies;
   final VoidCallback? onOpenUsers;
+  final ValueChanged<AccountantToolType>? onOpenTool;
   final VoidCallback onOpenOnboarding;
   final VoidCallback onOpenKeyboardShortcuts;
   final VoidCallback onShowAppInfo;
@@ -71,11 +75,13 @@ class HomeDesktopMenuBar extends StatelessWidget {
     required this.onOpenUpdates,
     required this.onOpenProfile,
     required this.onOpenSettings,
+    this.onOpenAiSettings,
     required this.onOpenStoreProfile,
     required this.onAddStore,
     required this.onOpenDocumentDesigner,
     this.onOpenCurrencies,
     this.onOpenUsers,
+    this.onOpenTool,
     required this.onOpenOnboarding,
     required this.onOpenKeyboardShortcuts,
     required this.onShowAppInfo,
@@ -175,6 +181,12 @@ class HomeDesktopMenuBar extends StatelessWidget {
                           buttonStyle: topButtonStyle,
                           menuStyle: dropdownStyle,
                         ),
+                      _buildToolsMenu(
+                        context,
+                        l10n: l10n,
+                        buttonStyle: topButtonStyle,
+                        menuStyle: dropdownStyle,
+                      ),
                       _buildViewMenu(
                         context,
                         l10n: l10n,
@@ -185,6 +197,7 @@ class HomeDesktopMenuBar extends StatelessWidget {
                         menuStyle: dropdownStyle,
                       ),
                       _buildSettingsMenu(
+                        context,
                         l10n: l10n,
                         tokens: tokens,
                         colorScheme: colorScheme,
@@ -579,14 +592,6 @@ class HomeDesktopMenuBar extends StatelessWidget {
           colorScheme: colorScheme,
         ),
         _navItem(
-          key: const ValueKey('menu_bar_units'),
-          index: 9,
-          icon: Icons.straighten,
-          label: l10n.menuBarUnits,
-          tokens: tokens,
-          colorScheme: colorScheme,
-        ),
-        _navItem(
           key: const ValueKey('menu_bar_barcodes'),
           index: 10,
           icon: Icons.qr_code,
@@ -646,6 +651,96 @@ class HomeDesktopMenuBar extends StatelessWidget {
         ),
       ],
       child: Text(l10n.menuBarAccounting),
+    );
+  }
+
+  SubmenuButton _buildToolsMenu(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required ButtonStyle buttonStyle,
+    required MenuStyle menuStyle,
+  }) {
+    void triggerTool(AccountantToolType tool) {
+      if (onOpenTool != null) {
+        onOpenTool!(tool);
+      } else {
+        showAccountantToolDialog(context, tool);
+      }
+    }
+
+    return SubmenuButton(
+      key: const ValueKey('menu_bar_tools'),
+      style: buttonStyle,
+      menuStyle: menuStyle,
+      menuChildren: [
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_vat'),
+          leadingIcon: const Icon(
+            Icons.percent_rounded,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.vatCalculator),
+          child: Text(l10n.toolVatCalculator),
+        ),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_profit_margin'),
+          leadingIcon: const Icon(
+            Icons.trending_up_rounded,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.profitMargin),
+          child: Text(l10n.toolProfitMargin),
+        ),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_discount'),
+          leadingIcon: const Icon(
+            Icons.local_offer_outlined,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.discountCalculator),
+          child: Text(l10n.toolDiscountCalculator),
+        ),
+        const Divider(height: 1),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_cash_drawer'),
+          leadingIcon: const Icon(
+            Icons.point_of_sale_rounded,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.cashDrawerCounter),
+          child: Text(l10n.toolCashDrawerCounter),
+        ),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_currency_converter'),
+          leadingIcon: const Icon(
+            Icons.currency_exchange_rounded,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.currencyConverter),
+          child: Text(l10n.toolCurrencyConverter),
+        ),
+        const Divider(height: 1),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_tape_calculator'),
+          leadingIcon: const Icon(
+            Icons.calculate_outlined,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () => triggerTool(AccountantToolType.tapeCalculator),
+          child: Text(l10n.toolTapeCalculator),
+        ),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_tool_depreciation_breakeven'),
+          leadingIcon: const Icon(
+            Icons.bar_chart_rounded,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: () =>
+              triggerTool(AccountantToolType.depreciationBreakEven),
+          child: Text(l10n.toolDepreciationBreakEven),
+        ),
+      ],
+      child: Text(l10n.menuBarTools),
     );
   }
 
@@ -753,7 +848,8 @@ class HomeDesktopMenuBar extends StatelessWidget {
     );
   }
 
-  SubmenuButton _buildSettingsMenu({
+  SubmenuButton _buildSettingsMenu(
+    BuildContext context, {
     required AppLocalizations l10n,
     required Map<String, Color> tokens,
     required ColorScheme colorScheme,
@@ -778,6 +874,15 @@ class HomeDesktopMenuBar extends StatelessWidget {
             l10n.settingsPageTitle,
             style: _navLabelStyle(selectedIndex == 16, colorScheme),
           ),
+        ),
+        MenuItemButton(
+          key: const ValueKey('menu_bar_ai_settings'),
+          leadingIcon: const Icon(
+            Icons.auto_awesome_outlined,
+            size: BkIconSize.small + 2,
+          ),
+          onPressed: onOpenAiSettings ?? () => AiSettingsDialog.show(context),
+          child: Text(l10n.aiSettingsSectionTitle),
         ),
         MenuItemButton(
           key: const ValueKey('menu_bar_doc_designer'),

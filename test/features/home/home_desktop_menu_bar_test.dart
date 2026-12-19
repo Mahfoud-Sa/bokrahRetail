@@ -10,6 +10,7 @@ import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settin
 import 'package:bokrah_retailer/app/features/store/data/models/store_entity.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_cubit.dart';
 import 'package:bokrah_retailer/app/features/store/presentation/cubits/store_state.dart';
+import 'package:bokrah_retailer/app/features/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,6 +102,7 @@ HomeDesktopMenuBar _buildMenuBar({
   VoidCallback? onOpenDocumentDesigner,
   VoidCallback? onOpenCurrencies,
   VoidCallback? onOpenUsers,
+  ValueChanged<AccountantToolType>? onOpenTool,
   VoidCallback? onOpenOnboarding,
   VoidCallback? onOpenKeyboardShortcuts,
   VoidCallback? onShowAppInfo,
@@ -131,6 +133,7 @@ HomeDesktopMenuBar _buildMenuBar({
     onOpenDocumentDesigner: onOpenDocumentDesigner ?? () {},
     onOpenCurrencies: onOpenCurrencies,
     onOpenUsers: onOpenUsers,
+    onOpenTool: onOpenTool,
     onOpenOnboarding: onOpenOnboarding ?? () {},
     onOpenKeyboardShortcuts: onOpenKeyboardShortcuts ?? () {},
     onShowAppInfo: onShowAppInfo ?? () {},
@@ -159,6 +162,7 @@ void main() {
     expect(find.text('المبيعات والمشتريات'), findsOneWidget);
     expect(find.text('المخزون'), findsOneWidget);
     expect(find.text('المحاسبة'), findsOneWidget);
+    expect(find.text('الأدوات'), findsOneWidget);
     expect(find.text('عرض'), findsOneWidget);
     expect(find.text('الإعدادات'), findsOneWidget);
     expect(find.text('مساعدة'), findsOneWidget);
@@ -739,4 +743,82 @@ void main() {
       expect(pageSelected, isNull);
     },
   );
+
+  testWidgets(
+    'shows Tools dropdown for guests and non-accounting users and invokes onOpenTool',
+    (tester) async {
+      final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+      addTearDown(settingsCubit.close);
+
+      AccountantToolType? openedTool;
+
+      await tester.pumpWidget(
+        _wrapWithApp(
+          settingsCubit: settingsCubit,
+          child: _buildMenuBar(
+            isGuest: true,
+            canAccessAccounting: false,
+            onOpenTool: (tool) => openedTool = tool,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('menu_bar_tools')), findsOneWidget);
+      expect(find.text('Tools'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('menu_bar_tools')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('menu_bar_tool_vat')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('menu_bar_tool_profit_margin')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('menu_bar_tool_discount')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('menu_bar_tool_cash_drawer')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('menu_bar_tool_currency_converter')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('menu_bar_tool_tape_calculator')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('menu_bar_tool_depreciation_breakeven')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('menu_bar_tool_vat')));
+      await tester.pumpAndSettle();
+      expect(openedTool, AccountantToolType.vatCalculator);
+    },
+  );
+
+  testWidgets('opens AI Settings dialog from Settings menu', (tester) async {
+    final settingsCubit = await _createSettingsCubit(languageCode: 'en');
+    addTearDown(settingsCubit.close);
+
+    await tester.pumpWidget(
+      _wrapWithApp(settingsCubit: settingsCubit, child: _buildMenuBar()),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('menu_bar_settings')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('menu_bar_ai_settings')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('menu_bar_ai_settings')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('ai_settings_dialog')), findsOneWidget);
+  });
 }

@@ -28,6 +28,7 @@ import 'package:bokrah_retailer/app/features/home/widgets/home_account_backstage
 import 'package:bokrah_retailer/app/features/home/widgets/home_desktop_menu_bar.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_help_menu.dart';
 import 'package:bokrah_retailer/app/features/home/widgets/home_top_bar.dart';
+import 'package:bokrah_retailer/app/features/tools/tools.dart';
 import 'package:bokrah_retailer/app/core/widgets/pages/coming_soon_page.dart';
 import 'package:bokrah_retailer/app/features/items/presentation/pages/items_page.dart';
 import 'package:bokrah_retailer/app/features/barcoders/presentation/pages/barcoders_page.dart';
@@ -35,7 +36,6 @@ import 'package:bokrah_retailer/app/features/departments/presentation/pages/depa
 import 'package:bokrah_retailer/app/features/categories/presentation/pages/categories_page.dart';
 import 'package:bokrah_retailer/app/features/companies/presentation/pages/companies_page.dart';
 import 'package:bokrah_retailer/app/features/warehouses/presentation/pages/warehouses_page.dart';
-import 'package:bokrah_retailer/app/features/units/presentation/pages/units_page.dart';
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/pos_page.dart';
 import 'package:bokrah_retailer/app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:bokrah_retailer/app/features/purchases/presentation/pages/purchase_invoices_page.dart';
@@ -387,8 +387,8 @@ class _HomePageState extends State<HomePage> {
       const DepartmentsPage(showAppBar: false),
       // 8: Warehouses
       const WarehousesPage(showAppBar: false),
-      // 9: Units
-      const UnitsPage(showAppBar: false),
+      // 9: Reserved (Units are managed inside Add Item)
+      const SizedBox.shrink(),
       // 10: Barcodes
       const BarcodesPage(showAppBar: false),
       // 11: Users
@@ -758,17 +758,6 @@ class _HomePageState extends State<HomePage> {
                     },
                   ),
                   SidebarItem(
-                    icon: Icons.straighten,
-                    label: isArabic ? "وحدات القياس" : "Units",
-                    isSelected: selectedIndex == 9,
-                    onTap: () {
-                      setState(() => selectedIndex = 9);
-                      if (isMobile) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-                  SidebarItem(
                     icon: Icons.qr_code,
                     label: isArabic ? "الباركودات" : "Barcodes",
                     isSelected: selectedIndex == 10,
@@ -889,6 +878,7 @@ class _HomePageState extends State<HomePage> {
           },
           onOpenUsers: () =>
               _openBackstage(initialTabId: HomeAccountBackstage.usersTabId),
+          onOpenTool: (tool) => showAccountantToolDialog(context, tool),
           onOpenOnboarding: _openOnboarding,
           onOpenKeyboardShortcuts: _openKeyboardShortcuts,
           onShowAppInfo: () =>
