@@ -13,6 +13,11 @@ export 'cards/item_financial_overview.dart';
 export 'cards/stat_metric_card.dart';
 
 // Dialogs
+export 'dialogs/ai_settings_dialog.dart';
+export 'dialogs/existing_item_picker_dialog.dart';
+export 'dialogs/item_ai_suggestion_dialog.dart';
+export 'dialogs/item_import_dialog.dart';
+export 'dialogs/item_paste_import_dialog.dart';
 export 'dialogs/quick_add_category_dialog.dart';
 export 'dialogs/quick_add_department_dialog.dart';
 
@@ -23,11 +28,14 @@ export 'empty_states/items_empty_state.dart';
 export 'guards/permission_guard.dart';
 
 // Inputs & Form Sections
+export 'inputs/ai_settings_section.dart';
 export 'inputs/app_form_text_field.dart';
 export 'inputs/form_action_bar.dart';
 export 'inputs/inline_invoice_grid.dart';
 export 'inputs/invoice_sticky_footer.dart';
 export 'inputs/item_advantages_section.dart';
+export 'inputs/item_ai_autofill_bar.dart';
+export 'inputs/item_import_bar.dart';
 export 'inputs/item_barcode_links_selector.dart';
 export 'inputs/item_barcodes_section.dart';
 export 'inputs/item_category_selector.dart';

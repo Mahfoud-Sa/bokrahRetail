@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/core/auth/app_access_guard.dart';
 import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
@@ -378,6 +379,9 @@ class _ItemsPageState extends State<ItemsPage> {
           statusCounts: _statusCounts,
           showAddButton: !widget.showAppBar,
           onAddPressed: () => _navigateToAddEdit(),
+          onAiSettingsPressed: widget.showAppBar
+              ? null
+              : () => AiSettingsDialog.show(context),
         ),
 
         // Items List, Empty State, Error or Loading
@@ -396,6 +400,16 @@ class _ItemsPageState extends State<ItemsPage> {
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
                 actions: [
+                  IconButton(
+                    key: const ValueKey('items_appbar_ai_settings_button'),
+                    tooltip:
+                        AppLocalizations.of(
+                          context,
+                        )?.aiSettingsConfigureButton ??
+                        'إعدادات الذكاء الاصطناعي',
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    onPressed: () => AiSettingsDialog.show(context),
+                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8.0),
                     child: FilledButton.icon(

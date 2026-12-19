@@ -1,3 +1,4 @@
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_ai_suggestion.dart';
 import 'package:bokrah_retailer/app/features/settings/data/datasources/settings_local_datasource.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,10 @@ class SettingsCubit extends Cubit<SettingsState> {
         themeMode: themeMode,
         bkThemeMode: bkTheme,
         locale: Locale(languageCode),
+        aiProvider: localDataSource.getAiProvider(),
+        aiApiKey: localDataSource.getAiApiKey(),
+        aiModel: localDataSource.getAiModel(),
+        aiBaseUrl: localDataSource.getAiBaseUrl(),
       ),
     );
   }
@@ -61,5 +66,27 @@ class SettingsCubit extends Cubit<SettingsState> {
   void toggleLanguage() {
     final newLang = state.locale.languageCode == 'ar' ? 'en' : 'ar';
     updateLanguageCode(newLang);
+  }
+
+  Future<void> updateAiSettings({
+    required ItemAiProvider provider,
+    required String apiKey,
+    String model = '',
+    String baseUrl = '',
+  }) async {
+    await localDataSource.cacheAiSettings(
+      provider: provider,
+      apiKey: apiKey,
+      model: model,
+      baseUrl: baseUrl,
+    );
+    emit(
+      state.copyWith(
+        aiProvider: provider,
+        aiApiKey: apiKey.trim(),
+        aiModel: model.trim(),
+        aiBaseUrl: baseUrl.trim(),
+      ),
+    );
   }
 }

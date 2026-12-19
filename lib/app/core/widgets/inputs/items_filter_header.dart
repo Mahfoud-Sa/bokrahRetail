@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/features/categories/domain/entities/category_entity.dart';
 import 'package:bokrah_retailer/app/features/departments/domain/entities/department_entity.dart';
@@ -29,6 +30,7 @@ class ItemsFilterHeader extends StatelessWidget {
 
   final bool showAddButton;
   final VoidCallback? onAddPressed;
+  final VoidCallback? onAiSettingsPressed;
 
   const ItemsFilterHeader({
     super.key,
@@ -48,6 +50,7 @@ class ItemsFilterHeader extends StatelessWidget {
     required this.statusCounts,
     this.showAddButton = false,
     this.onAddPressed,
+    this.onAiSettingsPressed,
   });
 
   @override
@@ -100,6 +103,19 @@ class ItemsFilterHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onAiSettingsPressed != null) ...[
+                const SizedBox(width: 8),
+                Tooltip(
+                  message:
+                      AppLocalizations.of(context)?.aiSettingsConfigureButton ??
+                      'إعدادات الذكاء الاصطناعي',
+                  child: IconButton.outlined(
+                    key: const ValueKey('items_ai_settings_button'),
+                    onPressed: onAiSettingsPressed,
+                    icon: const Icon(Icons.auto_awesome_outlined, size: 20),
+                  ),
+                ),
+              ],
               if (showAddButton && onAddPressed != null) ...[
                 const SizedBox(width: 12),
                 FilledButton.icon(
@@ -171,19 +187,13 @@ class ItemsFilterHeader extends StatelessWidget {
               value: null,
               child: Text(
                 'جميع الأقسام',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
             ),
             ...departments.map((d) {
               return DropdownMenuItem<int?>(
                 value: d.id,
-                child: Text(
-                  d.name,
-                  style: const TextStyle(fontSize: 12),
-                ),
+                child: Text(d.name, style: const TextStyle(fontSize: 12)),
               );
             }),
           ],
@@ -225,20 +235,14 @@ class ItemsFilterHeader extends StatelessWidget {
               value: null,
               child: Text(
                 'جميع الفئات',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
               ),
             ),
             ...categories.map((c) {
               final path = categoryPaths[c.id] ?? c.name;
               return DropdownMenuItem<int?>(
                 value: c.id,
-                child: Text(
-                  path,
-                  style: const TextStyle(fontSize: 12),
-                ),
+                child: Text(path, style: const TextStyle(fontSize: 12)),
               );
             }),
           ],
@@ -303,4 +307,3 @@ class ItemsFilterHeader extends StatelessWidget {
     );
   }
 }
-

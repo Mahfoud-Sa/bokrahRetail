@@ -215,4 +215,33 @@ void main() {
       expect(find.text('محول طاقة 65 واط'), findsNothing);
     },
   );
+
+  testWidgets(
+    'ItemsPage opens AI settings dialog from both standalone AppBar and embedded filter header',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: ItemsPage()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('items_appbar_ai_settings_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('ai_settings_dialog')), findsOneWidget);
+
+      await tester.tap(find.text('إلغاء'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('ai_settings_dialog')), findsNothing);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: ItemsPage(showAppBar: false))),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('items_ai_settings_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('ai_settings_dialog')), findsOneWidget);
+    },
+  );
 }

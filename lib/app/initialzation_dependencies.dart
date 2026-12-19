@@ -67,6 +67,7 @@ import 'features/departments/data/datasources/departments_local_datasource.dart'
 import 'features/departments/data/repositories/departments_repository_impl.dart';
 import 'features/departments/data/services/departments_service.dart';
 import 'features/departments/domain/repositories/departments_repository.dart';
+import 'features/items/data/services/item_ai_autofill_service.dart';
 import 'features/items/data/services/items_service.dart';
 import 'features/sync/data/datasources/catalog_sync_remote_datasource.dart';
 import 'features/sync/data/datasources/sync_outbox_local_datasource.dart';
@@ -809,6 +810,15 @@ Future<void> initializationDependencies() async {
   if (!singelton.isRegistered<OnboardingLocalDataSource>()) {
     singelton.registerSingleton<OnboardingLocalDataSource>(
       OnboardingLocalDataSourceImpl(sharedPreferences: prefs),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // 17. Item AI Auto-Fill Service
+  // ---------------------------------------------------------------------------
+  if (!singelton.isRegistered<ItemAiAutofillService>()) {
+    singelton.registerLazySingleton<ItemAiAutofillService>(
+      () => ItemAiAutofillService(),
     );
   }
 }

@@ -1,3 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -13,10 +18,16 @@ import 'package:bokrah_retailer/app/features/barcoders/data/services/barcodes_se
 import 'package:bokrah_retailer/app/features/barcoders/domain/entities/barcode_entity.dart';
 import 'package:bokrah_retailer/app/features/categories/data/services/categories_service.dart';
 import 'package:bokrah_retailer/app/features/departments/data/services/departments_service.dart';
+import 'package:bokrah_retailer/app/features/items/data/services/item_ai_autofill_service.dart';
 import 'package:bokrah_retailer/app/features/items/data/services/items_service.dart';
+import 'package:bokrah_retailer/app/features/items/domain/entities/item_ai_suggestion.dart';
+import 'package:bokrah_retailer/app/features/items/domain/services/local_item_autofill_engine.dart';
+import 'package:bokrah_retailer/app/features/items/domain/usecases/item_catalog_importer.dart';
 import 'package:bokrah_retailer/app/features/companies/presentation/bloc/companies_cubit.dart';
+import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
 import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
+import 'package:bokrah_retailer/app/features/units/domain/services/unit_engine.dart';
 import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
 import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
 import 'package:bokrah_retailer/app/features/units/data/repositories/unit_repository_impl.dart';
@@ -28,12 +39,17 @@ class AddItemPage extends StatefulWidget {
   final ItemEntity? item;
   final int? initialDepartmentId;
   final int? initialCategoryId;
+  final Future<({String name, Uint8List bytes})?> Function()? importFilePicker;
+  final Future<String?> Function(Uint8List bytes, String defaultFileName)?
+  importTemplateSaver;
 
   const AddItemPage({
     super.key,
     this.item,
     this.initialDepartmentId,
     this.initialCategoryId,
+    this.importFilePicker,
+    this.importTemplateSaver,
   });
 
   @override
@@ -49,6 +65,10 @@ class _AddItemPageState extends State<AddItemPage> {
       ? singelton<DepartmentsService>()
       : DepartmentsService();
   final CategoriesService _categoriesService = CategoriesService();
+  final ItemAiAutofillService _aiAutofillService =
+      singelton.isRegistered<ItemAiAutofillService>()
+      ? singelton<ItemAiAutofillService>()
+      : ItemAiAutofillService();
 
   // Basic Information
   late final TextEditingController _nameController;
@@ -79,8 +99,14 @@ class _AddItemPageState extends State<AddItemPage> {
   List<String> _popularNames = [];
   List<String> _colors = [];
   List<String> _advantages = [];
+  String _baseUnitName = 'حبة';
   List<UnitEntity> _units = [];
   bool _isLoading = false;
+  bool _isAutoFilling = false;
+  bool _isImporting = false;
+  double? _importedSellPrice;
+  double? _importedPurchasePrice;
+  int? _importedQuantity;
 
   @override
   void initState() {
@@ -122,6 +148,7 @@ class _AddItemPageState extends State<AddItemPage> {
     _popularNames = List.from(item?.popularNames ?? const []);
     _colors = List.from(item?.effectiveColors ?? const []);
     _advantages = List.from(item?.advantages ?? const []);
+    _baseUnitName = item?.baseUnitName ?? 'حبة';
 
     _loadData();
   }
@@ -161,6 +188,12 @@ class _AddItemPageState extends State<AddItemPage> {
         _allBarcodes = allBarcodes;
         _selectedBarcodeIds = linkedBarcodeIds;
         _units = loadedUnits;
+        final loadedBase = loadedUnits
+            .where((u) => u.isItemBaseUnit)
+            .firstOrNull;
+        if (widget.item == null && loadedBase != null) {
+          _baseUnitName = loadedBase.name;
+        }
         _selectedCompanyId = existingCompany?.id;
       });
     } finally {
@@ -239,17 +272,6 @@ class _AddItemPageState extends State<AddItemPage> {
     super.dispose();
   }
 
-  void _manageUnits() {
-    ItemUnitsSheet.show(
-      context,
-      units: _units,
-      itemId: widget.item?.id,
-      onUnitsChanged: (updated) {
-        setState(() => _units = updated);
-      },
-    );
-  }
-
   Future<void> _quickAddDepartment() async {
     final newDept = await QuickAddDepartmentDialog.show(
       context,
@@ -305,12 +327,9 @@ class _AddItemPageState extends State<AddItemPage> {
 
     if (!_formKey.currentState!.validate()) return;
 
-    if (_units.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إضافة وحدة واحدة على الأقل')),
-      );
-      return;
-    }
+    final effectiveBaseUnit = _baseUnitName.trim().isEmpty
+        ? 'حبة'
+        : _baseUnitName.trim();
 
     setState(() => _isLoading = true);
 
@@ -355,9 +374,11 @@ class _AddItemPageState extends State<AddItemPage> {
       fullDescription: _fullDescriptionController.text.trim().isEmpty
           ? null
           : _fullDescriptionController.text.trim(),
-      sellPrice: widget.item?.sellPrice ?? 0.0,
-      purchasePrice: widget.item?.purchasePrice ?? 0.0,
-      quantity: widget.item?.quantity ?? 0,
+      sellPrice: _importedSellPrice ?? widget.item?.sellPrice ?? 0.0,
+      purchasePrice:
+          _importedPurchasePrice ?? widget.item?.purchasePrice ?? 0.0,
+      quantity: _importedQuantity ?? widget.item?.quantity ?? 0,
+      baseUnitName: effectiveBaseUnit,
       color: _colors.isNotEmpty ? _colors.first : null,
       colors: _colors,
       size: widget.item?.size,
@@ -385,18 +406,23 @@ class _AddItemPageState extends State<AddItemPage> {
     }
 
     if (itemSuccess && savedItem != null) {
-      final normalizedUnits = SetItemBaseUnitUseCase().ensureBaseUnit(_units);
+      final rawUnits = _units.isEmpty
+          ? [
+              UnitEntity(
+                name: effectiveBaseUnit,
+                factor: 1.0,
+                itemId: savedItem.id!,
+                isItemBaseUnit: true,
+              ),
+            ]
+          : _units;
+      final normalizedUnits = UnitEngine.resolveChain(rawUnits).map((u) {
+        return u.isItemBaseUnit ? u.copyWith(name: effectiveBaseUnit) : u;
+      }).toList();
       final unitsToSave = normalizedUnits.map((u) {
-        return UnitEntity(
-          id: u.id,
-          name: u.name,
-          symbol: u.symbol,
-          measurementId: u.measurementId,
-          factor: roundUnitValue(u.factor),
+        return u.copyWith(
           itemId: savedItem!.id!,
-          isItemBaseUnit: u.isItemBaseUnit,
-          sourceUnitId: u.sourceUnitId,
-          barcodes: u.barcodes,
+          factor: roundUnitValue(u.factor),
         );
       }).toList();
 
@@ -440,6 +466,680 @@ class _AddItemPageState extends State<AddItemPage> {
     }
   }
 
+  ItemAiConfig _resolveAiConfig() {
+    try {
+      return context.read<SettingsCubit>().state.aiConfig;
+    } catch (_) {
+      return const ItemAiConfig();
+    }
+  }
+
+  Set<ItemAiField> _computeEmptyFields() {
+    final empty = <ItemAiField>{};
+    if (_subnameController.text.trim().isEmpty) empty.add(ItemAiField.subname);
+    if (_usageStatus == ItemUsageStatus.newItem && widget.item == null) {
+      empty.add(ItemAiField.usageStatus);
+    }
+    if (_popularNames.isEmpty) empty.add(ItemAiField.popularNames);
+    if (_selectedDepartmentId == null) empty.add(ItemAiField.department);
+    if (_selectedCategoryId == null) empty.add(ItemAiField.category);
+    if (_selectedCompanyId == null && _companyController.text.trim().isEmpty) {
+      empty.add(ItemAiField.company);
+    }
+    if (_brandController.text.trim().isEmpty) empty.add(ItemAiField.brand);
+    if (_manufactureYearController.text.trim().isEmpty) {
+      empty.add(ItemAiField.manufactureYear);
+    }
+    if (_shortDescriptionController.text.trim().isEmpty) {
+      empty.add(ItemAiField.shortDescription);
+    }
+    if (_fullDescriptionController.text.trim().isEmpty) {
+      empty.add(ItemAiField.fullDescription);
+    }
+    final hasExtraUnits = _units.any((u) => !u.isItemBaseUnit);
+    if (!hasExtraUnits &&
+        (_baseUnitName.trim().isEmpty || _baseUnitName.trim() == 'حبة')) {
+      empty.add(ItemAiField.units);
+    }
+    if (_colors.isEmpty) empty.add(ItemAiField.colors);
+    if (_advantages.isEmpty) empty.add(ItemAiField.advantages);
+    return empty;
+  }
+
+  _AddItemFormSnapshot _captureSnapshot() {
+    return _AddItemFormSnapshot(
+      name: _nameController.text,
+      subname: _subnameController.text,
+      usageStatus: _usageStatus,
+      popularNames: List<String>.from(_popularNames),
+      departmentId: _selectedDepartmentId,
+      categoryId: _selectedCategoryId,
+      companyId: _selectedCompanyId,
+      companyText: _companyController.text,
+      brand: _brandController.text,
+      manufactureYear: _manufactureYearController.text,
+      shortDescription: _shortDescriptionController.text,
+      fullDescription: _fullDescriptionController.text,
+      baseUnitName: _baseUnitName,
+      units: List<UnitEntity>.from(_units),
+      colors: List<String>.from(_colors),
+      advantages: List<String>.from(_advantages),
+      selectedBarcodeIds: Set<int>.from(_selectedBarcodeIds),
+      sellPrice: _importedSellPrice,
+      purchasePrice: _importedPurchasePrice,
+      quantity: _importedQuantity,
+    );
+  }
+
+  void _restoreSnapshot(_AddItemFormSnapshot snapshot) {
+    setState(() {
+      _nameController.text = snapshot.name;
+      _subnameController.text = snapshot.subname;
+      _usageStatus = snapshot.usageStatus;
+      _popularNames = List<String>.from(snapshot.popularNames);
+      _selectedDepartmentId = snapshot.departmentId;
+      _selectedCategoryId = snapshot.categoryId;
+      _selectedCompanyId = snapshot.companyId;
+      _companyController.text = snapshot.companyText;
+      _brandController.text = snapshot.brand;
+      _manufactureYearController.text = snapshot.manufactureYear;
+      _shortDescriptionController.text = snapshot.shortDescription;
+      _fullDescriptionController.text = snapshot.fullDescription;
+      _baseUnitName = snapshot.baseUnitName;
+      _units = List<UnitEntity>.from(snapshot.units);
+      _colors = List<String>.from(snapshot.colors);
+      _advantages = List<String>.from(snapshot.advantages);
+      _selectedBarcodeIds = Set<int>.from(snapshot.selectedBarcodeIds);
+      _importedSellPrice = snapshot.sellPrice;
+      _importedPurchasePrice = snapshot.purchasePrice;
+      _importedQuantity = snapshot.quantity;
+    });
+  }
+
+  Future<({String name, Uint8List bytes})?> _pickImportFile() async {
+    if (widget.importFilePicker != null) {
+      return widget.importFilePicker!();
+    }
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['xlsx', 'csv', 'tsv', 'txt', 'json'],
+      withData: true,
+    );
+    if (picked == null || picked.files.isEmpty) return null;
+    final file = picked.files.first;
+    Uint8List? bytes = file.bytes;
+    if (bytes == null && file.path != null) {
+      bytes = await File(file.path!).readAsBytes();
+    }
+    if (bytes == null) return null;
+    return (name: file.name, bytes: bytes);
+  }
+
+  Future<void> _importFromFile() async {
+    if (_isLoading || _isImporting) return;
+    final l10n = AppLocalizations.of(context)!;
+
+    ({String name, Uint8List bytes})? picked;
+    try {
+      picked = await _pickImportFile();
+    } catch (_) {
+      if (!mounted) return;
+      _showImportErrorSnack(l10n.itemImportErrorReadFailed);
+      return;
+    }
+
+    if (picked == null || !mounted) return;
+
+    final companies = context.read<CompaniesCubit>().state.companies;
+    const importer = ItemCatalogImporter();
+    final result = importer.parseBytesByExtension(
+      fileName: picked.name,
+      bytes: picked.bytes,
+      departments: _departments,
+      categories: _categories,
+      companies: companies,
+      defaultBaseUnit: _baseUnitName.trim().isEmpty ? 'حبة' : _baseUnitName,
+    );
+
+    await _handleImportResult(sourceLabel: picked.name, result: result);
+  }
+
+  Future<void> _importFromPaste() async {
+    if (_isLoading || _isImporting) return;
+    final l10n = AppLocalizations.of(context)!;
+
+    final pasted = await ItemPasteImportDialog.show(context);
+    if (!mounted || pasted == null || pasted.trim().isEmpty) return;
+
+    final companies = context.read<CompaniesCubit>().state.companies;
+    const importer = ItemCatalogImporter();
+    final result = importer.parsePastedText(
+      text: pasted,
+      departments: _departments,
+      categories: _categories,
+      companies: companies,
+      defaultBaseUnit: _baseUnitName.trim().isEmpty ? 'حبة' : _baseUnitName,
+    );
+
+    await _handleImportResult(
+      sourceLabel: l10n.itemImportPasteButton,
+      result: result,
+    );
+  }
+
+  Future<void> _importFromExistingItem() async {
+    if (_isLoading || _isImporting) return;
+    setState(() => _isImporting = true);
+    List<ItemEntity> catalogItems = const [];
+    try {
+      catalogItems = await _itemsService.getAllItems();
+    } finally {
+      if (mounted) {
+        setState(() => _isImporting = false);
+      }
+    }
+    if (!mounted) return;
+
+    final selected = await ExistingItemPickerDialog.show(
+      context,
+      items: catalogItems,
+    );
+    if (!mounted || selected == null) return;
+
+    List<UnitEntity> loadedUnits = const [];
+    if (selected.id != null) {
+      try {
+        final unitRepo = await _resolveUnitRepository();
+        loadedUnits = await GetUnitsByItemIdUseCase(unitRepo)(selected.id!);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+
+    final clonedUnits = loadedUnits.isEmpty
+        ? LocalItemAutofillEngine.buildUnitsFromSuggestion(
+            ItemAiSuggestion(baseUnitName: selected.baseUnitName),
+            fallbackBaseUnit: selected.baseUnitName,
+          )
+        : UnitEngine.resolveChain(
+            loadedUnits.map((u) => u.copyWith(itemId: 0)).toList(),
+          );
+
+    final matchedCompany = selected.effectiveCompany == null
+        ? null
+        : context
+              .read<CompaniesCubit>()
+              .state
+              .companies
+              .where((c) => c.matchesName(selected.effectiveCompany!))
+              .firstOrNull;
+
+    await _applyDraftToForm(
+      item: selected,
+      companyId: matchedCompany?.id,
+      units: clonedUnits,
+      barcodeCodes: selected.barcodes,
+    );
+  }
+
+  Future<void> _downloadImportTemplate(ItemImportTemplateType type) async {
+    if (_isLoading || _isImporting) return;
+    final l10n = AppLocalizations.of(context)!;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+
+    List<ItemEntity> sampleItems = const [];
+    try {
+      sampleItems = await _itemsService.getAllItems();
+    } catch (_) {}
+    if (!mounted) return;
+
+    const importer = ItemCatalogImporter();
+    final (
+      Uint8List bytes,
+      String defaultFileName,
+      String ext,
+    ) = switch (type) {
+      ItemImportTemplateType.excel => (
+        importer.generateExcelTemplateBytes(
+          isArabic: isArabic,
+          sampleItems: sampleItems,
+        ),
+        'items_import_template.xlsx',
+        'xlsx',
+      ),
+      ItemImportTemplateType.csv => (
+        importer.generateCsvTemplateBytes(
+          isArabic: isArabic,
+          sampleItems: sampleItems,
+        ),
+        'items_import_template.csv',
+        'csv',
+      ),
+      ItemImportTemplateType.json => (
+        Uint8List.fromList(
+          utf8.encode(
+            importer.generateJsonTemplateString(
+              isArabic: isArabic,
+              sampleItems: sampleItems,
+            ),
+          ),
+        ),
+        'items_import_template.json',
+        'json',
+      ),
+    };
+
+    try {
+      String? savedPath;
+      if (widget.importTemplateSaver != null) {
+        savedPath = await widget.importTemplateSaver!(bytes, defaultFileName);
+      } else {
+        final outputPath = await FilePicker.platform.saveFile(
+          dialogTitle: l10n.itemImportDownloadTemplateButton,
+          fileName: defaultFileName,
+          type: FileType.custom,
+          allowedExtensions: [ext],
+        );
+        if (outputPath != null && outputPath.trim().isNotEmpty) {
+          final normalizedPath = outputPath.toLowerCase().endsWith('.$ext')
+              ? outputPath
+              : '$outputPath.$ext';
+          await File(normalizedPath).writeAsBytes(bytes, flush: true);
+          savedPath = normalizedPath;
+        }
+      }
+      if (!mounted) return;
+      if (savedPath != null && savedPath.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.itemImportTemplateSaved),
+            backgroundColor: AppTheme.success,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showImportErrorSnack(l10n.itemImportTemplateSaveFailed);
+    }
+  }
+
+  Future<void> _handleImportResult({
+    required String sourceLabel,
+    required ItemImportResult result,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (result.hasError) {
+      final msg = switch (result.error!) {
+        ItemImportError.invalidFile => l10n.itemImportErrorInvalidFile,
+        ItemImportError.emptyFile => l10n.itemImportErrorEmptyFile,
+        ItemImportError.missingColumns => l10n.itemImportErrorMissingColumns,
+      };
+      _showImportErrorSnack(msg);
+      return;
+    }
+
+    final decision = await ItemImportDialog.show(
+      context,
+      sourceLabel: sourceLabel,
+      result: result,
+    );
+    if (!mounted || decision == null || decision.selectedRows.isEmpty) return;
+
+    if (decision.action == ItemImportAction.fillForm) {
+      final row = decision.selectedRows.first;
+      final item = row.item;
+      if (item == null) return;
+      final units = LocalItemAutofillEngine.buildUnitsFromSuggestion(
+        ItemAiSuggestion(
+          baseUnitName: item.baseUnitName,
+          extraUnits: row.extraUnits,
+        ),
+        fallbackBaseUnit: item.baseUnitName,
+        itemId: widget.item?.id ?? 0,
+      );
+      await _applyDraftToForm(
+        item: item,
+        companyId: row.companyId,
+        units: units,
+        barcodeCodes: row.barcodes,
+      );
+      return;
+    }
+
+    await _bulkSaveImportedRows(decision.selectedRows);
+  }
+
+  Future<void> _applyDraftToForm({
+    required ItemEntity item,
+    int? companyId,
+    required List<UnitEntity> units,
+    required List<String> barcodeCodes,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final previous = _captureSnapshot();
+    final barcodeIds = await _ensureAndGetBarcodeIds(barcodeCodes);
+    if (!mounted) return;
+
+    setState(() {
+      _nameController.text = item.name;
+      _subnameController.text = item.effectiveSubname ?? '';
+      _usageStatus = item.usageStatus;
+      _popularNames = List<String>.from(item.popularNames);
+      _selectedDepartmentId = item.departmentId;
+      _selectedCategoryId = item.categoryId;
+      _selectedCompanyId = companyId;
+      _companyController.text = item.effectiveCompany ?? '';
+      _brandController.text = item.brand ?? '';
+      _manufactureYearController.text = item.manufactureYear?.toString() ?? '';
+      _shortDescriptionController.text = item.shortDescription ?? '';
+      _fullDescriptionController.text = item.effectiveFullDescription ?? '';
+      _baseUnitName = item.baseUnitName;
+      _units = units;
+      _colors = List<String>.from(item.effectiveColors);
+      _advantages = List<String>.from(item.advantages);
+      if (barcodeIds.isNotEmpty) {
+        _selectedBarcodeIds = barcodeIds;
+      }
+      _importedSellPrice = item.sellPrice > 0 ? item.sellPrice : null;
+      _importedPurchasePrice = item.purchasePrice > 0
+          ? item.purchasePrice
+          : null;
+      _importedQuantity = item.quantity > 0 ? item.quantity : null;
+    });
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.itemImportFormFilledSuccess),
+          backgroundColor: AppTheme.success,
+          action: SnackBarAction(
+            label: l10n.aiAutoFillUndo,
+            textColor: Colors.white,
+            onPressed: () {
+              if (!mounted) return;
+              _restoreSnapshot(previous);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(l10n.itemImportFormFilledUndone)),
+              );
+            },
+          ),
+        ),
+      );
+  }
+
+  Future<Set<int>> _ensureAndGetBarcodeIds(List<String> codes) async {
+    if (codes.isEmpty) return {};
+    final ids = <int>{};
+    var catalogChanged = false;
+
+    for (final raw in codes) {
+      final code = raw.trim();
+      if (code.isEmpty) continue;
+      final existing = _allBarcodes.where((b) => b.code == code).firstOrNull;
+      if (existing?.id != null) {
+        ids.add(existing!.id!);
+        continue;
+      }
+      final created = BarcodeEntity(
+        id: DateTime.now().microsecondsSinceEpoch,
+        code: code,
+      );
+      final ok = await _barcodesService.saveBarcode(created);
+      if (ok) {
+        catalogChanged = true;
+      }
+    }
+
+    if (catalogChanged) {
+      final reloaded = await _barcodesService.getAllBarcodes();
+      if (mounted) {
+        setState(() => _allBarcodes = reloaded);
+      } else {
+        _allBarcodes = reloaded;
+      }
+      for (final raw in codes) {
+        final match = _allBarcodes
+            .where((b) => b.code == raw.trim())
+            .firstOrNull;
+        if (match?.id != null) ids.add(match!.id!);
+      }
+    }
+
+    return ids;
+  }
+
+  Future<void> _bulkSaveImportedRows(List<ItemImportRow> rows) async {
+    if (!await AppAccessGuard.requireStore(
+      context: context,
+      returnRoute: '/add-item',
+    )) {
+      return;
+    }
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _isImporting = true);
+    var savedCount = 0;
+
+    try {
+      final unitRepo = await _resolveUnitRepository();
+      final saveUnits = SaveUnitsUseCase(unitRepo);
+
+      for (final row in rows) {
+        final draft = row.item;
+        if (draft == null) continue;
+        final savedItem = await _itemsService.saveItem(draft);
+        if (savedItem?.id == null) continue;
+
+        final itemId = savedItem!.id!;
+        final units = LocalItemAutofillEngine.buildUnitsFromSuggestion(
+          ItemAiSuggestion(
+            baseUnitName: draft.baseUnitName,
+            extraUnits: row.extraUnits,
+          ),
+          fallbackBaseUnit: draft.baseUnitName,
+          itemId: itemId,
+        );
+        await saveUnits(
+          units
+              .map(
+                (u) => u.copyWith(
+                  itemId: itemId,
+                  factor: roundUnitValue(u.factor),
+                ),
+              )
+              .toList(),
+        );
+
+        final barcodeIds = await _ensureAndGetBarcodeIds(row.barcodes);
+        if (barcodeIds.isNotEmpty) {
+          await _barcodesService.syncBarcodesForItem(itemId, barcodeIds);
+        }
+        savedCount++;
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isImporting = false);
+      }
+    }
+
+    if (!mounted) return;
+    if (savedCount > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${l10n.itemImportBulkSuccessPrefix} $savedCount'),
+          backgroundColor: AppTheme.success,
+        ),
+      );
+      Navigator.pop(context, true);
+    } else {
+      _showImportErrorSnack(l10n.itemImportBulkFailed);
+    }
+  }
+
+  void _showImportErrorSnack(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppTheme.error),
+    );
+  }
+
+  Future<void> _runAiAutoFill() async {
+    final l10n = AppLocalizations.of(context)!;
+    final itemName = _nameController.text.trim();
+    if (itemName.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.aiAutoFillEnterNameFirst)));
+      return;
+    }
+
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final companies = context.read<CompaniesCubit>().state.companies;
+    final aiConfig = _resolveAiConfig();
+
+    setState(() => _isAutoFilling = true);
+    ItemAiSuggestion suggestion;
+    try {
+      suggestion = await _aiAutofillService.suggestItem(
+        itemName: itemName,
+        config: aiConfig,
+        isArabic: isArabic,
+        departments: _departments,
+        categories: _categories,
+        companies: companies,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isAutoFilling = false);
+      }
+    }
+
+    if (!mounted || suggestion.isEmpty) return;
+
+    final deptLabel = suggestion.departmentId == null
+        ? null
+        : _departments
+              .where((d) => d.id == suggestion.departmentId)
+              .firstOrNull
+              ?.name;
+    final catLabel = suggestion.categoryId == null
+        ? null
+        : _categoriesService.getCategoryPath(
+            suggestion.categoryId!,
+            _categories,
+          );
+    final compLabel = suggestion.companyId != null
+        ? companies
+              .where((c) => c.id == suggestion.companyId)
+              .firstOrNull
+              ?.localizedName(isArabic)
+        : suggestion.companyName;
+
+    final selectedFields = await ItemAiSuggestionDialog.show(
+      context,
+      suggestion: suggestion,
+      emptyFields: _computeEmptyFields(),
+      departmentLabel: deptLabel,
+      categoryLabel: catLabel,
+      companyLabel: compLabel,
+      onConfigureAi: () {
+        if (!mounted) return;
+        AiSettingsDialog.show(context);
+      },
+    );
+
+    if (!mounted || selectedFields == null || selectedFields.isEmpty) return;
+
+    final previous = _captureSnapshot();
+
+    setState(() {
+      if (selectedFields.contains(ItemAiField.subname) &&
+          suggestion.subname != null) {
+        _subnameController.text = suggestion.subname!;
+      }
+      if (selectedFields.contains(ItemAiField.usageStatus) &&
+          suggestion.usageStatus != null) {
+        _usageStatus = suggestion.usageStatus!;
+      }
+      if (selectedFields.contains(ItemAiField.popularNames) &&
+          suggestion.popularNames.isNotEmpty) {
+        _popularNames = List<String>.from(suggestion.popularNames);
+      }
+      if (selectedFields.contains(ItemAiField.department) &&
+          suggestion.departmentId != null) {
+        _selectedDepartmentId = suggestion.departmentId;
+      }
+      if (selectedFields.contains(ItemAiField.category) &&
+          suggestion.categoryId != null) {
+        _selectedCategoryId = suggestion.categoryId;
+      }
+      if (selectedFields.contains(ItemAiField.company)) {
+        if (suggestion.companyId != null) {
+          _selectedCompanyId = suggestion.companyId;
+          _companyController.text = compLabel ?? '';
+        } else if (suggestion.companyName != null &&
+            suggestion.companyName!.trim().isNotEmpty) {
+          _selectedCompanyId = null;
+          _companyController.text = suggestion.companyName!.trim();
+        }
+      }
+      if (selectedFields.contains(ItemAiField.brand) &&
+          suggestion.brand != null) {
+        _brandController.text = suggestion.brand!;
+      }
+      if (selectedFields.contains(ItemAiField.manufactureYear) &&
+          suggestion.manufactureYear != null) {
+        _manufactureYearController.text = suggestion.manufactureYear.toString();
+      }
+      if (selectedFields.contains(ItemAiField.shortDescription) &&
+          suggestion.shortDescription != null) {
+        _shortDescriptionController.text = suggestion.shortDescription!;
+      }
+      if (selectedFields.contains(ItemAiField.fullDescription) &&
+          suggestion.fullDescription != null) {
+        _fullDescriptionController.text = suggestion.fullDescription!;
+      }
+      if (selectedFields.contains(ItemAiField.units) &&
+          suggestion.baseUnitName != null &&
+          suggestion.baseUnitName!.trim().isNotEmpty) {
+        _baseUnitName = suggestion.baseUnitName!.trim();
+        _units = LocalItemAutofillEngine.buildUnitsFromSuggestion(
+          suggestion,
+          fallbackBaseUnit: _baseUnitName,
+          itemId: widget.item?.id ?? 0,
+        );
+      }
+      if (selectedFields.contains(ItemAiField.colors) &&
+          suggestion.colors.isNotEmpty) {
+        _colors = List<String>.from(suggestion.colors);
+      }
+      if (selectedFields.contains(ItemAiField.advantages) &&
+          suggestion.advantages.isNotEmpty) {
+        _advantages = List<String>.from(suggestion.advantages);
+      }
+    });
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.aiAutoFillAppliedSuccess),
+          backgroundColor: AppTheme.success,
+          action: SnackBarAction(
+            label: l10n.aiAutoFillUndo,
+            textColor: Colors.white,
+            onPressed: () {
+              if (!mounted) return;
+              _restoreSnapshot(previous);
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(l10n.aiAutoFillUndone)));
+            },
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final companiesState = context.watch<CompaniesCubit>().state;
@@ -481,6 +1181,15 @@ class _AddItemPageState extends State<AddItemPage> {
               child: Form(
                 key: _formKey,
                 child: ResponsiveFormGrid(
+                  header: isEditing
+                      ? null
+                      : ItemImportBar(
+                          isBusy: _isImporting || _isLoading,
+                          onImportFromFile: _importFromFile,
+                          onPasteImport: _importFromPaste,
+                          onImportFromExisting: _importFromExistingItem,
+                          onDownloadTemplate: _downloadImportTemplate,
+                        ),
                   sections: [
                     // 1. Basic Info & Usage Status
                     FormSectionCard(
@@ -494,6 +1203,11 @@ class _AddItemPageState extends State<AddItemPage> {
                           validator: (v) => v == null || v.trim().isEmpty
                               ? 'يرجى إدخال اسم العنصر'
                               : null,
+                        ),
+                        const SizedBox(height: 10),
+                        ItemAiAutofillBar(
+                          isLoading: _isAutoFilling,
+                          onAutoFill: _runAiAutoFill,
                         ),
                         const SizedBox(height: 12),
                         AppFormTextField(
@@ -643,12 +1357,15 @@ class _AddItemPageState extends State<AddItemPage> {
                       icon: Icons.price_change_outlined,
                       children: [
                         ItemUnitsSection(
+                          baseUnitName: _baseUnitName,
+                          onBaseUnitNameChanged: (name) {
+                            setState(() => _baseUnitName = name);
+                          },
                           units: _units,
                           itemId: widget.item?.id,
                           onUnitsChanged: (updated) {
                             setState(() => _units = updated);
                           },
-                          onOpenAdvancedManager: _manageUnits,
                         ),
                       ],
                     ),
@@ -738,4 +1455,50 @@ class _AddItemPageState extends State<AddItemPage> {
       ),
     );
   }
+}
+
+class _AddItemFormSnapshot {
+  final String name;
+  final String subname;
+  final ItemUsageStatus usageStatus;
+  final List<String> popularNames;
+  final int? departmentId;
+  final int? categoryId;
+  final int? companyId;
+  final String companyText;
+  final String brand;
+  final String manufactureYear;
+  final String shortDescription;
+  final String fullDescription;
+  final String baseUnitName;
+  final List<UnitEntity> units;
+  final List<String> colors;
+  final List<String> advantages;
+  final Set<int> selectedBarcodeIds;
+  final double? sellPrice;
+  final double? purchasePrice;
+  final int? quantity;
+
+  const _AddItemFormSnapshot({
+    required this.name,
+    required this.subname,
+    required this.usageStatus,
+    required this.popularNames,
+    required this.departmentId,
+    required this.categoryId,
+    required this.companyId,
+    required this.companyText,
+    required this.brand,
+    required this.manufactureYear,
+    required this.shortDescription,
+    required this.fullDescription,
+    required this.baseUnitName,
+    required this.units,
+    required this.colors,
+    required this.advantages,
+    required this.selectedBarcodeIds,
+    this.sellPrice,
+    this.purchasePrice,
+    this.quantity,
+  });
 }

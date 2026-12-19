@@ -1,5 +1,6 @@
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
 import 'package:bokrah_retailer/app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_cubit.dart';
 import 'package:bokrah_retailer/app/features/settings/presentation/cubits/settings_state.dart';
@@ -160,6 +161,8 @@ class SettingsPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 const CustomAppIconSection(),
               ],
+              const SizedBox(height: 20),
+              const AiSettingsSection(),
               const SizedBox(height: 20),
               Card(
                 elevation: 0,
