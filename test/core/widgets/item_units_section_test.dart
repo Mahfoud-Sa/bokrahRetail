@@ -3,58 +3,20 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/core/widgets/widgets.dart';
-import 'package:bokrah_retailer/app/features/units/domain/entities/measurement_entity.dart';
+import 'package:bokrah_retailer/app/features/items/data/models/item_model.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
 
 void main() {
-  const measurements = [
-    MeasurementEntity(id: 1, name: 'العدد'),
-    MeasurementEntity(id: 4, name: 'الطول'),
-  ];
-
-  const systemUnits = [
-    UnitEntity(
-      id: 1,
-      name: 'حبة',
-      symbol: 'pcs',
-      measurementId: 1,
-      factor: 1.0,
-      itemId: 0,
-    ),
-    UnitEntity(
-      id: 9,
-      name: 'متر',
-      symbol: 'm',
-      measurementId: 4,
-      factor: 100.0,
-      itemId: 0,
-    ),
-    UnitEntity(
-      id: 10,
-      name: 'لفة 305 متر',
-      symbol: 'roll-305m',
-      measurementId: 4,
-      factor: 30500.0,
-      itemId: 0,
-    ),
-    UnitEntity(
-      id: 11,
-      name: 'لفة 500 متر',
-      symbol: 'roll-500m',
-      measurementId: 4,
-      factor: 50000.0,
-      itemId: 0,
-    ),
-  ];
-
   Widget buildHarness({
+    required String initialBaseUnitName,
     required List<UnitEntity> initialUnits,
+    required ValueChanged<String> onBaseUnitNameChanged,
     required ValueChanged<List<UnitEntity>> onUnitsChanged,
-    Locale locale = const Locale('ar'),
   }) {
-    List<UnitEntity> current = List<UnitEntity>.from(initialUnits);
+    var baseName = initialBaseUnitName;
+    var current = List<UnitEntity>.from(initialUnits);
     return MaterialApp(
-      locale: locale,
+      locale: const Locale('ar'),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -68,10 +30,13 @@ void main() {
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: ItemUnitsSection(
+                baseUnitName: baseName,
+                onBaseUnitNameChanged: (updatedBase) {
+                  setState(() => baseName = updatedBase);
+                  onBaseUnitNameChanged(updatedBase);
+                },
                 units: current,
                 itemId: 1,
-                measurements: measurements,
-                systemUnits: systemUnits,
                 onUnitsChanged: (updated) {
                   setState(() => current = updated);
                   onUnitsChanged(updated);
@@ -84,95 +49,162 @@ void main() {
     );
   }
 
+  test('ItemModel persists baseUnitName on the item record', () {
+    final model = ItemModel(name: 'سلك شبكة Cat6', baseUnitName: 'متر');
+    final map = model.toMap();
+    expect(map['baseUnitName'], 'متر');
+
+    final restored = ItemModel.fromMap(map);
+    expect(restored.baseUnitName, 'متر');
+
+    // Legacy items without baseUnitName default safely to 'حبة'
+    final legacy = ItemModel.fromMap({'name': 'صنف قديم'});
+    expect(legacy.baseUnitName, 'حبة');
+  });
+
   testWidgets(
-    'filters by measurement, auto-calculates length roll factor, promotes base, and removes unit inline',
+    'sets base unit on item, adds two same-name rolls (305م and 500م), chains carton, and supports general name',
     (tester) async {
-      List<UnitEntity> latestUnits = const [
-        UnitEntity(
-          name: 'متر',
-          symbol: 'm',
-          measurementId: 4,
-          factor: 1.0,
-          itemId: 1,
-          isItemBaseUnit: true,
-          sourceUnitId: 9,
-        ),
-      ];
+      var latestBase = 'حبة';
+      List<UnitEntity> latestUnits = const [];
 
       await tester.pumpWidget(
         buildHarness(
+          initialBaseUnitName: latestBase,
           initialUnits: latestUnits,
+          onBaseUnitNameChanged: (b) => latestBase = b,
           onUnitsChanged: (u) => latestUnits = u,
         ),
       );
       await tester.pump();
 
-      // Base unit is visible and measurement chips render
-      expect(find.text('متر (m)'), findsOneWidget);
-      expect(find.text('الطول'), findsWidgets);
+      // Switch base unit to 'متر' in 1 tap via preset chip
+      await tester.tap(find.widgetWithText(ChoiceChip, 'متر'));
+      await tester.pump();
+      expect(latestBase, 'متر');
 
-      // Default selected available unit under Length is 'لفة 305 متر' with auto-factor 305
-      final factorField = tester.widget<TextField>(find.byType(TextField));
-      expect(factorField.controller?.text, '305');
+      // Base unit is NOT shown as a cluttered ListTile row
+      expect(find.byType(ListTile), findsNothing);
 
-      // Add 'لفة 305 متر' inline
+      // TextFields: [0] = base unit, [1] = new unit name, [2] = quantity
+      final textFields = find.byType(TextField);
+
+      // Add first لفة = 305 متر
+      await tester.enterText(textFields.at(1), 'لفة');
+      await tester.enterText(textFields.at(2), '305');
       await tester.tap(find.text('إضافة وحدة'));
       await tester.pump();
 
-      expect(latestUnits.length, 2);
-      expect(latestUnits[1].name, 'لفة 305 متر');
-      expect(latestUnits[1].factor, 305.0);
-      expect(find.text('1 لفة 305 متر = 305 متر'), findsOneWidget);
-
-      // Next available unit automatically becomes 'لفة 500 متر' with factor 500
-      final nextFactorField = tester.widget<TextField>(find.byType(TextField));
-      expect(nextFactorField.controller?.text, '500');
-
-      // Promote 'لفة 305 متر' to base unit
-      await tester.tap(find.byIcon(Icons.star_border).first);
+      // Add second لفة = 500 متر (parent defaults back to base unit 'متر'!)
+      await tester.enterText(textFields.at(1), 'لفة');
+      await tester.enterText(textFields.at(2), '500');
+      await tester.tap(find.text('إضافة وحدة'));
       await tester.pump();
 
-      expect(latestUnits[1].isItemBaseUnit, isTrue);
-      expect(latestUnits[1].factor, 1.0);
+      expect(latestUnits.length, 3); // base + 2 rolls
+      expect(find.byType(ListTile), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(ListTile),
+          matching: find.text('لفة (305 متر)'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ListTile),
+          matching: find.text('لفة (500 متر)'),
+        ),
+        findsOneWidget,
+      );
 
-      // Remove the now non-base 'متر' unit
-      await tester.tap(find.byIcon(Icons.delete_outline).first);
+      // Chain كرتون = 12 of لفة (305 متر) -> 3660 متر
+      await tester.tap(find.byType(DropdownButtonFormField<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('لفة (305 متر)').last);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(textFields.at(1), 'كرتون');
+      await tester.enterText(textFields.at(2), '12');
+      await tester.tap(find.text('إضافة وحدة'));
       await tester.pump();
 
-      expect(latestUnits.length, 1);
-      expect(latestUnits.first.name, 'لفة 305 متر');
+      expect(latestUnits.last.name, 'كرتون');
+      expect(latestUnits.last.factor, 3660.0);
+      expect(
+        find.text('1 كرتون = 12 لفة (305 متر) = 3660 متر'),
+        findsOneWidget,
+      );
+
+      // Assign optional general name to first لفة
+      await tester.tap(find.byIcon(Icons.label_outline).first);
+      await tester.pumpAndSettle();
+
+      final dialogField = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(dialogField, 'لفة شبكات صغيرة');
+      await tester.tap(find.text('حفظ'));
+      await tester.pumpAndSettle();
+
+      expect(latestUnits[1].generalName, 'لفة شبكات صغيرة');
+      expect(find.text('لفة شبكات صغيرة'), findsOneWidget);
     },
   );
 
-  testWidgets('rejects non-positive conversion factor without adding unit', (
+  testWidgets('rejects non-positive quantity without adding unit', (
     tester,
   ) async {
     var changedCalls = 0;
-    const initialUnits = [
-      UnitEntity(
-        name: 'متر',
-        symbol: 'm',
-        measurementId: 4,
-        factor: 1.0,
-        itemId: 1,
-        isItemBaseUnit: true,
-        sourceUnitId: 9,
-      ),
-    ];
 
     await tester.pumpWidget(
       buildHarness(
-        initialUnits: initialUnits,
+        initialBaseUnitName: 'متر',
+        initialUnits: const [],
+        onBaseUnitNameChanged: (_) {},
         onUnitsChanged: (_) => changedCalls += 1,
       ),
     );
     await tester.pump();
 
-    await tester.enterText(find.byType(TextField), '0');
+    final textFields = find.byType(TextField);
+    await tester.enterText(textFields.at(1), 'لفة');
+    await tester.enterText(textFields.at(2), '0');
     await tester.tap(find.text('إضافة وحدة'));
     await tester.pump();
 
     expect(changedCalls, 0);
     expect(find.text('يرجى إدخال رقم أكبر من الصفر'), findsOneWidget);
+  });
+
+  testWidgets('opens help dialog explaining item units when help icon tapped', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildHarness(
+        initialBaseUnitName: 'متر',
+        initialUnits: const [],
+        onBaseUnitNameChanged: (_) {},
+        onUnitsChanged: (_) {},
+      ),
+    );
+    await tester.pump();
+
+    final helpButton = find.byIcon(Icons.help_outline_rounded);
+    expect(helpButton, findsOneWidget);
+
+    await tester.tap(helpButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text('كيف تعمل وحدات الصنف؟'), findsOneWidget);
+    expect(find.text('1. الوحدة الأساسية'), findsOneWidget);
+    expect(find.text('مثال سريع (سلك شبكة)'), findsOneWidget);
+
+    await tester.tap(find.text('إغلاق'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }

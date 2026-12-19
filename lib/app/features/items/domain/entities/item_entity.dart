@@ -56,6 +56,7 @@ class ItemEntity {
   final double sellPrice;
   final double purchasePrice;
   final int quantity;
+  final String baseUnitName;
   final String? qrCode;
   final int? departmentId;
   final int? categoryId;
@@ -89,6 +90,7 @@ class ItemEntity {
     this.sellPrice = 0.0,
     this.purchasePrice = 0.0,
     this.quantity = 0,
+    String? baseUnitName,
     this.qrCode,
     this.departmentId,
     this.categoryId,
@@ -111,6 +113,9 @@ class ItemEntity {
        description = description ?? fullDescription,
        colors = _resolveColors(colors, color),
        color = _resolvePrimaryColor(colors, color),
+       baseUnitName = (baseUnitName == null || baseUnitName.trim().isEmpty)
+           ? 'حبة'
+           : baseUnitName.trim(),
        createdAt = createdAt ?? DateTime.now();
 
   static List<String> _resolvePopularNames(
@@ -221,6 +226,7 @@ class ItemEntity {
     double? sellPrice,
     double? purchasePrice,
     int? quantity,
+    String? baseUnitName,
     String? qrCode,
     int? departmentId,
     bool clearDepartment = false,
@@ -259,6 +265,7 @@ class ItemEntity {
       sellPrice: sellPrice ?? this.sellPrice,
       purchasePrice: purchasePrice ?? this.purchasePrice,
       quantity: quantity ?? this.quantity,
+      baseUnitName: baseUnitName ?? this.baseUnitName,
       qrCode: qrCode ?? this.qrCode,
       departmentId: clearDepartment
           ? null

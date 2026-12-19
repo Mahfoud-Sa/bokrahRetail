@@ -53,6 +53,18 @@ class UnitEntity extends Equatable {
   /// was derived from.
   final int? sourceUnitId;
 
+  /// Optional parent unit ID when defined as a chain (e.g. Carton = 12 Rolls,
+  /// Roll = 360 Meters). `null` means directly relative to the item's base unit.
+  final int? parentUnitId;
+
+  /// Quantity of [parentUnitId] contained in 1 of this unit (e.g. `12` for
+  /// `1 Carton = 12 Rolls`).
+  final double? parentQuantity;
+
+  /// Optional user-chosen general/friendly label (e.g. `لفة كبيرة` or
+  /// `لفة شبكات`) used to disambiguate units sharing the same [name].
+  final String? generalName;
+
   final List<String> barcodes;
 
   const UnitEntity({
@@ -64,6 +76,9 @@ class UnitEntity extends Equatable {
     required this.itemId,
     this.isItemBaseUnit = false,
     this.sourceUnitId,
+    this.parentUnitId,
+    this.parentQuantity,
+    this.generalName,
     this.barcodes = const [],
   });
 
@@ -139,6 +154,12 @@ class UnitEntity extends Equatable {
     bool? isItemBaseUnit,
     int? sourceUnitId,
     bool clearSourceUnitId = false,
+    int? parentUnitId,
+    bool clearParentUnitId = false,
+    double? parentQuantity,
+    bool clearParentQuantity = false,
+    String? generalName,
+    bool clearGeneralName = false,
     List<String>? barcodes,
   }) {
     return UnitEntity(
@@ -154,6 +175,13 @@ class UnitEntity extends Equatable {
       sourceUnitId: clearSourceUnitId
           ? null
           : (sourceUnitId ?? this.sourceUnitId),
+      parentUnitId: clearParentUnitId
+          ? null
+          : (parentUnitId ?? this.parentUnitId),
+      parentQuantity: clearParentQuantity
+          ? null
+          : (parentQuantity ?? this.parentQuantity),
+      generalName: clearGeneralName ? null : (generalName ?? this.generalName),
       barcodes: barcodes ?? this.barcodes,
     );
   }
@@ -168,6 +196,9 @@ class UnitEntity extends Equatable {
     itemId,
     isItemBaseUnit,
     sourceUnitId,
+    parentUnitId,
+    parentQuantity,
+    generalName,
     barcodes,
   ];
 }

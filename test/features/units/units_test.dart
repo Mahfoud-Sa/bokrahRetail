@@ -633,7 +633,7 @@ void main() {
           isTrue,
         );
 
-        // Duplicate name within the same item is rejected
+        // Exact duplicate (same name and same factor) within the same item is rejected
         expect(
           await repository.saveUnits(const [
             UnitEntity(
@@ -648,7 +648,7 @@ void main() {
               name: '  piece ',
               symbol: 'pc',
               measurementId: 2,
-              factor: 2.0,
+              factor: 1.0,
               itemId: 30,
             ),
           ]),

@@ -479,12 +479,16 @@ class UnitLocalDataSourceImpl implements UnitLocalDataSource {
   @override
   Future<bool> saveUnits(List<UnitModel> units) async {
     try {
-      final seenNamesByItem = <int, Set<String>>{};
+      final seenSignaturesByItem = <int, Set<String>>{};
       for (final u in units) {
         final normalized = normalizeUnitName(u.name);
         if (normalized.isEmpty) return false;
-        final names = seenNamesByItem.putIfAbsent(u.itemId, () => <String>{});
-        if (!names.add(normalized)) {
+        final signature = '$normalized|${roundUnitValue(u.factor)}';
+        final signatures = seenSignaturesByItem.putIfAbsent(
+          u.itemId,
+          () => <String>{},
+        );
+        if (!signatures.add(signature)) {
           return false;
         }
       }
@@ -501,12 +505,33 @@ class UnitLocalDataSourceImpl implements UnitLocalDataSource {
         (max, u) => (u.id != null && u.id! > max) ? u.id! : max,
       );
 
-      // Add new units with sequential IDs if missing
-      final unitsToSave = units.map((u) {
-        if (u.id == null) {
+      // Assign real sequential IDs to any unsaved/draft units (id == null or <= 0)
+      // and remap parentUnitId references so chained units survive persistence.
+      final idRemap = <int, int>{};
+      final assignedIds = <int>[];
+      for (final u in units) {
+        if (u.id == null || u.id! <= 0) {
           maxId += 1;
-          return UnitModel(
-            id: maxId,
+          if (u.id != null) {
+            idRemap[u.id!] = maxId;
+          }
+          assignedIds.add(maxId);
+        } else {
+          idRemap[u.id!] = u.id!;
+          assignedIds.add(u.id!);
+        }
+      }
+
+      final unitsToSave = <UnitModel>[];
+      for (var i = 0; i < units.length; i++) {
+        final u = units[i];
+        final resolvedParentId = u.parentUnitId != null
+            ? (idRemap[u.parentUnitId!] ?? u.parentUnitId)
+            : null;
+        final trimmedGeneral = u.generalName?.trim();
+        unitsToSave.add(
+          UnitModel(
+            id: assignedIds[i],
             name: u.name.trim(),
             symbol: u.symbol.trim(),
             measurementId: u.measurementId,
@@ -514,21 +539,17 @@ class UnitLocalDataSourceImpl implements UnitLocalDataSource {
             itemId: u.itemId,
             isItemBaseUnit: u.isItemBaseUnit,
             sourceUnitId: u.sourceUnitId,
+            parentUnitId: resolvedParentId,
+            parentQuantity: u.parentQuantity != null
+                ? roundUnitValue(u.parentQuantity!)
+                : null,
+            generalName: (trimmedGeneral == null || trimmedGeneral.isEmpty)
+                ? null
+                : trimmedGeneral,
             barcodes: u.barcodes,
-          );
-        }
-        return UnitModel(
-          id: u.id,
-          name: u.name.trim(),
-          symbol: u.symbol.trim(),
-          measurementId: u.measurementId,
-          factor: roundUnitValue(u.factor),
-          itemId: u.itemId,
-          isItemBaseUnit: u.isItemBaseUnit,
-          sourceUnitId: u.sourceUnitId,
-          barcodes: u.barcodes,
+          ),
         );
-      }).toList();
+      }
 
       allUnits.addAll(unitsToSave);
 

@@ -1,40 +1,32 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
 import 'package:bokrah_retailer/app/config/theme.dart';
 import 'package:bokrah_retailer/app/core/widgets/inputs/app_form_text_field.dart';
-import 'package:bokrah_retailer/app/features/units/data/datasources/unit_local_datasource.dart';
-import 'package:bokrah_retailer/app/features/units/data/repositories/unit_repository_impl.dart';
-import 'package:bokrah_retailer/app/features/units/domain/entities/measurement_entity.dart';
 import 'package:bokrah_retailer/app/features/units/domain/entities/unit_entity.dart';
-import 'package:bokrah_retailer/app/features/units/domain/repositories/unit_repository.dart';
-import 'package:bokrah_retailer/app/features/units/domain/usecases/unit_usecases.dart';
-import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
+import 'package:bokrah_retailer/app/features/units/domain/services/unit_engine.dart';
 
-/// Inline item-units editor for the Add/Edit Item form.
+/// Clean, 1:N item-units editor for the Add/Edit Item form.
 ///
-/// Lets the user pick a measurement (e.g. Count, Weight, Volume, Length),
-/// add system units with an auto-calculated conversion factor relative to the
-/// item's base unit, promote any unit to be the item's base unit, or remove
-/// non-base units directly inside the form without modal friction.
+/// - The item itself owns [baseUnitName] (stored directly on `ItemEntity`).
+/// - Additional packaging/larger units (e.g. `لفة = 305 متر`, `لفة = 500 متر`,
+///   `كرتون = 12 لفة`) are attached to the item and resolved automatically by
+///   [UnitEngine].
 class ItemUnitsSection extends StatefulWidget {
+  final String baseUnitName;
+  final ValueChanged<String> onBaseUnitNameChanged;
   final List<UnitEntity> units;
   final int? itemId;
   final ValueChanged<List<UnitEntity>> onUnitsChanged;
-  final VoidCallback? onOpenAdvancedManager;
-  final List<MeasurementEntity>? measurements;
-  final List<UnitEntity>? systemUnits;
-  final UnitRepository? unitRepository;
+  final List<String> quickBasePresets;
 
   const ItemUnitsSection({
     super.key,
+    required this.baseUnitName,
+    required this.onBaseUnitNameChanged,
     required this.units,
     this.itemId,
     required this.onUnitsChanged,
-    this.onOpenAdvancedManager,
-    this.measurements,
-    this.systemUnits,
-    this.unitRepository,
+    this.quickBasePresets = const ['حبة', 'متر', 'كيلوجرام', 'لتر'],
   });
 
   @override
@@ -42,169 +34,120 @@ class ItemUnitsSection extends StatefulWidget {
 }
 
 class _ItemUnitsSectionState extends State<ItemUnitsSection> {
-  final SetItemBaseUnitUseCase _setItemBaseUnit = SetItemBaseUnitUseCase();
-  final TextEditingController _factorController = TextEditingController(
-    text: '1',
-  );
+  late final TextEditingController _baseUnitController;
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _quantityController = TextEditingController();
 
-  List<MeasurementEntity> _measurements = [];
-  List<UnitEntity> _systemUnits = [];
-  int? _selectedMeasurementId;
-  UnitEntity? _selectedSystemUnit;
-  String? _factorError;
-  bool _isLoadingCatalog = false;
+  int? _selectedParentId;
+  String? _nameError;
+  String? _quantityError;
 
-  List<UnitEntity> get _normalizedUnits =>
-      _setItemBaseUnit.ensureBaseUnit(List<UnitEntity>.from(widget.units));
-
-  UnitEntity? get _itemBaseUnit {
-    final normalized = _normalizedUnits;
-    return normalized.where((u) => u.isItemBaseUnit).firstOrNull ??
-        (normalized.isNotEmpty ? normalized.first : null);
+  String get _effectiveBaseName {
+    final trimmed = _baseUnitController.text.trim();
+    return trimmed.isEmpty ? 'حبة' : trimmed;
   }
+
+  /// Resolves the full chain, ensuring the base unit reflects [baseUnitName].
+  List<UnitEntity> get _resolvedUnits {
+    final baseName = _effectiveBaseName;
+    if (widget.units.isEmpty) {
+      return UnitEngine.resolveChain([
+        UnitEntity(
+          name: baseName,
+          factor: 1.0,
+          itemId: widget.itemId ?? 0,
+          isItemBaseUnit: true,
+        ),
+      ]);
+    }
+    final resolved = UnitEngine.resolveChain(widget.units);
+    return resolved.map((u) {
+      if (!u.isItemBaseUnit) return u;
+      return u.name == baseName ? u : u.copyWith(name: baseName);
+    }).toList();
+  }
+
+  UnitEntity get _baseUnit =>
+      _resolvedUnits.firstWhere((u) => u.isItemBaseUnit);
+
+  List<UnitEntity> get _extraUnits =>
+      _resolvedUnits.where((u) => !u.isItemBaseUnit).toList();
 
   @override
   void initState() {
     super.initState();
-    _selectedMeasurementId = _itemBaseUnit?.measurementId;
-    if (widget.measurements != null && widget.systemUnits != null) {
-      _measurements = List<MeasurementEntity>.from(widget.measurements!);
-      _systemUnits = List<UnitEntity>.from(widget.systemUnits!);
-      _syncSelectionWithCatalog();
-    } else {
-      _loadSystemCatalog();
-    }
+    _baseUnitController = TextEditingController(
+      text: widget.baseUnitName.trim().isEmpty
+          ? 'حبة'
+          : widget.baseUnitName.trim(),
+    );
+    _selectedParentId = _baseUnit.id;
   }
 
   @override
   void didUpdateWidget(covariant ItemUnitsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.units != widget.units) {
-      _syncSelectionWithCatalog();
+    final incomingBase = widget.baseUnitName.trim();
+    if (incomingBase.isNotEmpty &&
+        incomingBase != _baseUnitController.text.trim()) {
+      _baseUnitController.text = incomingBase;
+    }
+    final resolved = _resolvedUnits;
+    if (_selectedParentId == null ||
+        !resolved.any((u) => u.id == _selectedParentId)) {
+      _selectedParentId = _baseUnit.id;
     }
   }
 
   @override
   void dispose() {
-    _factorController.dispose();
+    _baseUnitController.dispose();
+    _nameController.dispose();
+    _quantityController.dispose();
     super.dispose();
   }
 
-  Future<UnitRepository> _resolveRepository() async {
-    if (widget.unitRepository != null) return widget.unitRepository!;
-    if (singelton.isRegistered<UnitRepository>()) {
-      return singelton<UnitRepository>();
-    }
-    final prefs = await SharedPreferences.getInstance();
-    return UnitRepositoryImpl(
-      localDataSource: UnitLocalDataSourceImpl(sharedPreferences: prefs),
-    );
-  }
+  void _updateBaseUnitName(String rawName) {
+    final trimmed = rawName.trim();
+    final effective = trimmed.isEmpty ? 'حبة' : trimmed;
+    // Emit the raw (possibly empty) value so the parent does not echo a
+    // fallback back into this field while the user is clearing it.
+    widget.onBaseUnitNameChanged(trimmed);
 
-  Future<void> _loadSystemCatalog() async {
-    setState(() => _isLoadingCatalog = true);
-    try {
-      final repo = await _resolveRepository();
-      final results = await Future.wait([
-        repo.getAllMeasurements(),
-        repo.getSystemUnits(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _measurements = results[0] as List<MeasurementEntity>;
-        _systemUnits = results[1] as List<UnitEntity>;
-        _isLoadingCatalog = false;
-        _syncSelectionWithCatalog();
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isLoadingCatalog = false);
-    }
-  }
-
-  List<UnitEntity> _availableUnitsFor(int? measurementId) {
-    final current = _normalizedUnits;
-    return _systemUnits.where((u) {
-      if (measurementId != null && u.measurementId != measurementId) {
-        return false;
-      }
-      return !hasDuplicateUnitName(current, u.name);
+    final resolved = _resolvedUnits;
+    final synced = resolved.map((u) {
+      return u.isItemBaseUnit ? u.copyWith(name: effective) : u;
     }).toList();
+    widget.onUnitsChanged(synced);
   }
 
-  double _suggestedFactorFor(UnitEntity? picked) {
-    if (picked == null) return 1.0;
-    final itemBase = _itemBaseUnit;
-    if (itemBase == null) return 1.0;
-    if (picked.measurementId != null &&
-        itemBase.measurementId == picked.measurementId) {
-      final baseGlobal = _systemUnits
-          .where(
-            (u) =>
-                u.id == itemBase.sourceUnitId ||
-                (u.measurementId == itemBase.measurementId &&
-                    normalizeUnitName(u.name) ==
-                        normalizeUnitName(itemBase.name)),
-          )
-          .firstOrNull;
-      if (baseGlobal != null && baseGlobal.factor > 0) {
-        return roundUnitValue(picked.factor / baseGlobal.factor);
-      }
-    }
-    return roundUnitValue(picked.factor);
-  }
-
-  String _formatFactor(double factor) {
-    final rounded = roundUnitValue(factor);
-    return rounded == rounded.roundToDouble()
-        ? rounded.toInt().toString()
-        : rounded.toString();
-  }
-
-  void _syncSelectionWithCatalog() {
-    final available = _availableUnitsFor(_selectedMeasurementId);
-    if (available.isEmpty) {
-      _selectedSystemUnit = null;
-      _factorController.text = '1';
-      _factorError = null;
+  void _addUnit() {
+    final l10n = AppLocalizations.of(context)!;
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _nameError = l10n.unitNameRequired);
       return;
     }
 
-    final stillAvailable =
-        _selectedSystemUnit != null &&
-        available.any((u) => u.id == _selectedSystemUnit!.id);
-    _selectedSystemUnit = stillAvailable
-        ? available.firstWhere((u) => u.id == _selectedSystemUnit!.id)
-        : available.first;
-    _factorController.text = _formatFactor(
-      _suggestedFactorFor(_selectedSystemUnit),
-    );
-    _factorError = null;
-  }
-
-  String? _measurementNameFor(int? measurementId) {
-    if (measurementId == null) return null;
-    for (final m in _measurements) {
-      if (m.id == measurementId) return m.name;
+    final parsedQty = double.tryParse(_quantityController.text.trim());
+    if (parsedQty == null || parsedQty <= 0) {
+      setState(() => _quantityError = l10n.conversionFactorInvalid);
+      return;
     }
-    return null;
-  }
 
-  void _selectMeasurement(int? measurementId) {
-    setState(() {
-      _selectedMeasurementId = measurementId;
-      _selectedSystemUnit = null;
-      _syncSelectionWithCatalog();
-    });
-  }
+    final resolved = _resolvedUnits;
+    final parentId = _selectedParentId ?? _baseUnit.id;
+    final previewFactor = UnitEngine.previewFactorToBase(
+      resolved,
+      quantityInParent: parsedQty,
+      parentUnitId: parentId,
+    );
 
-  void _addSelectedUnit() {
-    final picked = _selectedSystemUnit;
-    if (picked == null) return;
-    final l10n = AppLocalizations.of(context)!;
-    final current = _normalizedUnits;
-
-    if (hasDuplicateUnitName(current, picked.name)) {
+    if (UnitEngine.isExactDuplicate(
+      resolved,
+      name: name,
+      resolvedFactor: previewFactor,
+    )) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.unitAlreadyAdded),
@@ -214,41 +157,70 @@ class _ItemUnitsSectionState extends State<ItemUnitsSection> {
       return;
     }
 
-    final isFirst = current.isEmpty;
-    final parsedFactor = isFirst
-        ? 1.0
-        : double.tryParse(_factorController.text.trim());
-    if (parsedFactor == null || parsedFactor <= 0) {
-      setState(() => _factorError = l10n.conversionFactorInvalid);
-      return;
-    }
+    final updated = UnitEngine.addUnit(
+      currentUnits: resolved,
+      name: name,
+      quantityInParent: parsedQty,
+      parentUnitId: parentId,
+      itemId: widget.itemId ?? 0,
+    );
 
-    final updated = [
-      ...current,
-      UnitEntity(
-        name: picked.name,
-        symbol: picked.symbol,
-        measurementId: picked.measurementId,
-        factor: isFirst ? 1.0 : roundUnitValue(parsedFactor),
-        itemId: widget.itemId ?? 0,
-        isItemBaseUnit: isFirst,
-        sourceUnitId: picked.id,
-        barcodes: picked.barcodes,
+    setState(() {
+      _nameError = null;
+      _quantityError = null;
+      _nameController.clear();
+      _quantityController.clear();
+      // Default back to the item's base unit so adding لفة 305م then لفة 500م
+      // is effortless; user can pick a previous unit when chaining (e.g. كرتون = 12 لفة).
+      _selectedParentId = _baseUnit.id;
+    });
+    widget.onUnitsChanged(updated);
+  }
+
+  Future<void> _showHelpDialog() {
+    return showDialog<void>(
+      context: context,
+      builder: (_) => const _ItemUnitsHelpDialog(),
+    );
+  }
+
+  Future<void> _showGeneralNameDialog(UnitEntity unit) async {
+    final resolved = _resolvedUnits;
+    final result = await showDialog<String?>(
+      context: context,
+      builder: (_) => _GeneralNameDialog(
+        initialValue: unit.generalName ?? '',
+        hintText: UnitEngine.smartDisplayName(unit, resolved),
       ),
-    ];
-
-    setState(() => _factorError = null);
+    );
+    if (result == null || !mounted) return;
+    final updated = UnitEngine.updateGeneralName(
+      resolved,
+      unitId: unit.id!,
+      generalName: result,
+    );
     widget.onUnitsChanged(updated);
   }
 
-  void _promoteToBase(int index) {
-    final updated = _setItemBaseUnit(_normalizedUnits, index);
-    widget.onUnitsChanged(updated);
-  }
+  String? _buildLivePreview(List<UnitEntity> resolved) {
+    final name = _nameController.text.trim();
+    final qty = double.tryParse(_quantityController.text.trim());
+    if (name.isEmpty || qty == null || qty <= 0) return null;
 
-  void _removeUnit(int index) {
-    final updated = List<UnitEntity>.from(_normalizedUnits)..removeAt(index);
-    widget.onUnitsChanged(_setItemBaseUnit.ensureBaseUnit(updated));
+    final base = resolved.firstWhere((u) => u.isItemBaseUnit);
+    final parent =
+        resolved.where((u) => u.id == _selectedParentId).firstOrNull ?? base;
+    final totalInBase = UnitEngine.previewFactorToBase(
+      resolved,
+      quantityInParent: qty,
+      parentUnitId: parent.id,
+    );
+
+    if (parent.id != base.id) {
+      final parentLabel = UnitEngine.smartDisplayName(parent, resolved);
+      return '1 $name = ${UnitEngine.formatNumber(qty)} $parentLabel = ${UnitEngine.formatNumber(totalInBase)} ${base.name}';
+    }
+    return '1 $name = ${UnitEngine.formatNumber(totalInBase)} ${base.name}';
   }
 
   @override
@@ -256,282 +228,473 @@ class _ItemUnitsSectionState extends State<ItemUnitsSection> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final currentUnits = _normalizedUnits;
-    final baseUnit = _itemBaseUnit;
-    final availableUnits = _availableUnitsFor(_selectedMeasurementId);
-    final effectiveSelected =
-        (_selectedSystemUnit != null &&
-            availableUnits.any((u) => u.id == _selectedSystemUnit!.id))
-        ? availableUnits.firstWhere((u) => u.id == _selectedSystemUnit!.id)
-        : (availableUnits.isNotEmpty ? availableUnits.first : null);
+    final resolved = _resolvedUnits;
+    final base = _baseUnit;
+    final extraUnits = _extraUnits;
+    final effectiveParentId =
+        (_selectedParentId != null &&
+            resolved.any((u) => u.id == _selectedParentId))
+        ? _selectedParentId!
+        : base.id!;
+    final livePreview = _buildLivePreview(resolved);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_isLoadingCatalog)
-          const Padding(
-            padding: EdgeInsetsDirectional.only(bottom: 12),
-            child: LinearProgressIndicator(),
+        Row(
+          children: [
+            Icon(
+              Icons.straighten_outlined,
+              size: 18,
+              color: colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n.manageItemUnitsTitle,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            IconButton(
+              icon: Icon(
+                Icons.help_outline_rounded,
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              tooltip: l10n.itemUnitsHelpTooltip,
+              visualDensity: VisualDensity.compact,
+              onPressed: _showHelpDialog,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        // 1. Base unit (lives on the Item itself)
+        TextField(
+          controller: _baseUnitController,
+          textInputAction: TextInputAction.next,
+          onChanged: (val) {
+            setState(() {});
+            _updateBaseUnitName(val);
+          },
+          decoration: buildAppInputDecoration(
+            label: l10n.itemBaseUnitBadge,
+            icon: Icons.star_outline,
+            hintText: l10n.unitNameHint,
           ),
-
-        // 1. Measurement selector chips (الكل | العدد | الوزن | الحجم | الطول)
-        if (_measurements.isNotEmpty) ...[
+        ),
+        if (widget.quickBasePresets.isNotEmpty) ...[
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: Text(l10n.allMeasurements),
-                selected: _selectedMeasurementId == null,
-                onSelected: (_) => _selectMeasurement(null),
+            runSpacing: 6,
+            children: widget.quickBasePresets.map((preset) {
+              final selected =
+                  normalizeUnitName(_effectiveBaseName) ==
+                  normalizeUnitName(preset);
+              return ChoiceChip(
+                label: Text(preset),
+                selected: selected,
+                onSelected: (_) {
+                  setState(() => _baseUnitController.text = preset);
+                  _updateBaseUnitName(preset);
+                },
+              );
+            }).toList(),
+          ),
+        ],
+
+        const Divider(height: 24),
+
+        // 2. Add additional unit (Item 1 : N Units)
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 580;
+
+            final nameField = TextField(
+              controller: _nameController,
+              textInputAction: TextInputAction.next,
+              onChanged: (_) {
+                setState(() {
+                  if (_nameError != null) _nameError = null;
+                });
+              },
+              decoration: buildAppInputDecoration(
+                label: l10n.unitName,
+                icon: Icons.straighten_outlined,
+                hintText: l10n.unitNameHint,
+              ).copyWith(errorText: _nameError),
+            );
+
+            final quantityField = TextField(
+              controller: _quantityController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-              ..._measurements.map(
-                (m) => ChoiceChip(
-                  label: Text(m.name),
-                  selected: _selectedMeasurementId == m.id,
-                  onSelected: (_) => _selectMeasurement(m.id),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _addUnit(),
+              onChanged: (_) {
+                setState(() {
+                  if (_quantityError != null) _quantityError = null;
+                });
+              },
+              decoration: buildAppInputDecoration(
+                label: l10n.conversionFactor,
+                icon: Icons.calculate_outlined,
+                hintText: '305 / 500 / 12',
+              ).copyWith(errorText: _quantityError),
+            );
+
+            final parentDropdown = DropdownButtonFormField<int>(
+              key: ValueKey(
+                'parent_${effectiveParentId}_${resolved.length}_${base.name}',
+              ),
+              initialValue: effectiveParentId,
+              isExpanded: true,
+              decoration: buildAppInputDecoration(
+                label: l10n.purchaseGridUnitColumn,
+                icon: Icons.link_outlined,
+              ),
+              items: resolved
+                  .map(
+                    (u) => DropdownMenuItem<int>(
+                      value: u.id,
+                      child: Text(
+                        UnitEngine.smartDisplayName(u, resolved),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (id) {
+                if (id != null) {
+                  setState(() => _selectedParentId = id);
+                }
+              },
+            );
+
+            final addButton = SizedBox(
+              height: 52,
+              child: FilledButton.tonalIcon(
+                onPressed: _addUnit,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.addUnit),
+              ),
+            );
+
+            if (isCompact) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  nameField,
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: quantityField),
+                      const SizedBox(width: 8),
+                      Expanded(child: parentDropdown),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  addButton,
+                ],
+              );
+            }
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: nameField),
+                const SizedBox(width: 8),
+                SizedBox(width: 135, child: quantityField),
+                const SizedBox(width: 8),
+                Expanded(flex: 3, child: parentDropdown),
+                const SizedBox(width: 8),
+                addButton,
+              ],
+            );
+          },
+        ),
+
+        if (livePreview != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            livePreview,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colorScheme.primary,
+            ),
+          ),
+        ],
+
+        // 3. Only the extra/packaging units attached to this item
+        if (extraUnits.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          ...extraUnits.map((unit) {
+            final displayName = UnitEngine.smartDisplayName(unit, resolved);
+            final equation = UnitEngine.conversionEquation(unit, resolved);
+            final isSharedName = UnitEngine.hasSharedName(unit, resolved);
+
+            return Container(
+              margin: const EdgeInsetsDirectional.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: colorScheme.outlineVariant),
+              ),
+              child: ListTile(
+                dense: true,
+                contentPadding: const EdgeInsetsDirectional.only(
+                  start: 12,
+                  end: 6,
+                ),
+                title: Text(
+                  displayName,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  equation,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isSharedName || unit.generalName != null)
+                      IconButton(
+                        icon: Icon(
+                          Icons.label_outline,
+                          color: colorScheme.primary,
+                        ),
+                        tooltip: l10n.editUnit,
+                        onPressed: () => _showGeneralNameDialog(unit),
+                      ),
+                    IconButton(
+                      icon: Icon(
+                        Icons.delete_outline,
+                        color: colorScheme.error,
+                      ),
+                      tooltip: l10n.deleteUnit,
+                      onPressed: () {
+                        widget.onUnitsChanged(
+                          UnitEngine.removeUnit(resolved, unit.id!),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+  }
+}
+
+class _GeneralNameDialog extends StatefulWidget {
+  final String initialValue;
+  final String hintText;
+
+  const _GeneralNameDialog({
+    required this.initialValue,
+    required this.hintText,
+  });
+
+  @override
+  State<_GeneralNameDialog> createState() => _GeneralNameDialogState();
+}
+
+class _GeneralNameDialogState extends State<_GeneralNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.editUnit),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: buildAppInputDecoration(
+          label: l10n.unitName,
+          icon: Icons.label_outline,
+          hintText: widget.hintText,
+        ),
+        onSubmitted: (value) => Navigator.pop(context, value),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
+
+class _ItemUnitsHelpDialog extends StatelessWidget {
+  const _ItemUnitsHelpDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(
+            Icons.help_outline_rounded,
+            color: colorScheme.primary,
+            size: 22,
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l10n.itemUnitsHelpTitle)),
+        ],
+      ),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _HelpStepTile(
+                icon: Icons.star_outline,
+                title: l10n.itemUnitsHelpStep1Title,
+                body: l10n.itemUnitsHelpStep1Body,
+              ),
+              const SizedBox(height: 12),
+              _HelpStepTile(
+                icon: Icons.straighten_outlined,
+                title: l10n.itemUnitsHelpStep2Title,
+                body: l10n.itemUnitsHelpStep2Body,
+              ),
+              const SizedBox(height: 12),
+              _HelpStepTile(
+                icon: Icons.link_outlined,
+                title: l10n.itemUnitsHelpStep3Title,
+                body: l10n.itemUnitsHelpStep3Body,
+              ),
+              const SizedBox(height: 12),
+              _HelpStepTile(
+                icon: Icons.label_outline,
+                title: l10n.itemUnitsHelpStep4Title,
+                body: l10n.itemUnitsHelpStep4Body,
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsetsDirectional.all(12),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: colorScheme.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.itemUnitsHelpExampleTitle,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.itemUnitsHelpExampleBody,
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.5),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-        ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.close),
+        ),
+      ],
+    );
+  }
+}
 
-        // 2. Simple inline unit picker + conversion factor + add button
-        if (availableUnits.isNotEmpty) ...[
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isCompact = constraints.maxWidth < 520;
-              final unitDropdown = DropdownButtonFormField<UnitEntity>(
-                key: ValueKey(
-                  'unit_picker_${_selectedMeasurementId}_${effectiveSelected?.id}_${availableUnits.length}',
-                ),
-                initialValue: effectiveSelected,
-                isExpanded: true,
-                decoration: buildAppInputDecoration(
-                  label: l10n.unitName,
-                  icon: Icons.straighten_outlined,
-                ),
-                items: availableUnits
-                    .map(
-                      (u) => DropdownMenuItem<UnitEntity>(
-                        value: u,
-                        child: Text(
-                          u.displayLabel,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (u) {
-                  setState(() {
-                    _selectedSystemUnit = u;
-                    _factorError = null;
-                    _factorController.text = _formatFactor(
-                      _suggestedFactorFor(u),
-                    );
-                  });
-                },
-              );
+class _HelpStepTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String body;
 
-              final factorField = TextField(
-                controller: _factorController,
-                enabled: currentUnits.isNotEmpty,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _addSelectedUnit(),
-                onChanged: (_) {
-                  if (_factorError != null) {
-                    setState(() => _factorError = null);
-                  }
-                },
-                decoration: buildAppInputDecoration(
-                  label: l10n.conversionFactor,
-                  icon: Icons.calculate_outlined,
-                  hintText: baseUnit != null ? baseUnit.name : '1',
-                ).copyWith(errorText: _factorError),
-              );
+  const _HelpStepTile({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
 
-              final addButton = SizedBox(
-                height: 52,
-                child: FilledButton.tonalIcon(
-                  onPressed: effectiveSelected == null
-                      ? null
-                      : _addSelectedUnit,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.addUnit),
-                ),
-              );
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
-              if (isCompact) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    unitDropdown,
-                    const SizedBox(height: 10),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: factorField),
-                        const SizedBox(width: 8),
-                        addButton,
-                      ],
-                    ),
-                  ],
-                );
-              }
-
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 3, child: unitDropdown),
-                  const SizedBox(width: 8),
-                  SizedBox(width: 150, child: factorField),
-                  const SizedBox(width: 8),
-                  addButton,
-                ],
-              );
-            },
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsetsDirectional.all(6),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
           ),
-          const SizedBox(height: 12),
-        ] else if (!_isLoadingCatalog && _systemUnits.isEmpty) ...[
-          Padding(
-            padding: const EdgeInsetsDirectional.only(bottom: 12),
-            child: Text(
-              l10n.noSystemUnitsAvailable,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+          child: Icon(icon, size: 18, color: colorScheme.primary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ),
-        ],
-
-        // 3. Clear, scannable list of units attached to this item
-        if (currentUnits.isEmpty)
-          Padding(
-            padding: const EdgeInsetsDirectional.symmetric(vertical: 8),
-            child: Text(
-              l10n.noItemUnitsAdded,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+              const SizedBox(height: 2),
+              Text(
+                body,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
-            ),
-          )
-        else
-          Column(
-            children: List.generate(currentUnits.length, (index) {
-              final unit = currentUnits[index];
-              final isBase = unit.isItemBaseUnit;
-              final measurementName = _measurementNameFor(unit.measurementId);
-              final conversionText = isBase
-                  ? l10n.itemBaseUnitBadge
-                  : (baseUnit != null
-                        ? '1 ${unit.name} = ${_formatFactor(unit.factor)} ${baseUnit.name}'
-                        : '${l10n.factorPrefix} ${_formatFactor(unit.factor)}');
-
-              return Container(
-                margin: const EdgeInsetsDirectional.only(bottom: 8),
-                decoration: BoxDecoration(
-                  color: isBase
-                      ? AppTheme.warmOrange.withValues(alpha: 0.08)
-                      : colorScheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isBase
-                        ? AppTheme.warmOrange.withValues(alpha: 0.6)
-                        : colorScheme.outlineVariant,
-                  ),
-                ),
-                child: ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsetsDirectional.only(
-                    start: 12,
-                    end: 6,
-                  ),
-                  leading: isBase
-                      ? Tooltip(
-                          message: l10n.itemBaseUnitBadge,
-                          child: const Icon(
-                            Icons.star,
-                            color: AppTheme.warmOrange,
-                          ),
-                        )
-                      : IconButton(
-                          icon: const Icon(
-                            Icons.star_border,
-                            color: AppTheme.warmOrange,
-                          ),
-                          tooltip: l10n.setAsBaseUnit,
-                          onPressed: () => _promoteToBase(index),
-                        ),
-                  title: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          unit.displayLabel,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (measurementName != null) ...[
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colorScheme.primaryContainer.withValues(
-                              alpha: 0.5,
-                            ),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            measurementName,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onPrimaryContainer,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  subtitle: Text(
-                    conversionText,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  trailing: isBase
-                      ? null
-                      : IconButton(
-                          icon: Icon(
-                            Icons.delete_outline,
-                            color: colorScheme.error,
-                          ),
-                          tooltip: l10n.deleteUnit,
-                          onPressed: () => _removeUnit(index),
-                        ),
-                ),
-              );
-            }),
+            ],
           ),
-
-        // 4. Optional shortcut to create a custom unit in the system catalog
-        if (widget.onOpenAdvancedManager != null)
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: TextButton.icon(
-              onPressed: widget.onOpenAdvancedManager,
-              icon: const Icon(Icons.add_circle_outline, size: 18),
-              label: Text(l10n.createCustomUnit),
-            ),
-          ),
+        ),
       ],
     );
   }

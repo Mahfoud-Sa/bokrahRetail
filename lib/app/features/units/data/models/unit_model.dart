@@ -10,6 +10,9 @@ class UnitModel extends UnitEntity {
     required super.itemId,
     super.isItemBaseUnit = false,
     super.sourceUnitId,
+    super.parentUnitId,
+    super.parentQuantity,
+    super.generalName,
     super.barcodes,
   });
 
@@ -23,6 +26,10 @@ class UnitModel extends UnitEntity {
       'itemId': itemId,
       'isItemBaseUnit': isItemBaseUnit,
       if (sourceUnitId != null) 'sourceUnitId': sourceUnitId,
+      if (parentUnitId != null) 'parentUnitId': parentUnitId,
+      if (parentQuantity != null) 'parentQuantity': parentQuantity,
+      if (generalName != null && generalName!.trim().isNotEmpty)
+        'generalName': generalName!.trim(),
       'barcodes': barcodes,
     };
   }
@@ -40,6 +47,18 @@ class UnitModel extends UnitEntity {
     final parsedSourceUnitId = rawSourceUnitId is int
         ? rawSourceUnitId
         : (rawSourceUnitId != null ? int.tryParse('$rawSourceUnitId') : null);
+    final rawParentUnitId = map['parentUnitId'];
+    final parsedParentUnitId = rawParentUnitId is int
+        ? rawParentUnitId
+        : (rawParentUnitId != null ? int.tryParse('$rawParentUnitId') : null);
+    final rawParentQty = map['parentQuantity'];
+    final parsedParentQty = rawParentQty is num
+        ? rawParentQty.toDouble()
+        : (rawParentQty != null ? double.tryParse('$rawParentQty') : null);
+    final rawGeneralName = map['generalName']?.toString().trim();
+    final parsedGeneralName = (rawGeneralName == null || rawGeneralName.isEmpty)
+        ? null
+        : rawGeneralName;
     final parsedFactor = (map['factor'] is num)
         ? (map['factor'] as num).toDouble()
         : (double.tryParse('${map['factor']}') ?? 1.0);
@@ -57,6 +76,9 @@ class UnitModel extends UnitEntity {
       itemId: parsedItemId,
       isItemBaseUnit: parsedIsItemBase,
       sourceUnitId: parsedSourceUnitId,
+      parentUnitId: parsedParentUnitId,
+      parentQuantity: parsedParentQty,
+      generalName: parsedGeneralName,
       barcodes: List<String>.from(map['barcodes'] ?? const []),
     );
   }
@@ -71,6 +93,9 @@ class UnitModel extends UnitEntity {
       itemId: entity.itemId,
       isItemBaseUnit: entity.isItemBaseUnit,
       sourceUnitId: entity.sourceUnitId,
+      parentUnitId: entity.parentUnitId,
+      parentQuantity: entity.parentQuantity,
+      generalName: entity.generalName,
       barcodes: entity.barcodes,
     );
   }
