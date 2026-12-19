@@ -290,7 +290,14 @@ class AccountantCalculators {
     final firstYear = schedule.isNotEmpty
         ? schedule.first.depreciationExpense
         : 0.0;
-    final monthlyAvg = round2((depreciableBase / usefulLifeYears) / 12.0);
+
+    /// Averages the schedule's total depreciation over the useful life so the
+    /// figure reflects the selected method (straight-line or declining balance).
+    final totalDepreciation = schedule.fold<double>(
+      0.0,
+      (sum, row) => sum + row.depreciationExpense,
+    );
+    final monthlyAvg = round2((totalDepreciation / usefulLifeYears) / 12.0);
 
     return DepreciationResult(
       depreciableBase: depreciableBase,
@@ -355,6 +362,8 @@ class TapeCalculatorEngine {
   bool _shouldResetDisplay = false;
   final List<TapeEntry> _tape = [];
 
+  static const String errorDisplay = 'Error';
+
   String get display => _display;
   String? get pendingOperator => _pendingOperator;
   double? get accumulator => _accumulator;
@@ -384,7 +393,7 @@ class TapeCalculatorEngine {
   }
 
   void toggleSign() {
-    if (_display == '0') return;
+    if (_display == errorDisplay || _display == '0') return;
     if (_display.startsWith('-')) {
       _display = _display.substring(1);
     } else {
@@ -393,7 +402,7 @@ class TapeCalculatorEngine {
   }
 
   void backspace() {
-    if (_shouldResetDisplay) return;
+    if (_shouldResetDisplay || _display == errorDisplay) return;
     if (_display.length <= 1 ||
         (_display.length == 2 && _display.startsWith('-'))) {
       _display = '0';
@@ -420,7 +429,13 @@ class TapeCalculatorEngine {
 
   void applyPercent() {
     final current = currentValue;
-    final result = _accumulator != null
+    // Percentage applies to the accumulator only for additive operators
+    // (`200 + 10 %` => 20). For `×` and `÷` it scales the operand itself
+    // (`200 × 10 %` => 200 × 0.1 = 20).
+    final useAccumulator =
+        _accumulator != null &&
+        (_pendingOperator == '+' || _pendingOperator == '-');
+    final result = useAccumulator
         ? (_accumulator! * current) / 100.0
         : current / 100.0;
     _display = _formatNumber(result);
@@ -433,6 +448,11 @@ class TapeCalculatorEngine {
         _pendingOperator != null &&
         !_shouldResetDisplay) {
       _evaluatePending(current);
+      if (_display == errorDisplay) {
+        _accumulator = null;
+        _pendingOperator = null;
+        return;
+      }
     } else {
       _accumulator = current;
     }
@@ -451,6 +471,15 @@ class TapeCalculatorEngine {
   void _evaluatePending(double rhs) {
     final lhs = _accumulator ?? 0.0;
     final op = _pendingOperator!;
+    if (op == '÷' && rhs == 0) {
+      // Division by zero is surfaced on the display and never written to the
+      // tape so a bogus `= 0` line cannot be copied into records.
+      _display = errorDisplay;
+      _accumulator = null;
+      _pendingOperator = null;
+      _shouldResetDisplay = true;
+      return;
+    }
     double result;
     switch (op) {
       case '+':
@@ -460,7 +489,7 @@ class TapeCalculatorEngine {
       case '×':
         result = lhs * rhs;
       case '÷':
-        result = rhs == 0 ? 0.0 : lhs / rhs;
+        result = lhs / rhs;
       default:
         result = rhs;
     }

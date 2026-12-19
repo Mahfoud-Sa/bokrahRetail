@@ -36,6 +36,17 @@ void main() {
       expect(res.vatAmount, 0.0);
       expect(res.grossAmount, 250.0);
     });
+
+    test('rounds inclusive VAT on non-divisible amounts', () {
+      final res = AccountantCalculators.calculateVat(
+        amount: 100,
+        vatRatePercent: 15,
+        mode: VatCalculationMode.inclusive,
+      );
+      expect(res.netAmount, 86.96);
+      expect(res.vatAmount, 13.04);
+      expect(res.grossAmount, 100.0);
+    });
   });
 
   group('AccountantCalculators.calculateProfitMargin', () {
@@ -152,17 +163,37 @@ void main() {
       expect(res.schedule.last.accumulatedDepreciation, 10000.0);
     });
 
-    test('builds declining-balance schedule without dropping below salvage', () {
+    test(
+      'builds declining-balance schedule without dropping below salvage',
+      () {
+        final res = AccountantCalculators.calculateDepreciation(
+          assetCost: 10000,
+          salvageValue: 1000,
+          usefulLifeYears: 4,
+          method: DepreciationMethod.decliningBalance,
+        );
+        expect(res.isValid, isTrue);
+        expect(res.schedule.length, 4);
+        expect(res.schedule.first.depreciationExpense, 5000.0);
+        expect(res.schedule.last.closingBookValue, 1000.0);
+        // Average monthly depreciation comes from the schedule total
+        // (9000 / 4 / 12 = 187.5), not a straight-line shortcut.
+        expect(res.monthlyAverageDepreciation, 187.5);
+      },
+    );
+
+    test('declining-balance schedule clamps early at salvage value', () {
       final res = AccountantCalculators.calculateDepreciation(
         assetCost: 10000,
-        salvageValue: 1000,
+        salvageValue: 6000,
         usefulLifeYears: 4,
         method: DepreciationMethod.decliningBalance,
       );
       expect(res.isValid, isTrue);
-      expect(res.schedule.length, 4);
-      expect(res.schedule.first.depreciationExpense, 5000.0);
-      expect(res.schedule.last.closingBookValue, 1000.0);
+      expect(res.schedule.first.depreciationExpense, 4000.0);
+      expect(res.schedule.first.closingBookValue, 6000.0);
+      expect(res.schedule.last.closingBookValue, 6000.0);
+      expect(res.monthlyAverageDepreciation, 83.33);
     });
   });
 
@@ -215,6 +246,50 @@ void main() {
       expect(calc.display, '300');
       expect(calc.tape.length, 2);
       expect(calc.tape.first.expression, '150 × 2');
+    });
+
+    test('percent scales the operand for × and the accumulator for +', () {
+      final mult = TapeCalculatorEngine();
+      mult.inputDigit('2');
+      mult.inputDigit('0');
+      mult.inputDigit('0');
+      mult.setOperator('×');
+      mult.inputDigit('1');
+      mult.inputDigit('0');
+      mult.applyPercent();
+      expect(mult.display, '0.1');
+      mult.equals();
+      expect(mult.display, '20');
+
+      final add = TapeCalculatorEngine();
+      add.inputDigit('2');
+      add.inputDigit('0');
+      add.inputDigit('0');
+      add.setOperator('+');
+      add.inputDigit('1');
+      add.inputDigit('0');
+      add.applyPercent();
+      expect(add.display, '20');
+      add.equals();
+      expect(add.display, '220');
+    });
+
+    test('division by zero shows Error, skips the tape, and recovers', () {
+      final calc = TapeCalculatorEngine();
+      calc.inputDigit('8');
+      calc.setOperator('÷');
+      calc.inputDigit('0');
+      calc.equals();
+      expect(calc.display, TapeCalculatorEngine.errorDisplay);
+      expect(calc.tape, isEmpty);
+
+      calc.inputDigit('6');
+      expect(calc.display, '6');
+      calc.setOperator('×');
+      calc.inputDigit('3');
+      calc.equals();
+      expect(calc.display, '18');
+      expect(calc.tape.single.expression, '6 × 3');
     });
   });
 }
