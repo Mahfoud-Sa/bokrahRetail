@@ -13,6 +13,7 @@ import 'package:bokrah_retailer/app/features/sync/data/datasources/sync_outbox_l
 import 'package:bokrah_retailer/app/features/sync/data/services/catalog_local_cache_store.dart';
 import 'package:bokrah_retailer/app/features/sync/data/services/sync_engine.dart';
 import 'package:bokrah_retailer/app/features/sync/data/services/sync_outbox_recorder.dart';
+import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,42 +34,47 @@ void main() {
     await db.close();
   });
 
-  test('starts empty when no companies exist and remains empty after deletion', () async {
-    expect(await dataSource.getAllCompanies(), isEmpty);
+  test(
+    'starts empty when no companies exist and remains empty after deletion',
+    () async {
+      expect(await dataSource.getAllCompanies(), isEmpty);
 
-    final saved = await dataSource.saveCompany(
-      CompanyModel(
-        name: 'Temp Co',
-        arabicName: 'شركة مؤقتة',
-        englishName: 'Temp Co',
-        brands: const ['B1'],
-      ),
-    );
-    expect(saved, isNotNull);
+      final saved = await dataSource.saveCompany(
+        CompanyModel(
+          name: 'Temp Co',
+          arabicName: 'شركة مؤقتة',
+          englishName: 'Temp Co',
+          brands: const ['B1'],
+        ),
+      );
+      expect(saved, isNotNull);
 
-    await dataSource.deleteCompany(saved!.id!);
-    expect(await dataSource.getAllCompanies(), isEmpty);
-  });
+      await dataSource.deleteCompany(saved!.id!);
+      expect(await dataSource.getAllCompanies(), isEmpty);
+    },
+  );
 
-  test('migrates existing SharedPreferences companies into Drift on first run', () async {
-    final legacyCompany = CompanyModel(
-      id: 777,
-      name: 'Legacy Co',
-      arabicName: 'شركة قديمة',
-      englishName: 'Legacy Co',
-      brands: const ['BrandA'],
-    );
-    await prefs.setStringList(
-      'companies_list',
-      [json.encode(legacyCompany.toMap())],
-    );
+  test(
+    'migrates existing SharedPreferences companies into Drift on first run',
+    () async {
+      final legacyCompany = CompanyModel(
+        id: 777,
+        name: 'Legacy Co',
+        arabicName: 'شركة قديمة',
+        englishName: 'Legacy Co',
+        brands: const ['BrandA'],
+      );
+      await prefs.setStringList('companies_list', [
+        json.encode(legacyCompany.toMap()),
+      ]);
 
-    final loaded = await dataSource.getAllCompanies();
-    expect(loaded.length, 1);
-    expect(loaded.first.id, 777);
-    expect(loaded.first.arabicName, 'شركة قديمة');
-    expect(loaded.first.brands, ['BrandA']);
-  });
+      final loaded = await dataSource.getAllCompanies();
+      expect(loaded.length, 1);
+      expect(loaded.first.id, 777);
+      expect(loaded.first.arabicName, 'شركة قديمة');
+      expect(loaded.first.brands, ['BrandA']);
+    },
+  );
 
   test('supports CRUD operations in Drift SQLite', () async {
     await dataSource.getAllCompanies(); // trigger seed
@@ -104,6 +110,105 @@ void main() {
     expect(deleted, isTrue);
     expect(await dataSource.getCompanyById(saved.id!), isNull);
   });
+
+  test(
+    'upsertSyncedCompany keeps localId when canonical id is missing',
+    () async {
+      final saved = await dataSource.saveCompany(
+        CompanyModel(
+          name: 'Local Co',
+          arabicName: 'شركة محلية',
+          englishName: 'Local Co',
+        ),
+      );
+      expect(saved, isNotNull);
+      final localId = saved!.id!;
+
+      await dataSource.upsertSyncedCompany(
+        localId: localId,
+        canonical: CompanyModel(
+          name: 'Synced Co',
+          arabicName: 'شركة متزامنة',
+          englishName: 'Synced Co',
+        ),
+      );
+
+      final all = await dataSource.getAllCompanies();
+      expect(all.length, 1);
+      expect(all.single.id, localId);
+      expect(all.single.englishName, 'Synced Co');
+    },
+  );
+
+  test(
+    'CatalogLocalCacheStore.removeRecord deletes company from Drift',
+    () async {
+      final saved = await dataSource.saveCompany(
+        CompanyModel(
+          name: 'Remove Me',
+          arabicName: 'احذفني',
+          englishName: 'Remove Me',
+        ),
+      );
+      expect(saved, isNotNull);
+      final cacheStore = CatalogLocalCacheStore(
+        prefs: prefs,
+        companiesDriftDataSource: dataSource,
+      );
+
+      await cacheStore.removeRecord(
+        type: SyncEntityType.company,
+        entityId: saved!.id!,
+      );
+
+      expect(await dataSource.getCompanyById(saved.id!), isNull);
+    },
+  );
+
+  test(
+    'mergePulledCompanies preserves unsynced local rows and getUnsyncedCompanies returns them',
+    () async {
+      final localOnly = await dataSource.saveCompany(
+        CompanyModel(
+          name: 'Local Only Co',
+          arabicName: 'محلي فقط',
+          englishName: 'Local Only Co',
+        ),
+      );
+      expect(localOnly, isNotNull);
+
+      final unsyncedBefore = await dataSource.getUnsyncedCompanies();
+      expect(unsyncedBefore.map((c) => c.id), contains(localOnly!.id));
+
+      // Pull arrives with a different server company AND does NOT list localOnly
+      await dataSource.mergePulledCompanies(
+        pulled: [
+          CompanyModel(
+            id: 500,
+            name: 'Server Co',
+            arabicName: 'خادم',
+            englishName: 'Server Co',
+          ),
+          CompanyModel(
+            id: localOnly.id,
+            name: 'Server Overwrite Attempt',
+            arabicName: 'محاولة الكتابة فوق المحلي',
+            englishName: 'Server Overwrite Attempt',
+          ),
+        ],
+        protectedLocalIds: const {},
+      );
+
+      final all = await dataSource.getAllCompanies();
+      expect(all.any((c) => c.id == localOnly.id && c.englishName == 'Local Only Co'), isTrue);
+      expect(all.any((c) => c.id == 500 && c.englishName == 'Server Co'), isTrue);
+
+      // Only the unsynced local row should be returned by getUnsyncedCompanies
+      final unsyncedAfter = await dataSource.getUnsyncedCompanies();
+      expect(unsyncedAfter.length, 1);
+      expect(unsyncedAfter.single.id, localOnly.id);
+    },
+  );
 
   test('saves locally in Drift and syncs to cloud via SyncEngine', () async {
     final authStorage = SharedPrefsAuthTokenStorage(prefs: prefs);

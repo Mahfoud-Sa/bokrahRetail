@@ -40,7 +40,76 @@ class Departments extends Table {
   BoolColumn get isSynced => boolean().withDefault(const Constant(false))();
 }
 
-@DriftDatabase(tables: [Companies, Departments])
+/// Local SQLite table for store-scoped offline sync outbox operations.
+@DataClassName('SyncOutboxRow')
+class SyncOutboxEntries extends Table {
+  TextColumn get id => text()();
+  TextColumn get idempotencyKey => text()();
+  IntColumn get storeId => integer()();
+  TextColumn get entityType => text()();
+  TextColumn get operationType => text()();
+  IntColumn get localEntityId => integer()();
+  TextColumn get payloadJson => text().withDefault(const Constant('{}'))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  IntColumn get retryCount => integer().withDefault(const Constant(0))();
+  DateTimeColumn get nextRetryAt => dateTime().nullable()();
+  TextColumn get lastError => text().nullable()();
+  TextColumn get status => text()();
+  IntColumn get baseVersion => integer().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Local SQLite table for unresolved store synchronization conflicts.
+@DataClassName('SyncConflictRow')
+class SyncConflictEntries extends Table {
+  TextColumn get operationId => text()();
+  IntColumn get storeId => integer()();
+  TextColumn get entityType => text()();
+  IntColumn get localEntityId => integer()();
+  TextColumn get localPayloadJson => text().withDefault(const Constant('{}'))();
+  TextColumn get serverPayloadJson => text().withDefault(const Constant('{}'))();
+  DateTimeColumn get detectedAt => dateTime()();
+  TextColumn get reason => text()();
+
+  @override
+  Set<Column> get primaryKey => {operationId};
+}
+
+/// Local SQLite table mapping local entity IDs to server-assigned IDs per store.
+@DataClassName('SyncIdMappingRow')
+class SyncIdMappings extends Table {
+  IntColumn get storeId => integer()();
+  TextColumn get entityType => text()();
+  IntColumn get localId => integer()();
+  IntColumn get serverId => integer()();
+
+  @override
+  Set<Column> get primaryKey => {storeId, entityType, localId};
+}
+
+/// Local SQLite table tracking the last successful sync checkpoint per store.
+@DataClassName('SyncCheckpointRow')
+class SyncCheckpoints extends Table {
+  IntColumn get storeId => integer()();
+  DateTimeColumn get lastSyncedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {storeId};
+}
+
+@DriftDatabase(
+  tables: [
+    Companies,
+    Departments,
+    SyncOutboxEntries,
+    SyncConflictEntries,
+    SyncIdMappings,
+    SyncCheckpoints,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -49,7 +118,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -60,6 +129,12 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 3) {
             await m.createTable(departments);
+          }
+          if (from < 4) {
+            await m.createTable(syncOutboxEntries);
+            await m.createTable(syncConflictEntries);
+            await m.createTable(syncIdMappings);
+            await m.createTable(syncCheckpoints);
           }
         },
       );

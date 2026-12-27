@@ -2496,6 +2496,64 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syncEntityBarcodeLink => 'رابط باركود';
 
   @override
+  String get syncEntityWarehouse => 'مستودع';
+
+  @override
+  String get syncEntitySupplier => 'مورد';
+
+  @override
+  String get syncEntityPurchaseInvoice => 'فاتورة شراء';
+
+  @override
+  String get syncEntitySale => 'فاتورة بيع';
+
+  @override
+  String get syncBackupSectionTitle => 'النسخ الاحتياطي والاستعادة المحلية';
+
+  @override
+  String get syncBackupSectionSubtitle =>
+      'احفظ نسخة JSON من بيانات المتجر في أي وقت أو استعدها بأمان دون حذف السجلات المحلية الحالية.';
+
+  @override
+  String get syncExportBackup => 'تصدير نسخة احتياطية';
+
+  @override
+  String get syncRestoreBackup => 'استعادة نسخة احتياطية';
+
+  @override
+  String get syncBackupExportedSuccess => 'تم تصدير النسخة الاحتياطية بنجاح.';
+
+  @override
+  String get syncBackupRestoredSuccess =>
+      'تمت استعادة النسخة الاحتياطية ودمجها بأمان.';
+
+  @override
+  String get syncBackupOperationFailed =>
+      'تعذّر إتمام العملية. يرجى التحقق من الملف والمحاولة مرة أخرى.';
+
+  @override
+  String get syncConflictLocalLabel => 'محلي';
+
+  @override
+  String get syncConflictServerLabel => 'الخادم';
+
+  @override
+  String get syncConflictFieldLabel => 'الحقل';
+
+  @override
+  String get syncConflictConfirmDiscardTitle => 'تجاهل التغييرات المحلية؟';
+
+  @override
+  String get syncConflictConfirmDiscardMessage =>
+      'سيؤدي الإبقاء على نسخة الخادم إلى استبدال تعديلاتك المحلية لهذا السجل.';
+
+  @override
+  String get syncConflictConfirmDiscardAction => 'الإبقاء على الخادم';
+
+  @override
+  String get syncCancelAction => 'إلغاء';
+
+  @override
   String get purchaseImportExcel => 'استيراد من Excel';
 
   @override

@@ -69,9 +69,11 @@ Notes:
 
 `lib/app/initialzation_dependencies.dart` exports `final singelton = GetIt.instance;` — misspelled, used everywhere. Also note the filename misspelling (`initialzation_dependencies.dart`). Do not rename either as a drive-by; both are load-bearing across imports.
 
-## 6. There is no database layer
+## 6. Drift is the local database for key catalogs
 
-`lib/app/core/services/app_database_service.dart` and `.g.dart` are commented out line by line. Drift was trialed and abandoned. Persistence today is `shared_preferences` (items, settings, tokens) plus the HTTP API. Don't import drift types, don't run `build_runner` for it.
+`lib/app/core/database/app_database.dart` defines the Drift `AppDatabase` (tables: `Companies`, `Departments`) with committed generated code in `app_database.g.dart`. It is opened in DI (`AppDatabase.open()`), and companies/departments use `CompaniesDriftDataSource` / `DepartmentsDriftDataSource` (migrating legacy `SharedPreferences` keys once). Other features still persist via `shared_preferences` plus the HTTP API.
+
+Code generation here is governed by `docs/adr/0006-local-drift-database.md`: do not hand-edit `.g.dart`, and do not add codegen to other layers without a new ADR. The older `lib/app/core/services/app_database_service.dart` is commented-out legacy — ignore it.
 
 ## 7. Feature folders are not uniform
 
@@ -107,17 +109,17 @@ Edit skills upstream (or via the install flow), never a local copy — the next 
 
 ## 9. Analyzer baseline
 
-`flutter analyze` today: **0 errors**, 29 issues (22 info, 7 warning). Known warnings you will see and should not "inherit" into new code:
+`flutter analyze` today: **0 errors**, 14 issues (8 info, 6 warning). Known warnings you will see and should not "inherit" into new code:
 
-- unused imports in `companies_cubit.dart`, `users_page.dart`, `store_context_switcher.dart`, `roles_management_view.dart`
-- unused fields/locals in `roles_service.dart`
-- unused parameter in `working_days_section.dart`
+- unused field `_cachedPermissionsKey` and unused local `prefs` in `roles_service.dart`
+- unused imports in `users_page.dart` (2) and `roles_management_view.dart` (1)
+- unused optional parameter `id` in `working_days_section.dart`
 
-`use_build_context_synchronously` infos are widespread in older pages. New code must guard with `mounted`.
+Infos are mostly naming/style nits in `invoice_dao.dart`, `permission_model.dart`, `data_state.dart`, `usecase.dart`, and `store_rbac_models.dart`, plus a `use_build_context_synchronously` in `users_page.dart`. New code must guard async context use with `mounted`.
 
 ## 10. Uncommitted work is common
 
-At the time this was written, `git status` showed in-flight work: the `companies` feature, `test/`, `core/widgets/cards/stat_metric_card.dart`, and edits to `routes.dart`, `home_page.dart`, `add_item_page.dart`. Always run `git status` before touching shared widgets, routes, or the widget barrel — you may be editing over an active branch of work.
+Uncommitted work appears often (features, l10n files, tests, shared widgets). Always run `git status` before touching shared widgets, routes, or the widget barrel — you may be editing over an active branch of work. Don't revert or commit unrelated changes without asking.
 
 ## 11. Assorted
 

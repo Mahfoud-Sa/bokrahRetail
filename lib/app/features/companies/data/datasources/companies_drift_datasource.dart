@@ -20,33 +20,38 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
   CompaniesDriftDataSource({
     required AppDatabase database,
     SharedPreferences? prefs,
-  })  : _db = database,
-        _prefs = prefs;
+  }) : _db = database,
+       _prefs = prefs;
 
   Future<void> _ensureSeededOrMigrated() async {
     if (_initialized) return;
     _initialized = true;
 
-    final existing = await _db.select(_db.companies).get();
-    if (existing.isNotEmpty) return;
+    try {
+      final existing = await _db.select(_db.companies).get();
+      if (existing.isNotEmpty) return;
 
-    final prefs = _prefs ?? await SharedPreferences.getInstance();
-    if (prefs.containsKey(_legacyPrefsKey)) {
-      final legacyJson = prefs.getStringList(_legacyPrefsKey) ?? const [];
-      if (legacyJson.isNotEmpty) {
-        await _db.batch((batch) {
-          for (final raw in legacyJson) {
-            final map = json.decode(raw) as Map<String, dynamic>;
-            final model = CompanyModel.fromMap(map);
-            batch.insert(
-              _db.companies,
-              _toCompanion(model, includeId: model.id != null),
-              mode: InsertMode.insertOrReplace,
-            );
-          }
-        });
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
+      if (prefs.containsKey(_legacyPrefsKey)) {
+        final legacyJson = prefs.getStringList(_legacyPrefsKey) ?? const [];
+        if (legacyJson.isNotEmpty) {
+          await _db.batch((batch) {
+            for (final raw in legacyJson) {
+              final map = json.decode(raw) as Map<String, dynamic>;
+              final model = CompanyModel.fromMap(map);
+              batch.insert(
+                _db.companies,
+                _toCompanion(model, includeId: model.id != null),
+                mode: InsertMode.insertOrReplace,
+              );
+            }
+          });
+        }
+        await prefs.remove(_legacyPrefsKey);
       }
-      await prefs.remove(_legacyPrefsKey);
+    } catch (_) {
+      _initialized = false;
+      rethrow;
     }
   }
 
@@ -60,9 +65,9 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
   @override
   Future<CompanyModel?> getCompanyById(int id) async {
     await _ensureSeededOrMigrated();
-    final row = await (_db.select(_db.companies)
-          ..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.companies,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row != null ? _fromRow(row) : null;
   }
 
@@ -70,7 +75,9 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
   Future<CompanyModel?> saveCompany(CompanyModel company) async {
     try {
       await _ensureSeededOrMigrated();
-      final insertedId = await _db.into(_db.companies).insert(
+      final insertedId = await _db
+          .into(_db.companies)
+          .insert(
             _toCompanion(company, includeId: company.id != null),
             mode: InsertMode.insertOrReplace,
           );
@@ -85,9 +92,10 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
     if (company.id == null) return false;
     try {
       await _ensureSeededOrMigrated();
-      final updatedCount = await (_db.update(_db.companies)
-            ..where((t) => t.id.equals(company.id!)))
-          .write(_toCompanion(company, includeId: false));
+      final updatedCount =
+          await (_db.update(_db.companies)
+                ..where((t) => t.id.equals(company.id!)))
+              .write(_toCompanion(company, includeId: false));
       return updatedCount > 0;
     } catch (_) {
       return false;
@@ -98,9 +106,9 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
   Future<bool> deleteCompany(int id) async {
     try {
       await _ensureSeededOrMigrated();
-      final deletedCount = await (_db.delete(_db.companies)
-            ..where((t) => t.id.equals(id)))
-          .go();
+      final deletedCount = await (_db.delete(
+        _db.companies,
+      )..where((t) => t.id.equals(id))).go();
       return deletedCount > 0;
     } catch (_) {
       return false;
@@ -113,20 +121,36 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
     required int localId,
     required CompanyModel canonical,
   }) async {
+    final target = canonical.id == null
+        ? CompanyModel.fromEntity(canonical.copyWith(id: localId))
+        : canonical;
+
     await _db.transaction(() async {
-      if (canonical.id != null && canonical.id != localId) {
-        await (_db.delete(_db.companies)..where((t) => t.id.equals(localId)))
-            .go();
+      if (target.id != localId) {
+        await (_db.delete(
+          _db.companies,
+        )..where((t) => t.id.equals(localId))).go();
       }
-      await _db.into(_db.companies).insert(
-            _toCompanion(canonical, includeId: canonical.id != null, isSynced: true),
+      await _db
+          .into(_db.companies)
+          .insert(
+            _toCompanion(target, includeId: true, isSynced: true),
             mode: InsertMode.insertOrReplace,
           );
     });
   }
 
-  /// Merges pulled server records into Drift while preserving any companies
-  /// with pending local outbox edits ([protectedLocalIds]).
+  /// Returns companies that have not yet been synced to the backend.
+  Future<List<CompanyModel>> getUnsyncedCompanies() async {
+    await _ensureSeededOrMigrated();
+    final rows = await (_db.select(
+      _db.companies,
+    )..where((t) => t.isSynced.equals(false))).get();
+    return rows.map(_fromRow).toList();
+  }
+
+  /// Merges pulled server records into Drift without deleting local-only or
+  /// unsynced records ([isSynced] == false or in [protectedLocalIds]).
   Future<int> mergePulledCompanies({
     required List<CompanyModel> pulled,
     required Set<int> protectedLocalIds,
@@ -136,20 +160,23 @@ class CompaniesDriftDataSource implements CompaniesLocalDataSource {
 
     await _db.transaction(() async {
       final existing = await _db.select(_db.companies).get();
-      for (final row in existing) {
-        if (!protectedLocalIds.contains(row.id)) {
-          await (_db.delete(_db.companies)..where((t) => t.id.equals(row.id)))
-              .go();
-        }
-      }
+      final unsyncedIds = existing
+          .where((row) => !row.isSynced)
+          .map((row) => row.id)
+          .toSet();
+
       for (final company in pulled) {
-        if (company.id != null && protectedLocalIds.contains(company.id)) {
+        final id = company.id;
+        if (id != null &&
+            (protectedLocalIds.contains(id) || unsyncedIds.contains(id))) {
           continue;
         }
-        await _db.into(_db.companies).insert(
+        await _db
+            .into(_db.companies)
+            .insert(
               _toCompanion(
                 company,
-                includeId: company.id != null,
+                includeId: id != null,
                 isSynced: true,
               ),
               mode: InsertMode.insertOrReplace,

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:bokrah_retailer/app/features/companies/domain/entities/company_entity.dart';
@@ -10,54 +12,60 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('CompanyEntity & CompanyModel', () {
-    test('creates entity and model properly with default values and auto-derived name', () {
-      final company = CompanyEntity(
-        id: 1,
-        arabicName: 'أبل',
-        englishName: 'Apple Inc.',
-        brands: ['iPhone', 'iPad'],
-        image: 'https://example.com/apple.png',
-        code: 'AAPL',
-      );
+    test(
+      'creates entity and model properly with default values and auto-derived name',
+      () {
+        final company = CompanyEntity(
+          id: 1,
+          arabicName: 'أبل',
+          englishName: 'Apple Inc.',
+          brands: ['iPhone', 'iPad'],
+          image: 'https://example.com/apple.png',
+          code: 'AAPL',
+        );
 
-      expect(company.id, 1);
-      expect(company.name, 'Apple Inc.'); // auto-derived from englishName
-      expect(company.arabicName, 'أبل');
-      expect(company.englishName, 'Apple Inc.');
-      expect(company.brands, ['iPhone', 'iPad']);
-      expect(company.image, 'https://example.com/apple.png');
-      expect(company.code, 'AAPL');
-      expect(company.localizedName(true), 'أبل');
-      expect(company.localizedName(false), 'Apple Inc.');
-    });
+        expect(company.id, 1);
+        expect(company.name, 'Apple Inc.'); // auto-derived from englishName
+        expect(company.arabicName, 'أبل');
+        expect(company.englishName, 'Apple Inc.');
+        expect(company.brands, ['iPhone', 'iPad']);
+        expect(company.image, 'https://example.com/apple.png');
+        expect(company.code, 'AAPL');
+        expect(company.localizedName(true), 'أبل');
+        expect(company.localizedName(false), 'Apple Inc.');
+      },
+    );
 
-    test('domain methods matchesName, matches, and hasBrand work accurately', () {
-      final company = CompanyEntity(
-        id: 2,
-        name: 'Samsung',
-        arabicName: 'سامسونج',
-        englishName: 'Samsung Electronics',
-        brands: ['Galaxy', 'Odyssey', 'Neo QLED'],
-        code: 'SAMS',
-      );
+    test(
+      'domain methods matchesName, matches, and hasBrand work accurately',
+      () {
+        final company = CompanyEntity(
+          id: 2,
+          name: 'Samsung',
+          arabicName: 'سامسونج',
+          englishName: 'Samsung Electronics',
+          brands: ['Galaxy', 'Odyssey', 'Neo QLED'],
+          code: 'SAMS',
+        );
 
-      // matchesName
-      expect(company.matchesName('samsung'), isTrue);
-      expect(company.matchesName('سامسونج'), isTrue);
-      expect(company.matchesName('Samsung Electronics'), isTrue);
-      expect(company.matchesName('Sony'), isFalse);
+        // matchesName
+        expect(company.matchesName('samsung'), isTrue);
+        expect(company.matchesName('سامسونج'), isTrue);
+        expect(company.matchesName('Samsung Electronics'), isTrue);
+        expect(company.matchesName('Sony'), isFalse);
 
-      // hasBrand
-      expect(company.hasBrand('galaxy'), isTrue);
-      expect(company.hasBrand('Neo QLED'), isTrue);
-      expect(company.hasBrand('PlayStation'), isFalse);
+        // hasBrand
+        expect(company.hasBrand('galaxy'), isTrue);
+        expect(company.hasBrand('Neo QLED'), isTrue);
+        expect(company.hasBrand('PlayStation'), isFalse);
 
-      // matches (free-text search)
-      expect(company.matches('sams'), isTrue);
-      expect(company.matches('galaxy'), isTrue);
-      expect(company.matches('سامس'), isTrue);
-      expect(company.matches('unknown'), isFalse);
-    });
+        // matches (free-text search)
+        expect(company.matches('sams'), isTrue);
+        expect(company.matches('galaxy'), isTrue);
+        expect(company.matches('سامس'), isTrue);
+        expect(company.matches('unknown'), isFalse);
+      },
+    );
 
     test('toMap and fromMap serialize and deserialize correctly', () {
       final model = CompanyModel(
@@ -166,26 +174,47 @@ void main() {
       expect(all.any((c) => c.name == 'Dell'), isTrue);
     });
 
-    test('findMatchingCompany and getBrandsForCompany resolve correctly', () async {
-      await service.saveCompany(
+    test('preserves imageBytes when saving a new company', () async {
+      final bytes = Uint8List.fromList([137, 80, 78, 71, 1, 2, 3]);
+      final saved = await service.saveCompany(
         CompanyEntity(
-          id: 1,
-          name: 'Apple',
-          arabicName: 'أبل',
-          englishName: 'Apple Inc.',
-          brands: ['iPhone', 'iPad'],
+          name: 'Logo Co',
+          arabicName: 'شركة الشعار',
+          englishName: 'Logo Co',
+          imageBytes: bytes,
         ),
       );
 
-      final all = await service.getAllCompanies();
-      final match = service.findMatchingCompany(all, 'أبل');
-      expect(match, isNotNull);
-      expect(match!.name, 'Apple');
-
-      final brands = service.getBrandsForCompany(all, 'Apple');
-      expect(brands.contains('iPhone'), isTrue);
-      expect(brands.contains('iPad'), isTrue);
+      expect(saved, isNotNull);
+      expect(saved!.id, isNotNull);
+      expect(saved.imageBytes, bytes);
+      final reloaded = await service.getCompanyById(saved.id!);
+      expect(reloaded?.imageBytes, bytes);
     });
+
+    test(
+      'findMatchingCompany and getBrandsForCompany resolve correctly',
+      () async {
+        await service.saveCompany(
+          CompanyEntity(
+            id: 1,
+            name: 'Apple',
+            arabicName: 'أبل',
+            englishName: 'Apple Inc.',
+            brands: ['iPhone', 'iPad'],
+          ),
+        );
+
+        final all = await service.getAllCompanies();
+        final match = service.findMatchingCompany(all, 'أبل');
+        expect(match, isNotNull);
+        expect(match!.name, 'Apple');
+
+        final brands = service.getBrandsForCompany(all, 'Apple');
+        expect(brands.contains('iPhone'), isTrue);
+        expect(brands.contains('iPad'), isTrue);
+      },
+    );
 
     test('updates an existing company', () async {
       await service.saveCompany(
@@ -201,9 +230,7 @@ void main() {
       final companies = await service.getAllCompanies();
       final target = companies.first;
 
-      final updated = target.copyWith(
-        brands: [...target.brands, 'NewBrand'],
-      );
+      final updated = target.copyWith(brands: [...target.brands, 'NewBrand']);
 
       final success = await service.updateCompany(updated);
       expect(success, isTrue);
@@ -236,38 +263,41 @@ void main() {
       expect(after.any((c) => c.id == target.id), isFalse);
     });
 
-    test('searchCompanies filters by name, arabic name, english name, and brands', () async {
-      final list = [
-        CompanyEntity(
-          id: 1,
-          name: 'Apple',
-          arabicName: 'أبل',
-          englishName: 'Apple Inc.',
-          brands: ['iPhone', 'MacBook'],
-          code: 'AAPL',
-        ),
-        CompanyEntity(
-          id: 2,
-          name: 'Almarai',
-          arabicName: 'المراعي',
-          englishName: 'Almarai Company',
-          brands: ['Lusine', '7 Days'],
-          code: 'ALMR',
-        ),
-      ];
+    test(
+      'searchCompanies filters by name, arabic name, english name, and brands',
+      () async {
+        final list = [
+          CompanyEntity(
+            id: 1,
+            name: 'Apple',
+            arabicName: 'أبل',
+            englishName: 'Apple Inc.',
+            brands: ['iPhone', 'MacBook'],
+            code: 'AAPL',
+          ),
+          CompanyEntity(
+            id: 2,
+            name: 'Almarai',
+            arabicName: 'المراعي',
+            englishName: 'Almarai Company',
+            brands: ['Lusine', '7 Days'],
+            code: 'ALMR',
+          ),
+        ];
 
-      // Search by English name
-      expect(service.searchCompanies(list, 'Apple').length, 1);
-      // Search by Arabic name
-      expect(service.searchCompanies(list, 'المراعي').length, 1);
-      // Search by Brand
-      expect(service.searchCompanies(list, 'iPhone').length, 1);
-      expect(service.searchCompanies(list, 'Lusine').length, 1);
-      // Search by Code
-      expect(service.searchCompanies(list, 'ALMR').length, 1);
-      // Non-matching query
-      expect(service.searchCompanies(list, 'NonExistent').length, 0);
-    });
+        // Search by English name
+        expect(service.searchCompanies(list, 'Apple').length, 1);
+        // Search by Arabic name
+        expect(service.searchCompanies(list, 'المراعي').length, 1);
+        // Search by Brand
+        expect(service.searchCompanies(list, 'iPhone').length, 1);
+        expect(service.searchCompanies(list, 'Lusine').length, 1);
+        // Search by Code
+        expect(service.searchCompanies(list, 'ALMR').length, 1);
+        // Non-matching query
+        expect(service.searchCompanies(list, 'NonExistent').length, 0);
+      },
+    );
 
     test('getAllBrands collects unique sorted brands', () async {
       await service.saveCompany(

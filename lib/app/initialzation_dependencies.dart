@@ -70,8 +70,10 @@ import 'features/departments/domain/repositories/departments_repository.dart';
 import 'features/items/data/services/item_ai_autofill_service.dart';
 import 'features/items/data/services/items_service.dart';
 import 'features/sync/data/datasources/catalog_sync_remote_datasource.dart';
+import 'features/sync/data/datasources/sync_outbox_drift_datasource.dart';
 import 'features/sync/data/datasources/sync_outbox_local_datasource.dart';
 import 'features/sync/data/services/catalog_local_cache_store.dart';
+import 'features/sync/data/services/local_backup_service.dart';
 import 'features/sync/data/services/sync_engine.dart';
 import 'features/sync/domain/repositories/sync_repository.dart';
 import 'features/sync/presentation/cubits/sync_cubit.dart';
@@ -483,21 +485,46 @@ Future<void> initializationDependencies() async {
     );
   }
 
-  if (!singelton.isRegistered<SyncRepository>()) {
-    const useMock = bool.fromEnvironment('USE_MOCK_AUTH', defaultValue: false);
-    final outbox = SyncOutboxLocalDataSource(prefs: prefs);
+  if (!singelton.isRegistered<CatalogLocalCacheStore>()) {
     final companiesDs = singelton<CompaniesLocalDataSource>();
     final departmentsDs = singelton<DepartmentsLocalDataSource>();
-    final cacheStore = CatalogLocalCacheStore(
-      prefs: prefs,
-      companiesDriftDataSource: companiesDs is CompaniesDriftDataSource
-          ? companiesDs
-          : null,
-      departmentsDriftDataSource: departmentsDs is DepartmentsDriftDataSource
-          ? departmentsDs
-          : null,
+    singelton.registerSingleton<CatalogLocalCacheStore>(
+      CatalogLocalCacheStore(
+        prefs: prefs,
+        companiesDriftDataSource: companiesDs is CompaniesDriftDataSource
+            ? companiesDs
+            : null,
+        departmentsDriftDataSource: departmentsDs is DepartmentsDriftDataSource
+            ? departmentsDs
+            : null,
+      ),
     );
-    final CatalogSyncRemoteDataSource remote = useMock
+  }
+
+  if (!singelton.isRegistered<LocalBackupService>()) {
+    singelton.registerSingleton<LocalBackupService>(
+      LocalBackupService(cacheStore: singelton<CatalogLocalCacheStore>()),
+    );
+  }
+
+  if (!singelton.isRegistered<SyncRepository>()) {
+    // Backend catalog sync endpoints are not live yet; default to local mock
+    // remote until the server implements docs/api/sync-api.md. Opt into the
+    // real HTTP datasource with --dart-define=USE_MOCK_SYNC=false.
+    const useMockAuth = bool.fromEnvironment(
+      'USE_MOCK_AUTH',
+      defaultValue: false,
+    );
+    const useMockSync = bool.fromEnvironment(
+      'USE_MOCK_SYNC',
+      defaultValue: true,
+    );
+    final SyncOutboxLocalDataSource outbox = SyncOutboxDriftDataSource(
+      database: singelton<AppDatabase>(),
+      prefs: prefs,
+    );
+    final cacheStore = singelton<CatalogLocalCacheStore>();
+    final CatalogSyncRemoteDataSource remote = (useMockAuth || useMockSync)
         ? MockCatalogSyncRemoteDataSource(prefs: prefs)
         : ApiCatalogSyncRemoteDataSource(
             httpClient: singelton<AuthenticatedHttpClient>(),

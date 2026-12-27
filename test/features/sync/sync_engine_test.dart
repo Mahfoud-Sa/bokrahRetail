@@ -370,6 +370,184 @@ void main() {
     });
   });
 
+  group('Phase 1 Zero-Data-Loss', () {
+    test('mergePulledRecords preserves local-only records and applies tombstones', () async {
+      await cacheStore.writeRecords(SyncEntityType.item, [
+        {'id': 1, 'name': 'Local Only Item'},
+        {'id': 2, 'name': 'Local Pending Edit'},
+        {'id': 3, 'name': 'Server Will Delete'},
+        {'id': 4, 'name': 'Protected From Delete'},
+      ]);
+
+      await cacheStore.mergePulledRecords(
+        type: SyncEntityType.item,
+        pulled: [
+          {'id': 2, 'name': 'Server Version'},
+          {'id': 3, 'name': 'Old', 'deleted': true},
+          {'id': 4, 'name': 'Old', 'isDeleted': true},
+          {'id': 5, 'name': 'New Remote Item'},
+        ],
+        protectedLocalIds: {2, 4},
+      );
+
+      final merged = await cacheStore.readRecords(SyncEntityType.item);
+      final byId = {for (final r in merged) r['id']: r};
+      expect(byId[1]?['name'], 'Local Only Item');
+      expect(byId[2]?['name'], 'Local Pending Edit');
+      expect(byId.containsKey(3), isFalse);
+      expect(byId[4]?['name'], 'Protected From Delete');
+      expect(byId[5]?['name'], 'New Remote Item');
+    });
+
+    test('mergePulledRecords preserves local-only barcode links and applies tombstones', () async {
+      await cacheStore.writeRecords(SyncEntityType.barcodeLink, [
+        {'itemId': 1, 'barcodeId': 10},
+        {'itemId': 2, 'barcodeId': 20},
+      ]);
+
+      await cacheStore.mergePulledRecords(
+        type: SyncEntityType.barcodeLink,
+        pulled: [
+          {'itemId': 2, 'barcodeId': 20, 'deleted': true},
+          {'itemId': 3, 'barcodeId': 30},
+        ],
+        protectedLocalIds: {},
+      );
+
+      final merged = await cacheStore.readRecords(SyncEntityType.barcodeLink);
+      expect(merged.any((m) => m['itemId'] == 1 && m['barcodeId'] == 10), isTrue);
+      expect(merged.any((m) => m['itemId'] == 2 && m['barcodeId'] == 20), isFalse);
+      expect(merged.any((m) => m['itemId'] == 3 && m['barcodeId'] == 30), isTrue);
+    });
+
+    test('adoptUnsyncedLocalRecords enqueues pre-existing records idempotently', () async {
+      await cacheStore.writeRecords(SyncEntityType.unit, [
+        {'id': 77, 'name': 'Carton'},
+      ]);
+      await cacheStore.writeRecords(SyncEntityType.item, [
+        {'id': 88, 'name': 'Widget'},
+      ]);
+
+      final remote = _FakeRemoteDataSource();
+      final engine = SyncEngine(
+        outbox: outbox,
+        remote: remote,
+        cacheStore: cacheStore,
+      );
+
+      final adoptedFirst = await engine.adoptUnsyncedLocalRecords(3);
+      expect(adoptedFirst, 2);
+
+      // Second call must not duplicate queued operations
+      final adoptedSecond = await engine.adoptUnsyncedLocalRecords(3);
+      expect(adoptedSecond, 0);
+
+      final summary = await engine.syncStore(3);
+      expect(summary.pushedCount, 2);
+      expect(summary.pendingCount, 0);
+
+      // After successful push, records are mapped so they are NOT re-adopted
+      final adoptedAfterSync = await engine.adoptUnsyncedLocalRecords(3);
+      expect(adoptedAfterSync, 0);
+    });
+
+    test('pushes warehouses and suppliers before purchases and sales and remaps foreign keys', () async {
+      expect(
+        CatalogLocalCacheStore.storageKeyFor(SyncEntityType.warehouse),
+        'warehouses_list',
+      );
+      expect(
+        CatalogLocalCacheStore.storageKeyFor(SyncEntityType.supplier),
+        'suppliers_list',
+      );
+      expect(
+        CatalogLocalCacheStore.storageKeyFor(SyncEntityType.purchaseInvoice),
+        'purchase_invoices_list',
+      );
+      expect(
+        CatalogLocalCacheStore.storageKeyFor(SyncEntityType.sale),
+        'sales_list',
+      );
+
+      final remote = _FakeRemoteDataSource()
+        ..nextServerId = (op) => switch (op.entityType) {
+              SyncEntityType.warehouse => 700,
+              SyncEntityType.supplier => 800,
+              _ => op.localEntityId,
+            };
+
+      final engine = SyncEngine(
+        outbox: outbox,
+        remote: remote,
+        cacheStore: cacheStore,
+      );
+
+      final now = DateTime(2026, 12, 27, 15, 0);
+      await engine.enqueueOperation(
+        SyncOperation(
+          id: 'sale_1',
+          idempotencyKey: 'sale_1',
+          storeId: 2,
+          entityType: SyncEntityType.sale,
+          operationType: SyncOperationType.create,
+          localEntityId: 1001,
+          payload: const {'id': 1001, 'warehouseId': 1},
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await engine.enqueueOperation(
+        SyncOperation(
+          id: 'purchase_1',
+          idempotencyKey: 'purchase_1',
+          storeId: 2,
+          entityType: SyncEntityType.purchaseInvoice,
+          operationType: SyncOperationType.create,
+          localEntityId: 2001,
+          payload: const {'id': 2001, 'warehouseId': 1, 'supplierId': 2},
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await engine.enqueueOperation(
+        SyncOperation(
+          id: 'supplier_1',
+          idempotencyKey: 'supplier_1',
+          storeId: 2,
+          entityType: SyncEntityType.supplier,
+          operationType: SyncOperationType.create,
+          localEntityId: 2,
+          payload: const {'id': 2, 'name': 'Main Supplier'},
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await engine.enqueueOperation(
+        SyncOperation(
+          id: 'warehouse_1',
+          idempotencyKey: 'warehouse_1',
+          storeId: 2,
+          entityType: SyncEntityType.warehouse,
+          operationType: SyncOperationType.create,
+          localEntityId: 1,
+          payload: const {'id': 1, 'name': 'Main Warehouse'},
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+
+      final summary = await engine.syncStore(2);
+      expect(summary.pushedCount, 4);
+      expect(remote.pushed[0].entityType, SyncEntityType.warehouse);
+      expect(remote.pushed[1].entityType, SyncEntityType.supplier);
+      expect(remote.pushed[2].entityType, SyncEntityType.purchaseInvoice);
+      expect(remote.pushed[2].payload['warehouseId'], 700);
+      expect(remote.pushed[2].payload['supplierId'], 800);
+      expect(remote.pushed[3].entityType, SyncEntityType.sale);
+      expect(remote.pushed[3].payload['warehouseId'], 700);
+    });
+  });
+
   group('SyncCubit', () {
     test('syncs mock remote data and handles guest mode', () async {
       final engine = SyncEngine(

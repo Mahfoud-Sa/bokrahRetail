@@ -10,19 +10,11 @@ flutter test --reporter expanded              # per-test output
 flutter analyze                               # static gate
 ```
 
-Current baseline: **16 tests, all passing**. Treat a drop in count as a deleted test until proven otherwise.
+Current baseline: **397 tests in 82 files, all passing**. Treat a drop in count as a deleted test until proven otherwise.
 
 ## What exists
 
-```
-test/
-├── core/widgets/stat_metric_card_test.dart
-└── features/companies/
-    ├── companies_test.dart
-    └── company_card_test.dart
-```
-
-Coverage is thin: only recently added widgets and the companies feature. There are no unit tests for cubits, repositories, or routing yet. There is no `integration_test/` directory.
+Tests are grouped by feature under `test/features/<name>/` plus shared widgets under `test/core/widgets/`. Coverage now spans companies (models, legacy & Drift datasources, sync engine, cards), items (import, AI autofill), home, settings, sync, users, units, tools, warehouses, and profile. There are widget/unit tests for cubits and pages, but still no routing/integration test suite (`integration_test/` does not exist).
 
 ## Pattern for widget tests
 

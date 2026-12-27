@@ -75,6 +75,13 @@ other operators after synchronization.
 - Arabic RTL and English UI states are usable while initial load or refresh is
   pending, and when synchronization fails.
 
+## Current implementation status
+
+- **Phase 1 (Zero-Data-Loss)**: Safe non-destructive pull merges (preserving local-only and unsynced rows, applying explicit tombstones) and idempotent adoption of pre-existing local records into the outbox.
+- **Phase 2 (Backup & Conflict UX)**: Versioned local JSON export/restore (`LocalBackupService`, `schemaVersion: 1`), field-by-field Local vs. Server conflict diff, and confirmation dialog before discarding local edits.
+- **Phase 3 (Atomic Drift Outbox)**: Outbox entries, conflicts, ID mappings, and sync checkpoints migrated from `SharedPreferences` to Drift SQLite (`AppDatabase` schema v4).
+- **Phase 4 (Backend Contract & Mock Mode)**: `USE_MOCK_SYNC` defaults to `true` until the backend implements [`docs/api/sync-api.md`](../api/sync-api.md). Opt in to the real HTTP client with `--dart-define=USE_MOCK_SYNC=false`.
+
 ## Open decisions and blockers
 
 - The repository documents Store, role, and member API routes, but does not

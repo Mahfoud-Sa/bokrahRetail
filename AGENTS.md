@@ -40,7 +40,7 @@ Mock auth is **on by default**. You do not need a backend to run the app.
 
 A change is done when:
 
-1. `flutter analyze` reports **no new** issues (baseline: 0 errors, 29 info/warning — see gotchas).
+1. `flutter analyze` reports **no new** issues (baseline: 0 errors, 14 info/warning — see gotchas).
 2. `flutter test` passes.
 3. New shared widgets or domain logic have a test.
 4. No new hardcoded user-facing strings — use l10n keys.
@@ -48,7 +48,7 @@ A change is done when:
 ## Hard rules
 
 - Do not edit `bokrah_design_system` from this repo. It is a sibling checkout; changes there affect every app that consumes it. Report the need instead.
-- Do not add `build_runner` / code generation without an ADR. There is none today.
+- Do not add `build_runner` / code generation without an ADR. The one approved exception is Drift (`docs/adr/0006-local-drift-database.md`); don't extend codegen to other layers casually.
 - Do not hand-edit one of the two skills trees (`.agents/skills`, `.claude/skills`); they are managed by `skills-lock.json`.
 - Check `git status` before touching shared widgets or routes — there is often uncommitted work in flight.
 

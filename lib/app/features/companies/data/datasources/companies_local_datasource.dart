@@ -55,6 +55,7 @@ class CompaniesLocalDataSourceImpl implements CompaniesLocalDataSource {
               englishName: company.englishName,
               brands: company.brands,
               image: company.image,
+              imageBytes: company.imageBytes,
               code: company.code,
               description: company.description,
               website: company.website,
@@ -62,6 +63,7 @@ class CompaniesLocalDataSourceImpl implements CompaniesLocalDataSource {
               phone: company.phone,
               address: company.address,
               createdAt: company.createdAt,
+              updatedAt: company.updatedAt,
             );
 
       companies.add(newCompany);

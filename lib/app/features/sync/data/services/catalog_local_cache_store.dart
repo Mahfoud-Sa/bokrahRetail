@@ -19,9 +19,9 @@ class CatalogLocalCacheStore {
     SharedPreferences? prefs,
     CompaniesDriftDataSource? companiesDriftDataSource,
     DepartmentsDriftDataSource? departmentsDriftDataSource,
-  })  : _prefs = prefs,
-        _companiesDriftDataSource = companiesDriftDataSource,
-        _departmentsDriftDataSource = departmentsDriftDataSource;
+  }) : _prefs = prefs,
+       _companiesDriftDataSource = companiesDriftDataSource,
+       _departmentsDriftDataSource = departmentsDriftDataSource;
 
   Future<SharedPreferences> get _instance async =>
       _prefs ?? await SharedPreferences.getInstance();
@@ -42,6 +42,14 @@ class CatalogLocalCacheStore {
         return 'barcodes_list';
       case SyncEntityType.barcodeLink:
         return 'barcode_item_links';
+      case SyncEntityType.warehouse:
+        return 'warehouses_list';
+      case SyncEntityType.supplier:
+        return 'suppliers_list';
+      case SyncEntityType.purchaseInvoice:
+        return 'purchase_invoices_list';
+      case SyncEntityType.sale:
+        return 'sales_list';
     }
   }
 
@@ -51,6 +59,23 @@ class CatalogLocalCacheStore {
     return raw
         .map((s) => Map<String, dynamic>.from(json.decode(s) as Map))
         .toList();
+  }
+
+  /// Reads all local records for [type], routing Companies and Departments
+  /// through Drift when configured so backups capture the full dataset.
+  Future<List<Map<String, dynamic>>> readAllRecords(SyncEntityType type) async {
+    if (type == SyncEntityType.company && _companiesDriftDataSource != null) {
+      final companies = await _companiesDriftDataSource.getAllCompanies();
+      return companies.map((c) => c.toMap()).toList();
+    }
+
+    if (type == SyncEntityType.department &&
+        _departmentsDriftDataSource != null) {
+      final departments = await _departmentsDriftDataSource.getAllDepartments();
+      return departments.map((d) => d.toMap()).toList();
+    }
+
+    return readRecords(type);
   }
 
   Future<void> writeRecords(
@@ -117,6 +142,11 @@ class CatalogLocalCacheStore {
     required int entityId,
     Map<String, dynamic>? matchPayload,
   }) async {
+    if (type == SyncEntityType.company && _companiesDriftDataSource != null) {
+      await _companiesDriftDataSource.deleteCompany(entityId);
+      return;
+    }
+
     if (type == SyncEntityType.department &&
         _departmentsDriftDataSource != null) {
       await _departmentsDriftDataSource.deleteDepartment(entityId);
@@ -136,8 +166,36 @@ class CatalogLocalCacheStore {
     await writeRecords(type, records);
   }
 
-  /// Merges pulled server records into the local cache while preserving any
-  /// records that still have pending local outbox mutations.
+  /// Returns local records that may need to be adopted into the sync outbox.
+  ///
+  /// For Drift-backed entities (Companies, Departments), only rows marked
+  /// `isSynced == false` are returned. For SharedPreferences-backed entities,
+  /// all local records are returned so the engine can skip any already mapped
+  /// or queued.
+  Future<List<Map<String, dynamic>>> readUnsyncedRecords(
+    SyncEntityType type,
+  ) async {
+    if (type == SyncEntityType.company && _companiesDriftDataSource != null) {
+      final unsynced = await _companiesDriftDataSource.getUnsyncedCompanies();
+      return unsynced.map((c) => c.toMap()).toList();
+    }
+
+    if (type == SyncEntityType.department &&
+        _departmentsDriftDataSource != null) {
+      final unsynced =
+          await _departmentsDriftDataSource.getUnsyncedDepartments();
+      return unsynced.map((d) => d.toMap()).toList();
+    }
+
+    return readRecords(type);
+  }
+
+  /// Merges pulled server records into the local cache without dropping
+  /// local-only records or records with pending local outbox mutations.
+  ///
+  /// A local record is removed only when the server sends an explicit
+  /// tombstone (`deleted: true` or `isDeleted: true`) and its ID is not in
+  /// [protectedLocalIds].
   Future<int> mergePulledRecords({
     required SyncEntityType type,
     required List<Map<String, dynamic>> pulled,
@@ -162,16 +220,34 @@ class CatalogLocalCacheStore {
 
     final current = await readRecords(type);
     if (type == SyncEntityType.barcodeLink) {
-      final merged = <Map<String, dynamic>>[...pulled];
-      for (final local in current) {
-        final itemId = (local['itemId'] as num?)?.toInt();
-        if (itemId != null && protectedLocalIds.contains(itemId)) {
-          final exists = merged.any(
-            (m) =>
-                m['itemId'] == local['itemId'] &&
-                m['barcodeId'] == local['barcodeId'],
-          );
-          if (!exists) merged.add(local);
+      final merged = <Map<String, dynamic>>[...current];
+      for (final serverRecord in pulled) {
+        final itemId = (serverRecord['itemId'] as num?)?.toInt();
+        final barcodeId = serverRecord['barcodeId'];
+        final isProtected =
+            itemId != null && protectedLocalIds.contains(itemId);
+        final isDeleted =
+            serverRecord['deleted'] == true ||
+            serverRecord['isDeleted'] == true;
+
+        if (isDeleted) {
+          if (!isProtected) {
+            merged.removeWhere(
+              (m) => m['itemId'] == itemId && m['barcodeId'] == barcodeId,
+            );
+          }
+          continue;
+        }
+
+        if (isProtected) continue;
+
+        final existingIdx = merged.indexWhere(
+          (m) => m['itemId'] == itemId && m['barcodeId'] == barcodeId,
+        );
+        if (existingIdx != -1) {
+          merged[existingIdx] = serverRecord;
+        } else {
+          merged.add(serverRecord);
         }
       }
       await writeRecords(type, merged);
@@ -179,17 +255,24 @@ class CatalogLocalCacheStore {
     }
 
     final mergedById = <int, Map<String, dynamic>>{};
-    for (final serverRecord in pulled) {
-      final id = (serverRecord['id'] as num?)?.toInt();
+    for (final localRecord in current) {
+      final id = (localRecord['id'] as num?)?.toInt();
       if (id != null) {
-        mergedById[id] = serverRecord;
+        mergedById[id] = localRecord;
       }
     }
 
-    for (final localRecord in current) {
-      final id = (localRecord['id'] as num?)?.toInt();
-      if (id != null && protectedLocalIds.contains(id)) {
-        mergedById[id] = localRecord;
+    for (final serverRecord in pulled) {
+      final id = (serverRecord['id'] as num?)?.toInt();
+      if (id == null) continue;
+      if (protectedLocalIds.contains(id)) continue;
+
+      final isDeleted =
+          serverRecord['deleted'] == true || serverRecord['isDeleted'] == true;
+      if (isDeleted) {
+        mergedById.remove(id);
+      } else {
+        mergedById[id] = serverRecord;
       }
     }
 

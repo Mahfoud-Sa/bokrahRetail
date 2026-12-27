@@ -9,12 +9,12 @@
 | DI | `get_it`, accessed through the global `singelton` (sic) |
 | Routing | `go_router` 16, centralized in `lib/app/config/routes.dart` |
 | HTTP | `http` package via feature services |
-| Local storage | `shared_preferences` (items, tokens, settings) |
+| Local storage | `shared_preferences` (items, tokens, settings) + Drift SQLite (companies, departments) |
 | Design system | external package `bokrah_design_system` (sibling repo, path dependency) |
 | Localization | hand-maintained AR/EN generated classes in `lib/app/config/l10n/` |
 | Scanner | `mobile_scanner` |
 
-No database layer is active. `lib/app/core/services/app_database_service.dart` and its `.g.dart` are **entirely commented out**; the drift experiment was abandoned. Do not build on it.
+Drift SQLite is active for companies and departments via `lib/app/core/database/app_database.dart` (see `docs/adr/0006-local-drift-database.md`); other features still use `shared_preferences` and the HTTP API. The older `lib/app/core/services/app_database_service.dart` is commented-out legacy — do not build on it.
 
 ## Bootstrap sequence
 
@@ -48,8 +48,9 @@ lib/
     │   └── l10n/                         # ARB sources + generated localizations
     ├── core/
     │   ├── auth/app_access_guard.dart    # permission/tier checks
+    │   ├── database/                     # Drift AppDatabase + generated code
     │   ├── resources/data_state.dart     # unused legacy wrapper (no importers)
-    │   ├── services/                     # drift leftovers (commented out)
+    │   ├── services/                     # legacy drift leftovers (commented out)
     │   ├── usecase/usecase.dart          # callable use-case base type
     │   └── widgets/                      # shared UI, exported by widgets.dart
     └── features/

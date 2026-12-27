@@ -10,7 +10,11 @@ enum SyncEntityType {
   unit(3, 'units'),
   item(4, 'items'),
   barcode(5, 'barcodes'),
-  barcodeLink(6, 'barcode_links');
+  barcodeLink(6, 'barcode_links'),
+  warehouse(7, 'warehouses'),
+  supplier(8, 'suppliers'),
+  purchaseInvoice(9, 'purchase_invoices'),
+  sale(10, 'sales');
 
   final int dependencyOrder;
   final String wireName;

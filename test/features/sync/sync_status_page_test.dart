@@ -138,8 +138,8 @@ void main() {
               storeId: 1,
               entityType: SyncEntityType.item,
               localEntityId: 42,
-              localPayload: const {},
-              serverPayload: const {},
+              localPayload: const {'name': 'Local Name', 'price': 15},
+              serverPayload: const {'name': 'Server Name', 'price': 15},
               detectedAt: now,
               reason: 'Version mismatch on server',
             ),
@@ -178,6 +178,11 @@ void main() {
       expect(find.byKey(const ValueKey('sync_error_info_bar')), findsOneWidget);
       expect(find.text('تعارضات المزامنة'), findsOneWidget);
       expect(find.text('صنف #42'), findsOneWidget);
+      expect(find.byKey(const ValueKey('sync_conflict_diff_op-conflict-1')), findsOneWidget);
+      expect(find.text('Local Name'), findsOneWidget);
+      expect(find.text('Server Name'), findsOneWidget);
+      expect(find.byKey(const ValueKey('sync_export_backup_button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sync_restore_backup_button')), findsOneWidget);
       expect(find.text('Server returned 503'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('sync_retry_failed_button')));
@@ -186,9 +191,26 @@ void main() {
       await tester.ensureVisible(
         find.byKey(const ValueKey('sync_resolve_server_op-conflict-1')),
       );
+      // Cancel first -> must NOT discard local changes
       await tester.tap(
         find.byKey(const ValueKey('sync_resolve_server_op-conflict-1')),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('sync_cancel_discard_local_button')),
+      );
+      await tester.pumpAndSettle();
+      expect(cubit.resolvedOperationId, isNull);
+
+      // Confirm -> resolves with serverWins
+      await tester.tap(
+        find.byKey(const ValueKey('sync_resolve_server_op-conflict-1')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('sync_confirm_discard_local_button')),
+      );
+      await tester.pumpAndSettle();
       expect(cubit.resolvedOperationId, 'op-conflict-1');
       expect(cubit.resolvedStrategy, ConflictResolutionStrategy.serverWins);
 

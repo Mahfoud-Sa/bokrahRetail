@@ -63,6 +63,82 @@ class SyncEngine implements SyncRepository {
     return future;
   }
 
+  /// Scans local caches for pre-existing records that are neither mapped to a
+  /// server ID nor already queued in the outbox, and enqueues them as
+  /// idempotent `create` operations so local-only data is never lost.
+  Future<int> adoptUnsyncedLocalRecords(int storeId) async {
+    final existingOps = await _outbox.getOperations(storeId);
+    final idMap = await _outbox.getIdMap(storeId);
+    final existingKeys = existingOps
+        .map((o) => '${o.entityType.wireName}:${o.localEntityId}')
+        .toSet();
+    final now = DateTime.now();
+    var adoptedCount = 0;
+
+    for (final type in SyncEntityType.values) {
+      final records = await _cacheStore.readUnsyncedRecords(type);
+      for (final record in records) {
+        if (type == SyncEntityType.barcodeLink) {
+          final itemId = (record['itemId'] as num?)?.toInt();
+          final barcodeId = (record['barcodeId'] as num?)?.toInt();
+          if (itemId == null || barcodeId == null) continue;
+          final linkKey = '${type.wireName}:$itemId:$barcodeId';
+          if (idMap.containsKey(linkKey) ||
+              existingOps.any(
+                (o) =>
+                    o.entityType == SyncEntityType.barcodeLink &&
+                    o.payload['itemId'] == itemId &&
+                    o.payload['barcodeId'] == barcodeId,
+              )) {
+            continue;
+          }
+          final opId = 'adopt_${storeId}_${type.wireName}_${itemId}_$barcodeId';
+          await _outbox.enqueue(
+            SyncOperation(
+              id: opId,
+              idempotencyKey: opId,
+              storeId: storeId,
+              entityType: type,
+              operationType: SyncOperationType.create,
+              localEntityId: itemId,
+              payload: record,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          adoptedCount++;
+          continue;
+        }
+
+        final localId = (record['id'] as num?)?.toInt();
+        if (localId == null) continue;
+        final entityKey = '${type.wireName}:$localId';
+        if (idMap.containsKey(entityKey) || existingKeys.contains(entityKey)) {
+          continue;
+        }
+
+        final opId = 'adopt_${storeId}_${type.wireName}_$localId';
+        await _outbox.enqueue(
+          SyncOperation(
+            id: opId,
+            idempotencyKey: opId,
+            storeId: storeId,
+            entityType: type,
+            operationType: SyncOperationType.create,
+            localEntityId: localId,
+            payload: record,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        existingKeys.add(entityKey);
+        adoptedCount++;
+      }
+    }
+
+    return adoptedCount;
+  }
+
   Future<SyncSummary> _runSync(
     int storeId,
     ConflictResolutionStrategy defaultConflictStrategy,
@@ -71,6 +147,10 @@ class SyncEngine implements SyncRepository {
     int pulledCount = 0;
     String? lastError;
     bool authAborted = false;
+
+    // Adopt any local-only unsynced records into the outbox before pushing
+    // so data created offline or prior to sign-in is preserved and uploaded.
+    await adoptUnsyncedLocalRecords(storeId);
 
     final now = DateTime.now();
     final operations = await _outbox.getOperations(storeId);
@@ -87,7 +167,17 @@ class SyncEngine implements SyncRepository {
         );
 
         final result = await _remote.pushOperation(remappedOp);
-        if (result.serverId != null &&
+        if (remappedOp.operationType == SyncOperationType.create &&
+            result.serverId != null) {
+          await _outbox.saveIdMapping(
+            storeId,
+            remappedOp.entityType,
+            remappedOp.localEntityId,
+            result.serverId!,
+          );
+          idMap['${remappedOp.entityType.wireName}:${remappedOp.localEntityId}'] =
+              result.serverId!;
+        } else if (result.serverId != null &&
             result.serverId != remappedOp.localEntityId) {
           await _outbox.saveIdMapping(
             storeId,
@@ -261,6 +351,11 @@ class SyncEngine implements SyncRepository {
     } else if (op.entityType == SyncEntityType.barcodeLink) {
       remapField('itemId', SyncEntityType.item);
       remapField('barcodeId', SyncEntityType.barcode);
+    } else if (op.entityType == SyncEntityType.purchaseInvoice) {
+      remapField('warehouseId', SyncEntityType.warehouse);
+      remapField('supplierId', SyncEntityType.supplier);
+    } else if (op.entityType == SyncEntityType.sale) {
+      remapField('warehouseId', SyncEntityType.warehouse);
     }
 
     return op.copyWith(localEntityId: effectiveLocalId, payload: payload);

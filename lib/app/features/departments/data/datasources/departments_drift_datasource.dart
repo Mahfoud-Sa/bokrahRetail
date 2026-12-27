@@ -129,8 +129,17 @@ class DepartmentsDriftDataSource implements DepartmentsLocalDataSource {
     });
   }
 
-  /// Merges pulled server records into Drift while preserving any departments
-  /// with pending local outbox edits ([protectedLocalIds]).
+  /// Returns departments that have not yet been synced to the backend.
+  Future<List<DepartmentModel>> getUnsyncedDepartments() async {
+    await _ensureSeededOrMigrated();
+    final rows = await (_db.select(_db.departments)
+          ..where((t) => t.isSynced.equals(false)))
+        .get();
+    return rows.map(_fromRow).toList();
+  }
+
+  /// Merges pulled server records into Drift without deleting local-only or
+  /// unsynced records ([isSynced] == false or in [protectedLocalIds]).
   Future<int> mergePulledDepartments({
     required List<DepartmentModel> pulled,
     required Set<int> protectedLocalIds,
@@ -140,21 +149,21 @@ class DepartmentsDriftDataSource implements DepartmentsLocalDataSource {
 
     await _db.transaction(() async {
       final existing = await _db.select(_db.departments).get();
-      for (final row in existing) {
-        if (!protectedLocalIds.contains(row.id)) {
-          await (_db.delete(_db.departments)
-                ..where((t) => t.id.equals(row.id)))
-              .go();
-        }
-      }
+      final unsyncedIds = existing
+          .where((row) => !row.isSynced)
+          .map((row) => row.id)
+          .toSet();
+
       for (final department in pulled) {
-        if (department.id != null && protectedLocalIds.contains(department.id)) {
+        final id = department.id;
+        if (id != null &&
+            (protectedLocalIds.contains(id) || unsyncedIds.contains(id))) {
           continue;
         }
         await _db.into(_db.departments).insert(
               _toCompanion(
                 department,
-                includeId: department.id != null,
+                includeId: id != null,
                 isSynced: true,
               ),
               mode: InsertMode.insertOrReplace,

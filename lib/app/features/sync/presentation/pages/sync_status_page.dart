@@ -1,10 +1,16 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:bokrah_design_system/bokrah_design_system.dart';
 import 'package:bokrah_retailer/app/config/l10n/app_localizations.dart';
+import 'package:bokrah_retailer/app/features/sync/data/services/local_backup_service.dart';
 import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_conflict.dart';
 import 'package:bokrah_retailer/app/features/sync/domain/entities/sync_operation.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_cubit.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/cubits/sync_state.dart';
 import 'package:bokrah_retailer/app/features/sync/presentation/widgets/sync_status_badge.dart';
+import 'package:bokrah_retailer/app/initialzation_dependencies.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -13,8 +19,143 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// [BkThemeTokens].
 class SyncStatusPage extends StatelessWidget {
   final bool showAppBar;
+  final LocalBackupService? backupService;
 
-  const SyncStatusPage({super.key, this.showAppBar = true});
+  const SyncStatusPage({
+    super.key,
+    this.showAppBar = true,
+    this.backupService,
+  });
+
+  LocalBackupService? _resolveBackupService() {
+    if (backupService != null) return backupService;
+    if (singelton.isRegistered<LocalBackupService>()) {
+      return singelton<LocalBackupService>();
+    }
+    return null;
+  }
+
+  Future<void> _exportBackup(BuildContext context, int? storeId) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final service = _resolveBackupService();
+    if (service == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncBackupOperationFailed)),
+      );
+      return;
+    }
+
+    try {
+      final jsonContent = await service.exportJson(storeId: storeId);
+      final stamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .split('.')
+          .first;
+      final path = await FilePicker.platform.saveFile(
+        dialogTitle: l10n.syncExportBackup,
+        fileName: 'bokrah_backup_$stamp.json',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        bytes: utf8.encode(jsonContent),
+      );
+      if (path == null) return;
+      final file = File(path);
+      if (!await file.exists()) {
+        await file.writeAsString(jsonContent, encoding: utf8);
+      }
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncBackupExportedSuccess)),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncBackupOperationFailed)),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(BuildContext context, SyncCubit cubit) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final service = _resolveBackupService();
+    if (service == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncBackupOperationFailed)),
+      );
+      return;
+    }
+
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        dialogTitle: l10n.syncRestoreBackup,
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+        withData: true,
+      );
+      if (picked == null || picked.files.isEmpty) return;
+
+      final file = picked.files.single;
+      final String rawJson;
+      if (file.bytes != null) {
+        rawJson = utf8.decode(file.bytes!);
+      } else if (file.path != null) {
+        rawJson = await File(file.path!).readAsString(encoding: utf8);
+      } else {
+        throw const BackupFormatException('Empty backup selection.');
+      }
+
+      await service.importJson(rawJson);
+      final storeId = cubit.state.activeStoreId;
+      if (storeId != null && cubit.state.phase != SyncPhase.guestReadOnly) {
+        await cubit.loadStoreQueue(storeId);
+      }
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncBackupRestoredSuccess)),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.syncBackupOperationFailed)),
+      );
+    }
+  }
+
+  Future<void> _confirmKeepServer(
+    BuildContext context,
+    AppLocalizations l10n,
+    SyncCubit cubit,
+    SyncConflict conflict,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.syncConflictConfirmDiscardTitle),
+        content: Text(l10n.syncConflictConfirmDiscardMessage),
+        actions: [
+          TextButton(
+            key: const ValueKey('sync_cancel_discard_local_button'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.syncCancelAction),
+          ),
+          FilledButton(
+            key: const ValueKey('sync_confirm_discard_local_button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.syncConflictConfirmDiscardAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await cubit.resolveConflict(
+        conflict.operationId,
+        ConflictResolutionStrategy.serverWins,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +277,7 @@ class SyncStatusPage extends StatelessWidget {
                         // 3. Conflicts Section (conditional)
                         if (state.conflicts.isNotEmpty) ...[
                           _buildConflictsCard(
+                            context: context,
                             l10n: l10n,
                             tokens: tokens,
                             state: state,
@@ -145,7 +287,19 @@ class SyncStatusPage extends StatelessWidget {
                           const SizedBox(height: BkSpace.lg),
                         ],
 
-                        // 4. Pending Outbox Queue Section
+                        // 4. Local Backup & Restore Section
+                        _buildBackupCard(
+                          context: context,
+                          l10n: l10n,
+                          tokens: tokens,
+                          colorScheme: colorScheme,
+                          state: state,
+                          cubit: cubit,
+                          isWide: isWide,
+                        ),
+                        const SizedBox(height: BkSpace.lg),
+
+                        // 5. Pending Outbox Queue Section
                         _buildQueueCard(
                           l10n: l10n,
                           tokens: tokens,
@@ -457,7 +611,110 @@ class SyncStatusPage extends StatelessWidget {
     );
   }
 
+  Widget _buildBackupCard({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required Map<String, Color> tokens,
+    required ColorScheme colorScheme,
+    required SyncState state,
+    required SyncCubit cubit,
+    required bool isWide,
+  }) {
+    return BkCard(
+      child: Padding(
+        padding: EdgeInsets.all(isWide ? BkSpace.xl : BkSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(BkRadius.sm),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.inventory_2_outlined,
+                    size: BkIconSize.small + 2,
+                    color: colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(width: BkSpace.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.syncBackupSectionTitle,
+                        style: TextStyle(
+                          fontSize: BkFontSize.body,
+                          fontWeight: FontWeight.w600,
+                          color: tokens['text']!,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.syncBackupSectionSubtitle,
+                        style: TextStyle(
+                          fontSize: BkFontSize.caption,
+                          color: tokens['muted']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: BkSpace.md),
+            Wrap(
+              spacing: BkSpace.md,
+              runSpacing: BkSpace.sm,
+              children: [
+                OutlinedButton.icon(
+                  key: const ValueKey('sync_export_backup_button'),
+                  onPressed: () => _exportBackup(context, state.activeStoreId),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: BkSpace.lg),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.md),
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.download_outlined,
+                    size: BkIconSize.small + 2,
+                  ),
+                  label: Text(l10n.syncExportBackup),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('sync_restore_backup_button'),
+                  onPressed: () => _restoreBackup(context, cubit),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: BkSpace.lg),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.md),
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.upload_file_outlined,
+                    size: BkIconSize.small + 2,
+                  ),
+                  label: Text(l10n.syncRestoreBackup),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildConflictsCard({
+    required BuildContext context,
     required AppLocalizations l10n,
     required Map<String, Color> tokens,
     required SyncState state,
@@ -482,6 +739,7 @@ class SyncStatusPage extends StatelessWidget {
             for (var i = 0; i < state.conflicts.length; i++) ...[
               if (i > 0) const SizedBox(height: BkSpace.md),
               _buildConflictItem(
+                context: context,
                 conflict: state.conflicts[i],
                 l10n: l10n,
                 tokens: tokens,
@@ -495,12 +753,20 @@ class SyncStatusPage extends StatelessWidget {
   }
 
   Widget _buildConflictItem({
+    required BuildContext context,
     required SyncConflict conflict,
     required AppLocalizations l10n,
     required Map<String, Color> tokens,
     required SyncCubit cubit,
   }) {
     final entityLabel = _entityTypeLabel(l10n, conflict.entityType);
+    final diffKeys = <String>{
+      ...conflict.localPayload.keys,
+      ...conflict.serverPayload.keys,
+    }.where((k) {
+      return conflict.localPayload[k]?.toString() !=
+          conflict.serverPayload[k]?.toString();
+    }).toList();
 
     return Container(
       key: ValueKey('sync_conflict_${conflict.operationId}'),
@@ -544,6 +810,104 @@ class SyncStatusPage extends StatelessWidget {
               color: tokens['muted']!,
             ),
           ),
+          if (diffKeys.isNotEmpty) ...[
+            const SizedBox(height: BkSpace.sm),
+            Container(
+              key: ValueKey('sync_conflict_diff_${conflict.operationId}'),
+              padding: const EdgeInsets.all(BkSpace.sm),
+              decoration: BoxDecoration(
+                color: tokens['surface']!,
+                borderRadius: BorderRadius.circular(BkRadius.sm),
+                border: Border.all(
+                  color: tokens['border']!,
+                  width: BkBorderWidth.hairline,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          l10n.syncConflictFieldLabel,
+                          style: TextStyle(
+                            fontSize: BkFontSize.caption,
+                            fontWeight: FontWeight.w700,
+                            color: tokens['muted']!,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          l10n.syncConflictLocalLabel,
+                          style: TextStyle(
+                            fontSize: BkFontSize.caption,
+                            fontWeight: FontWeight.w700,
+                            color: tokens['warning']!,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          l10n.syncConflictServerLabel,
+                          style: TextStyle(
+                            fontSize: BkFontSize.caption,
+                            fontWeight: FontWeight.w700,
+                            color: tokens['info']!,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Divider(height: BkSpace.sm, color: tokens['border']!),
+                  for (final key in diffKeys)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 2,
+                            child: Text(
+                              key,
+                              style: TextStyle(
+                                fontSize: BkFontSize.caption,
+                                fontWeight: FontWeight.w600,
+                                color: tokens['text']!,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              '${conflict.localPayload[key] ?? '—'}',
+                              style: TextStyle(
+                                fontSize: BkFontSize.caption,
+                                color: tokens['text']!,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            flex: 3,
+                            child: Text(
+                              '${conflict.serverPayload[key] ?? '—'}',
+                              style: TextStyle(
+                                fontSize: BkFontSize.caption,
+                                color: tokens['text']!,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: BkSpace.md),
           Wrap(
             spacing: BkSpace.sm,
@@ -551,10 +915,8 @@ class SyncStatusPage extends StatelessWidget {
             children: [
               OutlinedButton.icon(
                 key: ValueKey('sync_resolve_server_${conflict.operationId}'),
-                onPressed: () => cubit.resolveConflict(
-                  conflict.operationId,
-                  ConflictResolutionStrategy.serverWins,
-                ),
+                onPressed: () =>
+                    _confirmKeepServer(context, l10n, cubit, conflict),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   padding: const EdgeInsets.symmetric(horizontal: BkSpace.md),
@@ -811,6 +1173,10 @@ class SyncStatusPage extends StatelessWidget {
       SyncEntityType.item => l10n.syncEntityItem,
       SyncEntityType.barcode => l10n.syncEntityBarcode,
       SyncEntityType.barcodeLink => l10n.syncEntityBarcodeLink,
+      SyncEntityType.warehouse => l10n.syncEntityWarehouse,
+      SyncEntityType.supplier => l10n.syncEntitySupplier,
+      SyncEntityType.purchaseInvoice => l10n.syncEntityPurchaseInvoice,
+      SyncEntityType.sale => l10n.syncEntitySale,
     };
   }
 

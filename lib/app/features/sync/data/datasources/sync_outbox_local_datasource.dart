@@ -14,6 +14,9 @@ class SyncOutboxLocalDataSource {
   Future<SharedPreferences> get _instance async =>
       _prefs ?? await SharedPreferences.getInstance();
 
+  /// Exposed for subclasses that need access to the injected preferences.
+  Future<SharedPreferences> get prefsInstance => _instance;
+
   String _outboxKey(int storeId) => 'sync_outbox_store_$storeId';
   String _conflictsKey(int storeId) => 'sync_conflicts_store_$storeId';
   String _idMapKey(int storeId) => 'sync_id_map_store_$storeId';

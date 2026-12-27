@@ -2507,6 +2507,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncEntityBarcodeLink => 'Barcode Link';
 
   @override
+  String get syncEntityWarehouse => 'Warehouse';
+
+  @override
+  String get syncEntitySupplier => 'Supplier';
+
+  @override
+  String get syncEntityPurchaseInvoice => 'Purchase Invoice';
+
+  @override
+  String get syncEntitySale => 'Sale';
+
+  @override
+  String get syncBackupSectionTitle => 'Local Backup & Restore';
+
+  @override
+  String get syncBackupSectionSubtitle =>
+      'Save a JSON snapshot of your store data anytime or restore it without deleting existing local records.';
+
+  @override
+  String get syncExportBackup => 'Export Backup';
+
+  @override
+  String get syncRestoreBackup => 'Restore Backup';
+
+  @override
+  String get syncBackupExportedSuccess => 'Backup exported successfully.';
+
+  @override
+  String get syncBackupRestoredSuccess => 'Backup restored and merged safely.';
+
+  @override
+  String get syncBackupOperationFailed =>
+      'Backup operation failed. Please check the file and try again.';
+
+  @override
+  String get syncConflictLocalLabel => 'Local';
+
+  @override
+  String get syncConflictServerLabel => 'Server';
+
+  @override
+  String get syncConflictFieldLabel => 'Field';
+
+  @override
+  String get syncConflictConfirmDiscardTitle => 'Discard local changes?';
+
+  @override
+  String get syncConflictConfirmDiscardMessage =>
+      'Keeping the server version will overwrite your local edits for this record.';
+
+  @override
+  String get syncConflictConfirmDiscardAction => 'Keep Server';
+
+  @override
+  String get syncCancelAction => 'Cancel';
+
+  @override
   String get purchaseImportExcel => 'Import Excel';
 
   @override

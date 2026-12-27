@@ -524,10 +524,30 @@ class _AddItemPageState extends State<AddItemPage> {
   }
 
   Future<void> _addNewCompany() async {
+    final cubit = context.read<CompaniesCubit>();
+    final existingIds = cubit.state.companies
+        .map((company) => company.id)
+        .whereType<int>()
+        .toSet();
     final added = await context.push<bool>('/add-company');
-    if (added == true && mounted) {
-      await context.read<CompaniesCubit>().loadCompanyDirectory();
-    }
+    if (added != true || !mounted) return;
+
+    await cubit.loadCompanyDirectory();
+    if (!mounted) return;
+
+    final newCompanies = cubit.state.companies
+        .where(
+          (company) => company.id != null && !existingIds.contains(company.id),
+        )
+        .toList();
+    if (newCompanies.isEmpty) return;
+
+    final newCompany = newCompanies.last;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    setState(() {
+      _selectedCompanyId = newCompany.id;
+      _companyController.text = newCompany.localizedName(isArabic);
+    });
   }
 
   ItemAiConfig _resolveAiConfig() {
