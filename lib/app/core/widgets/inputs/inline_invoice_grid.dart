@@ -26,11 +26,13 @@ class InvoiceGridRow {
   final TextEditingController itemController;
   final TextEditingController qtyController;
   final TextEditingController priceController;
+  final TextEditingController sellPriceController;
 
   final FocusNode itemFocus;
   final FocusNode qtyFocus;
   final FocusNode unitFocus;
   final FocusNode priceFocus;
+  final FocusNode sellPriceFocus;
 
   InvoiceGridRow({
     this.item,
@@ -48,10 +50,16 @@ class InvoiceGridRow {
            initialBaseUnitPrice ?? item?.purchasePrice ?? 0.0,
          ),
        ),
+       sellPriceController = TextEditingController(
+         text: (item != null && item.sellPrice > 0)
+             ? item.sellPrice.toStringAsFixed(2)
+             : '',
+       ),
        itemFocus = FocusNode(debugLabel: 'invoice_item_focus'),
        qtyFocus = FocusNode(debugLabel: 'invoice_qty_focus'),
        unitFocus = FocusNode(debugLabel: 'invoice_unit_focus'),
-       priceFocus = FocusNode(debugLabel: 'invoice_price_focus');
+       priceFocus = FocusNode(debugLabel: 'invoice_price_focus'),
+       sellPriceFocus = FocusNode(debugLabel: 'invoice_sell_price_focus');
 
   static double roundMoney(double value) => (value * 100).roundToDouble() / 100;
 
@@ -97,6 +105,9 @@ class InvoiceGridRow {
 
   double get unitPrice => double.tryParse(priceController.text.trim()) ?? 0.0;
 
+  double get sellPrice =>
+      double.tryParse(sellPriceController.text.trim()) ?? 0.0;
+
   double get lineTotal => roundMoney(quantity * unitPrice);
 
   UnitEntity? get itemBaseUnit =>
@@ -133,6 +144,9 @@ class InvoiceGridRow {
     final defaultCost = roundMoney(resolvedBasePrice * factor);
     priceController.text = defaultCost > 0
         ? defaultCost.toStringAsFixed(2)
+        : '';
+    sellPriceController.text = selected.sellPrice > 0
+        ? selected.sellPrice.toStringAsFixed(2)
         : '';
   }
 
@@ -173,16 +187,19 @@ class InvoiceGridRow {
       itemFocus.hasFocus ||
       qtyFocus.hasFocus ||
       unitFocus.hasFocus ||
-      priceFocus.hasFocus;
+      priceFocus.hasFocus ||
+      sellPriceFocus.hasFocus;
 
   void dispose() {
     itemController.dispose();
     qtyController.dispose();
     priceController.dispose();
+    sellPriceController.dispose();
     itemFocus.dispose();
     qtyFocus.dispose();
     unitFocus.dispose();
     priceFocus.dispose();
+    sellPriceFocus.dispose();
   }
 }
 
@@ -214,7 +231,9 @@ class InlineInvoiceGrid extends StatefulWidget {
   final String? sectionTitle;
   final String? shortcutsHint;
   final String? priceColumnLabel;
+  final String? sellPriceColumnLabel;
   final String? addRowLabel;
+  final bool showSellPrice;
 
   const InlineInvoiceGrid({
     super.key,
@@ -234,7 +253,9 @@ class InlineInvoiceGrid extends StatefulWidget {
     this.sectionTitle,
     this.shortcutsHint,
     this.priceColumnLabel,
+    this.sellPriceColumnLabel,
     this.addRowLabel,
+    this.showSellPrice = false,
   });
 
   @override
@@ -273,57 +294,47 @@ class _InlineInvoiceGridState extends State<InlineInvoiceGrid> {
         side: BorderSide(color: theme.dividerColor),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Toolbar strip with title, shortcuts hint, and Add Row button
-          Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: BkSpace.md,
-              vertical: BkSpace.sm,
-            ),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              border: Border(bottom: BorderSide(color: theme.dividerColor)),
-            ),
-            child: Row(
-              children: [
-                Text(
-                  widget.sectionTitle ?? l10n.purchaseItemsSectionTitle,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(width: BkSpace.md),
-                Expanded(
-                  child: Text(
-                    widget.shortcutsHint ?? l10n.purchaseGridShortcutsHint,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: BkSpace.sm),
-                FilledButton.tonalIcon(
-                  onPressed: widget.enabled ? widget.onAddRow : null,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(widget.addRowLabel ?? l10n.purchaseGridAddRow),
-                  style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: BkSpace.sm,
-                      vertical: BkSpace.xs,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isTightHeight =
+              constraints.hasBoundedHeight && constraints.maxHeight < 140;
+          final listView = ListView.builder(
+            controller: _scrollController,
+            itemCount: widget.rows.length,
+            itemBuilder: (context, index) {
+              final row = widget.rows[index];
+              final isFocused = index == widget.activeRowIndex;
+              return _InvoiceGridRowWidget(
+                key: ValueKey(row.rowKey),
+                index: index,
+                row: row,
+                isFocused: isFocused,
+                enabled: widget.enabled,
+                catalogItems: widget.catalogItems,
+                unitsFor: _unitsFor,
+                basePriceResolver: _resolveBasePrice,
+                currencyCode: widget.currencyCode,
+                showSellPrice: widget.showSellPrice,
+                onFocusAcquired: () => widget.onActiveRowChanged(index),
+                onRowMutated: widget.onChanged,
+                onCommitRow: () => widget.onCommitRow(index),
+                onDeleteRow: () => widget.onDeleteRow(index),
+                onScanBarcode: widget.onScanBarcode,
+              );
+            },
+          );
 
-          // Column headers (Directionality-aware)
-          Container(
+          final minTableWidth = widget.showSellPrice ? 820.0 : 700.0;
+          final needsHorizontalScroll =
+              constraints.hasBoundedWidth &&
+              constraints.maxWidth < minTableWidth;
+          final tableWidth = needsHorizontalScroll
+              ? minTableWidth
+              : (constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : minTableWidth);
+
+          final tableHeader = Container(
             padding: const EdgeInsetsDirectional.symmetric(
               horizontal: BkSpace.sm,
               vertical: BkSpace.xs + 2,
@@ -402,6 +413,25 @@ class _InlineInvoiceGridState extends State<InlineInvoiceGrid> {
                     ),
                   ),
                 ),
+                if (widget.showSellPrice)
+                  SizedBox(
+                    width: 124,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 6,
+                      ),
+                      child: Text(
+                        widget.sellPriceColumnLabel ??
+                            l10n.purchaseSellPriceLabel,
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
                 SizedBox(
                   width: 130,
                   child: Padding(
@@ -426,36 +456,107 @@ class _InlineInvoiceGridState extends State<InlineInvoiceGrid> {
                 ),
               ],
             ),
-          ),
+          );
 
-          // Scrollable editable rows
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              itemCount: widget.rows.length,
-              itemBuilder: (context, index) {
-                final row = widget.rows[index];
-                final isFocused = index == widget.activeRowIndex;
-                return _InvoiceGridRowWidget(
-                  key: ValueKey(row.rowKey),
-                  index: index,
-                  row: row,
-                  isFocused: isFocused,
-                  enabled: widget.enabled,
-                  catalogItems: widget.catalogItems,
-                  unitsFor: _unitsFor,
-                  basePriceResolver: _resolveBasePrice,
-                  currencyCode: widget.currencyCode,
-                  onFocusAcquired: () => widget.onActiveRowChanged(index),
-                  onRowMutated: widget.onChanged,
-                  onCommitRow: () => widget.onCommitRow(index),
-                  onDeleteRow: () => widget.onDeleteRow(index),
-                  onScanBarcode: widget.onScanBarcode,
-                );
-              },
-            ),
-          ),
-        ],
+          final tableBody = Column(
+            mainAxisSize: isTightHeight ? MainAxisSize.min : MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              tableHeader,
+              if (isTightHeight)
+                SizedBox(height: 120, child: listView)
+              else
+                Expanded(child: listView),
+            ],
+          );
+
+          final scrollableTable = needsHorizontalScroll
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(width: tableWidth, child: tableBody),
+                )
+              : tableBody;
+
+          final column = Column(
+            mainAxisSize: isTightHeight ? MainAxisSize.min : MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Toolbar strip with title, shortcuts hint, and Add Row button
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: BkSpace.md,
+                  vertical: BkSpace.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  border: Border(bottom: BorderSide(color: theme.dividerColor)),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.sectionTitle ??
+                                  l10n.purchaseItemsSectionTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          if (!constraints.hasBoundedWidth ||
+                              constraints.maxWidth >= 560) ...[
+                            const SizedBox(width: BkSpace.md),
+                            Expanded(
+                              child: Text(
+                                widget.shortcutsHint ??
+                                    l10n.purchaseGridShortcutsHint,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: BkSpace.sm),
+                    FilledButton.tonalIcon(
+                      onPressed: widget.enabled ? widget.onAddRow : null,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(
+                        widget.addRowLabel ?? l10n.purchaseGridAddRow,
+                      ),
+                      style: FilledButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: BkSpace.sm,
+                          vertical: BkSpace.xs,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Column headers + scrollable editable rows
+              if (isTightHeight)
+                scrollableTable
+              else
+                Expanded(child: scrollableTable),
+            ],
+          );
+
+          if (isTightHeight) {
+            return SingleChildScrollView(child: column);
+          }
+          return column;
+        },
       ),
     );
   }
@@ -470,6 +571,7 @@ class _InvoiceGridRowWidget extends StatefulWidget {
   final List<UnitEntity> Function(ItemEntity) unitsFor;
   final ItemBasePriceResolver basePriceResolver;
   final String currencyCode;
+  final bool showSellPrice;
   final VoidCallback onFocusAcquired;
   final VoidCallback onRowMutated;
   final VoidCallback onCommitRow;
@@ -486,6 +588,7 @@ class _InvoiceGridRowWidget extends StatefulWidget {
     required this.unitsFor,
     required this.basePriceResolver,
     required this.currencyCode,
+    this.showSellPrice = false,
     required this.onFocusAcquired,
     required this.onRowMutated,
     required this.onCommitRow,
@@ -532,11 +635,13 @@ class _InvoiceGridRowWidgetState extends State<_InvoiceGridRowWidget> {
     row.qtyFocus.addListener(_onQtyFocusChanged);
     row.unitFocus.addListener(_onUnitFocusChanged);
     row.priceFocus.addListener(_onPriceFocusChanged);
+    row.sellPriceFocus.addListener(_onSellPriceFocusChanged);
 
     row.itemFocus.onKeyEvent = _handleItemKeyEvent;
     row.qtyFocus.onKeyEvent = _handleQtyKeyEvent;
     row.unitFocus.onKeyEvent = _handleUnitKeyEvent;
     row.priceFocus.onKeyEvent = _handlePriceKeyEvent;
+    row.sellPriceFocus.onKeyEvent = _handleSellPriceKeyEvent;
   }
 
   void _detachFocusListeners(InvoiceGridRow row) {
@@ -544,6 +649,7 @@ class _InvoiceGridRowWidgetState extends State<_InvoiceGridRowWidget> {
     row.qtyFocus.removeListener(_onQtyFocusChanged);
     row.unitFocus.removeListener(_onUnitFocusChanged);
     row.priceFocus.removeListener(_onPriceFocusChanged);
+    row.sellPriceFocus.removeListener(_onSellPriceFocusChanged);
   }
 
   void _onItemFocusChanged() {
@@ -587,6 +693,17 @@ class _InvoiceGridRowWidgetState extends State<_InvoiceGridRowWidget> {
       widget.onFocusAcquired();
       final text = widget.row.priceController.text;
       widget.row.priceController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: text.length,
+      );
+    }
+  }
+
+  void _onSellPriceFocusChanged() {
+    if (widget.row.sellPriceFocus.hasFocus) {
+      widget.onFocusAcquired();
+      final text = widget.row.sellPriceController.text;
+      widget.row.sellPriceController.selection = TextSelection(
         baseOffset: 0,
         extentOffset: text.length,
       );
@@ -919,6 +1036,27 @@ class _InvoiceGridRowWidgetState extends State<_InvoiceGridRowWidget> {
       } else {
         widget.row.qtyFocus.requestFocus();
       }
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
+  }
+
+  KeyEventResult _handleSellPriceKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final isShift = HardwareKeyboard.instance.isShiftPressed;
+
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (widget.row.item != null && widget.row.quantity > 0) {
+        widget.onCommitRow();
+      }
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.tab && isShift) {
+      widget.row.priceFocus.requestFocus();
       return KeyEventResult.handled;
     }
 
@@ -1286,6 +1424,50 @@ class _InvoiceGridRowWidgetState extends State<_InvoiceGridRowWidget> {
               ),
             ),
           ),
+
+          // Col 5b: Optional Sell Price
+          if (widget.showSellPrice)
+            SizedBox(
+              width: 124,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: 4),
+                child: TextField(
+                  key: ValueKey('sell_price_${row.rowKey}'),
+                  controller: row.sellPriceController,
+                  focusNode: row.sellPriceFocus,
+                  enabled: widget.enabled && row.item != null,
+                  textAlign: TextAlign.end,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^\d*\.?\d{0,2}'),
+                    ),
+                  ],
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: '0.00',
+                    contentPadding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(BkRadius.sm),
+                    ),
+                  ),
+                  onChanged: (_) => widget.onRowMutated(),
+                  onSubmitted: (_) {
+                    if (row.item != null && row.quantity > 0) {
+                      widget.onCommitRow();
+                    }
+                  },
+                ),
+              ),
+            ),
 
           // Col 6: Line Total (+ subtle base unit conversion hint)
           SizedBox(

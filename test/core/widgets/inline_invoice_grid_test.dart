@@ -109,4 +109,99 @@ void main() {
       expect(committedIndex, 0);
     },
   );
+
+  testWidgets('InlineInvoiceGrid does not overflow under tight vertical height', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 300);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final rows = [InvoiceGridRow()];
+    addTearDown(() {
+      for (final r in rows) {
+        r.dispose();
+      }
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: BkTheme.light(
+          arabic: false,
+        ).copyWith(splashFactory: InkRipple.splashFactory),
+        home: Scaffold(
+          body: SizedBox(
+            height: 80,
+            child: InlineInvoiceGrid(
+              rows: rows,
+              catalogItems: const [],
+              unitsByItemId: const {},
+              currencyCode: 'SAR',
+              activeRowIndex: 0,
+              enabled: true,
+              onActiveRowChanged: (_) {},
+              onChanged: () {},
+              onCommitRow: (_) {},
+              onDeleteRow: (_) {},
+              onAddRow: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'InlineInvoiceGrid scrolls horizontally on narrow mobile width with sell price',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final rows = [InvoiceGridRow()];
+      addTearDown(() {
+        for (final r in rows) {
+          r.dispose();
+        }
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: BkTheme.light(
+            arabic: true,
+          ).copyWith(splashFactory: InkRipple.splashFactory),
+          home: Scaffold(
+            body: InlineInvoiceGrid(
+              rows: rows,
+              catalogItems: const [],
+              unitsByItemId: const {},
+              currencyCode: 'SAR',
+              activeRowIndex: 0,
+              enabled: true,
+              showSellPrice: true,
+              onActiveRowChanged: (_) {},
+              onChanged: () {},
+              onCommitRow: (_) {},
+              onDeleteRow: (_) {},
+              onAddRow: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

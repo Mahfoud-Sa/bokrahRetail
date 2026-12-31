@@ -19,6 +19,7 @@ class InvoiceStickyFooter extends StatelessWidget {
   final List<CurrencyEntity> currencies;
   final bool isSaving;
   final bool canSave;
+  final bool showTax;
   final String? saveLabel;
   final String shortcutBadge;
   final ValueChanged<bool> onApplyTaxChanged;
@@ -41,6 +42,7 @@ class InvoiceStickyFooter extends StatelessWidget {
     required this.onApplyTaxChanged,
     required this.onDiscountChanged,
     required this.onSave,
+    this.showTax = true,
     this.saveLabel,
     this.shortcutBadge = 'Ctrl+S',
   });
@@ -125,16 +127,17 @@ class InvoiceStickyFooter extends StatelessWidget {
                       onChanged: (_) => onDiscountChanged(),
                     ),
                   ),
-                  FilterChip(
-                    selected: applyTax,
-                    onSelected: isSaving ? null : onApplyTaxChanged,
-                    label: Text(
-                      applyTax && taxAmount > 0
-                          ? '${l10n.posTax} ($formattedTaxRate%): ${taxAmount.toStringAsFixed(2)}'
-                          : '${l10n.purchaseApplyTax} ($formattedTaxRate%)',
+                  if (showTax)
+                    FilterChip(
+                      selected: applyTax,
+                      onSelected: isSaving ? null : onApplyTaxChanged,
+                      label: Text(
+                        applyTax && taxAmount > 0
+                            ? '${l10n.posTax} ($formattedTaxRate%): ${taxAmount.toStringAsFixed(2)}'
+                            : '${l10n.purchaseApplyTax} ($formattedTaxRate%)',
+                      ),
+                      visualDensity: VisualDensity.compact,
                     ),
-                    visualDensity: VisualDensity.compact,
-                  ),
                   if (discount > 0)
                     _InvoiceMetricItem(
                       label: l10n.posDiscount,

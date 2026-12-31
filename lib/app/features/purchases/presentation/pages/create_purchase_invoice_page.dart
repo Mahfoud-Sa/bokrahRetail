@@ -82,8 +82,6 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
   Map<int, List<UnitEntity>> _unitsByItemId = const {};
   int? _selectedWarehouseId;
   PurchasePaymentStatus _paymentStatus = PurchasePaymentStatus.paid;
-  bool _applyTax = true;
-  double _taxRate = 15.0;
   String _currencyCode = 'YER';
   List<CurrencyEntity> _currencies = CurrencyEntity.defaultCurrencies;
   bool _showMoreDetails = false;
@@ -138,8 +136,6 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
     try {
       final storeState = context.read<StoreCubit>().state;
       if (storeState is StoreLoaded && storeState.hasStore) {
-        _applyTax = storeState.activeStore.isTaxEnabled;
-        _taxRate = storeState.activeStore.taxRate;
         if (_currencies.any(
           (c) => c.code == storeState.activeStore.currencyCode,
         )) {
@@ -221,6 +217,7 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
       itemName: selectedItem.name,
       quantity: row.quantity,
       unitCost: row.unitPrice,
+      updatedSellPrice: row.sellPrice > 0 ? row.sellPrice : null,
       barcode: selectedItem.barcodes.isNotEmpty
           ? selectedItem.barcodes.first
           : selectedItem.qrCode,
@@ -237,8 +234,8 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
   PurchaseTotals get _totals => PurchaseCalculator.calculate(
     lines: _validLines,
     discount: _discount,
-    isTaxEnabled: _applyTax,
-    taxRate: _taxRate,
+    isTaxEnabled: false,
+    taxRate: 0.0,
   );
 
   String? _readOperatorName() {
@@ -719,8 +716,8 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
         warehouseName: warehouse.name,
         lines: entities,
         discount: _discount,
-        isTaxEnabled: _applyTax,
-        taxRate: _taxRate,
+        isTaxEnabled: false,
+        taxRate: 0.0,
         paymentStatus: _paymentStatus,
         currencyCode: _currencyCode,
         createdBy: _readOperatorName(),
@@ -1068,65 +1065,84 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
                   children: [
                     // Main content area: compact header + expanded inline grid
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(BkSpace.md),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_warehouses.isEmpty) ...[
-                              Container(
-                                padding: const EdgeInsets.all(BkSpace.sm),
-                                decoration: BoxDecoration(
-                                  color: tokens['warning']!.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  borderRadius: BorderRadius.circular(
-                                    BkRadius.md,
-                                  ),
-                                  border: Border.all(color: tokens['warning']!),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.warning_amber_rounded,
-                                      color: tokens['warning']!,
-                                    ),
-                                    const SizedBox(width: BkSpace.sm),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.purchaseNoWarehousesWarning,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final isCompactHeight = constraints.maxHeight < 460;
+                          final gridWidget = InlineInvoiceGrid(
+                            rows: _rows,
+                            catalogItems: _catalogItems,
+                            unitsByItemId: _unitsByItemId,
+                            currencyCode: _currencyCode,
+                            activeRowIndex: _activeRowIndex,
+                            enabled: !_isSaving,
+                            showSellPrice: true,
+                            basePriceResolver: (item) => item.purchasePrice,
+                            onActiveRowChanged: (index) {
+                              if (_activeRowIndex != index) {
+                                setState(() => _activeRowIndex = index);
+                              }
+                            },
+                            onChanged: () => setState(() {}),
+                            onCommitRow: _commitRow,
+                            onDeleteRow: _deleteRow,
+                            onAddRow: _addRow,
+                            onScanBarcode: _openBarcodeScanner,
+                          );
+
+                          final content = Padding(
+                            padding: const EdgeInsets.all(BkSpace.md),
+                            child: Column(
+                              mainAxisSize: isCompactHeight
+                                  ? MainAxisSize.min
+                                  : MainAxisSize.max,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (_warehouses.isEmpty) ...[
+                                  Container(
+                                    padding: const EdgeInsets.all(BkSpace.sm),
+                                    decoration: BoxDecoration(
+                                      color: tokens['warning']!.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        BkRadius.md,
+                                      ),
+                                      border: Border.all(
+                                        color: tokens['warning']!,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: BkSpace.sm),
-                            ],
-                            _buildHeaderSection(context),
-                            const SizedBox(height: BkSpace.sm),
-                            Expanded(
-                              child: InlineInvoiceGrid(
-                                rows: _rows,
-                                catalogItems: _catalogItems,
-                                unitsByItemId: _unitsByItemId,
-                                currencyCode: _currencyCode,
-                                activeRowIndex: _activeRowIndex,
-                                enabled: !_isSaving,
-                                basePriceResolver: (item) => item.purchasePrice,
-                                onActiveRowChanged: (index) {
-                                  if (_activeRowIndex != index) {
-                                    setState(() => _activeRowIndex = index);
-                                  }
-                                },
-                                onChanged: () => setState(() {}),
-                                onCommitRow: _commitRow,
-                                onDeleteRow: _deleteRow,
-                                onAddRow: _addRow,
-                                onScanBarcode: _openBarcodeScanner,
-                              ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.warning_amber_rounded,
+                                          color: tokens['warning']!,
+                                        ),
+                                        const SizedBox(width: BkSpace.sm),
+                                        Expanded(
+                                          child: Text(
+                                            l10n.purchaseNoWarehousesWarning,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: BkSpace.sm),
+                                ],
+                                _buildHeaderSection(context),
+                                const SizedBox(height: BkSpace.sm),
+                                if (isCompactHeight)
+                                  SizedBox(height: 260, child: gridWidget)
+                                else
+                                  Expanded(child: gridWidget),
+                              ],
                             ),
-                          ],
-                        ),
+                          );
+
+                          if (isCompactHeight) {
+                            return SingleChildScrollView(child: content);
+                          }
+                          return content;
+                        },
                       ),
                     ),
 
@@ -1134,17 +1150,18 @@ class _CreatePurchaseInvoicePageState extends State<CreatePurchaseInvoicePage> {
                     InvoiceStickyFooter(
                       subtotal: totals.subtotal,
                       discount: totals.discount,
-                      taxAmount: totals.taxAmount,
+                      taxAmount: 0,
                       total: totals.total,
                       discountController: _discountController,
-                      applyTax: _applyTax,
-                      taxRate: _taxRate,
+                      applyTax: false,
+                      taxRate: 0,
+                      showTax: false,
                       currencyCode: _currencyCode,
                       currencies: _currencies,
                       isSaving: _isSaving,
                       canSave: _warehouses.isNotEmpty,
                       saveLabel: l10n.purchaseSaveInvoice,
-                      onApplyTaxChanged: (v) => setState(() => _applyTax = v),
+                      onApplyTaxChanged: (_) {},
                       onDiscountChanged: () => setState(() {}),
                       onSave: _saveInvoice,
                     ),
