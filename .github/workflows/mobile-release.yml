@@ -80,7 +80,21 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | grep -v '^-----' | tr -d '[:space:]' | tr '_-' '/+' | base64 --decode > android/app/upload-keystore.jks
+            python3 -c '
+          import base64, os, re, sys
+          raw = os.environ.get("KEYSTORE_BASE64", "").lstrip("\ufeff").strip().strip("\x27\"")
+          lines = [l for l in raw.splitlines() if not l.strip().startswith("-----")]
+          b64 = re.sub(r"\s+", "", "".join(lines)).replace("-", "+").replace("_", "/")
+          b64 += "=" * (-len(b64) % 4)
+          try:
+              data = base64.b64decode(b64, validate=True)
+          except Exception as e:
+              print(f"ERROR: ANDROID_KEYSTORE_BASE64 is not valid base64 (raw_len={len(raw)}, cleaned_len={len(b64)}): {e}", file=sys.stderr)
+              sys.exit(1)
+          with open("android/app/upload-keystore.jks", "wb") as f:
+              f.write(data)
+          print(f"Decoded Android keystore ({len(data)} bytes).")
+          '
             printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
               "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
             echo "Configured release keystore signing."
