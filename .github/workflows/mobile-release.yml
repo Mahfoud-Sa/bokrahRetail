@@ -1,0 +1,175 @@
+name: Flutter Mobile Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_version:
+        description: 'Release tag version (e.g. v1.0.8 or 1.0.8)'
+        required: true
+        default: 'v1.0.8'
+        type: string
+      include_ios:
+        description: 'Also build unsigned iOS app (macos-latest)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout bokrah-design-system
+        run: |
+          git clone --depth 1 https://github.com/Mahfoud-Sa/bokrah-design-system.git ../../bokrah-design-system
+
+      - name: Resolve Release Version
+        id: version_info
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW="${{ inputs.tag_version }}"
+          else
+            RAW="${{ github.ref_name }}"
+          fi
+          RAW="$(echo "$RAW" | xargs)"
+          CLEAN="${RAW#v}"
+          TAG="v${CLEAN}"
+
+          PUBSPEC_BUILD="$(grep -E '^version:' pubspec.yaml | sed -E 's/.*\+([0-9]+).*/\1/' || true)"
+          if [[ "$PUBSPEC_BUILD" =~ ^[0-9]+$ ]]; then
+            BUILD_NUM="$PUBSPEC_BUILD"
+          else
+            BUILD_NUM="${{ github.run_number }}"
+          fi
+
+          echo "tag_version=$TAG" >> "$GITHUB_OUTPUT"
+          echo "clean_version=$CLEAN" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+          echo "Resolved tag=$TAG clean=$CLEAN build_number=$BUILD_NUM"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Configure Android signing (if secrets provided)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+            cat <<EOF > android/key.properties
+          storePassword=$KEYSTORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+            echo "Configured release keystore signing."
+          else
+            echo "ANDROID_KEYSTORE_BASE64 not set; falling back to debug signing."
+          fi
+
+      - name: Sync pubspec.yaml version
+        run: |
+          CLEAN="${{ steps.version_info.outputs.clean_version }}"
+          BUILD="${{ steps.version_info.outputs.build_number }}"
+          sed -i -E "s/^version:.*/version: ${CLEAN}+${BUILD}/" pubspec.yaml
+
+      - name: Build Android APK
+        run: |
+          flutter build apk --release \
+            --build-name=${{ steps.version_info.outputs.clean_version }} \
+            --build-number=${{ steps.version_info.outputs.build_number }} \
+            --dart-define=USE_MOCK_AUTH=false
+
+      - name: Build Android App Bundle (AAB)
+        run: |
+          flutter build appbundle --release \
+            --build-name=${{ steps.version_info.outputs.clean_version }} \
+            --build-number=${{ steps.version_info.outputs.build_number }} \
+            --dart-define=USE_MOCK_AUTH=false
+
+      - name: Package Android artifacts
+        run: |
+          TAG="${{ steps.version_info.outputs.tag_version }}"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/bokrah-retailer-${TAG}.apk"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/bokrah-retailer-${TAG}.aab"
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bokrah-android-${{ steps.version_info.outputs.tag_version }}
+          path: |
+            dist/bokrah-retailer-${{ steps.version_info.outputs.tag_version }}.apk
+            dist/bokrah-retailer-${{ steps.version_info.outputs.tag_version }}.aab
+
+      - name: Attach Android binaries to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version_info.outputs.tag_version }}
+          name: release ${{ steps.version_info.outputs.tag_version }}
+          generate_release_notes: true
+          files: |
+            dist/bokrah-retailer-${{ steps.version_info.outputs.tag_version }}.apk
+            dist/bokrah-retailer-${{ steps.version_info.outputs.tag_version }}.aab
+          draft: false
+          prerelease: false
+
+  ios:
+    if: github.event_name == 'workflow_dispatch' && inputs.include_ios
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Checkout bokrah-design-system
+        run: |
+          git clone --depth 1 https://github.com/Mahfoud-Sa/bokrah-design-system.git ../../bokrah-design-system
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS app
+        run: |
+          RAW="${{ inputs.tag_version }}"
+          CLEAN="${RAW#v}"
+          flutter build ios --release --no-codesign \
+            --build-name="$CLEAN" \
+            --dart-define=USE_MOCK_AUTH=false
+
+      - name: Upload iOS Runner.app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bokrah-ios-unsigned-${{ inputs.tag_version }}
+          path: build/ios/iphoneos/Runner.app
